@@ -211,6 +211,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
             lockoutDuration: 900,
             emailService,
             appBaseUrl: env.APP_BASE_URL,
+            cookieSecure: env.COOKIE_SECURE,
           });
 
           // API token routes

@@ -105,6 +105,7 @@ services:
       SMTP_FROM: ${SMTP_FROM:-}
       SMTP_FROM_NAME: ${SMTP_FROM_NAME:-SaveAction}
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
       VIDEO_STORAGE_PATH: /app/storage/videos
       SCREENSHOT_STORAGE_PATH: /app/storage/screenshots
     volumes:
