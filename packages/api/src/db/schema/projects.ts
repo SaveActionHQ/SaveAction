@@ -66,11 +66,15 @@ export const projects = pgTable(
       .on(table.userId)
       .where(sql`${table.deletedAt} IS NULL`),
 
-    // Unique project name per user (case-insensitive)
-    uniqueIndex('projects_user_name_unique_idx').on(table.userId, sql`LOWER(${table.name})`),
+    // Unique project name per user (case-insensitive, excludes soft-deleted)
+    uniqueIndex('projects_user_name_unique_idx')
+      .on(table.userId, sql`LOWER(${table.name})`)
+      .where(sql`${table.deletedAt} IS NULL`),
 
-    // Unique slug per user (case-insensitive, used in URLs)
-    uniqueIndex('projects_user_slug_unique_idx').on(table.userId, sql`LOWER(${table.slug})`),
+    // Unique slug per user (case-insensitive, used in URLs, excludes soft-deleted)
+    uniqueIndex('projects_user_slug_unique_idx')
+      .on(table.userId, sql`LOWER(${table.slug})`)
+      .where(sql`${table.deletedAt} IS NULL`),
 
     // Find default project for user
     index('projects_user_default_idx')
