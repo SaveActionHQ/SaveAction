@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { getEnv, validateProductionEnv } from './config/index.js';
 import { buildApp } from './app.js';
+import { runMigrations } from './db/index.js';
 
 /**
  * Start the API server.
@@ -9,6 +10,9 @@ async function start(): Promise<void> {
   // Validate environment
   const env = getEnv();
   validateProductionEnv(env);
+
+  // Run database migrations before starting
+  await runMigrations();
 
   // Build application
   const app = await buildApp({ env });
