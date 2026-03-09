@@ -36,10 +36,7 @@ const envSchema = z.object({
   REDIS_URL: emptyToUndefinedUrl,
 
   // JWT Secrets (required in production)
-  JWT_SECRET: z.preprocess(
-    (val) => (val === '' ? undefined : val),
-    z.string().min(32).optional()
-  ),
+  JWT_SECRET: z.preprocess((val) => (val === '' ? undefined : val), z.string().min(32).optional()),
   JWT_REFRESH_SECRET: z.preprocess(
     (val) => (val === '' ? undefined : val),
     z.string().min(32).optional()
@@ -73,6 +70,12 @@ const envSchema = z.object({
   // Storage paths
   VIDEO_STORAGE_PATH: z.string().default('./storage/videos'),
   SCREENSHOT_STORAGE_PATH: z.string().default('./storage/screenshots'),
+
+  // Cookie security
+  COOKIE_SECURE: z
+    .string()
+    .transform((val) => val === 'true')
+    .default('false'),
 });
 
 export type Env = z.infer<typeof envSchema>;

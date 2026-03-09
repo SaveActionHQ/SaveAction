@@ -40,6 +40,8 @@ interface AuthRoutesOptions {
   emailService?: EmailService;
   /** Base URL for password reset links (e.g., https://app.saveaction.dev) */
   appBaseUrl?: string;
+  /** Whether to set Secure flag on cookies (requires HTTPS). Defaults to false. */
+  cookieSecure?: boolean;
 }
 
 /**
@@ -95,6 +97,7 @@ const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify, option
     lockoutDuration = 900,
     emailService,
     appBaseUrl = 'http://localhost:3000',
+    cookieSecure = false,
   } = options;
 
   // Create repository and service
@@ -171,7 +174,7 @@ const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify, option
         // Set refresh token as httpOnly cookie
         reply.setCookie('refreshToken', result.tokens.refreshToken, {
           httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
+          secure: cookieSecure,
           sameSite: 'lax',
           path: '/api/v1/auth',
           maxAge: 30 * 24 * 60 * 60, // 30 days
@@ -258,7 +261,7 @@ const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify, option
         // Set refresh token as httpOnly cookie
         reply.setCookie('refreshToken', result.tokens.refreshToken, {
           httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
+          secure: cookieSecure,
           sameSite: 'lax',
           path: '/api/v1/auth',
           maxAge: 30 * 24 * 60 * 60, // 30 days
@@ -362,7 +365,7 @@ const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (fastify, option
         // Set new refresh token as httpOnly cookie
         reply.setCookie('refreshToken', tokens.refreshToken, {
           httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
+          secure: cookieSecure,
           sameSite: 'lax',
           path: '/api/v1/auth',
           maxAge: 30 * 24 * 60 * 60, // 30 days
