@@ -51,11 +51,13 @@ export function Dialog({ open, onClose, children, className }: DialogProps) {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center"
+      onClick={onClose}
+    >
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-background/80 backdrop-blur-sm"
-        onClick={onClose}
       />
       {/* Content */}
       <div
@@ -63,6 +65,7 @@ export function Dialog({ open, onClose, children, className }: DialogProps) {
           'relative z-10 w-full max-w-md rounded-lg border border-border bg-card p-6 shadow-lg animate-in fade-in-0 zoom-in-95',
           className
         )}
+        onClick={(e) => e.stopPropagation()}
       >
         {children}
       </div>
