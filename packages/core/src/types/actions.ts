@@ -242,6 +242,19 @@ export interface ModalLifecycleAction extends BaseAction {
 }
 
 /**
+ * Browser dialog action (alert, confirm, prompt)
+ * Recorded when the page triggers window.alert(), window.confirm(), or window.prompt()
+ * and the user interacts with the dialog.
+ */
+export interface DialogAction extends BaseAction {
+  type: 'dialog';
+  dialogType: 'alert' | 'confirm' | 'prompt';
+  message: string; // The text shown in the dialog
+  response: 'accept' | 'dismiss'; // What the user did
+  promptValue?: string; // For prompt: what the user typed (only if accepted)
+}
+
+/**
  * Modifier keys (Ctrl, Shift, Alt, Meta/Cmd)
  */
 export type ModifierKey = 'ctrl' | 'shift' | 'alt' | 'meta';
@@ -259,7 +272,8 @@ export type ActionType =
   | 'keypress'
   | 'submit'
   | 'checkpoint'
-  | 'modal-lifecycle'; // Phase 2
+  | 'modal-lifecycle'
+  | 'dialog'; // Browser dialog handling
 
 /**
  * Union type of all actions
@@ -274,7 +288,8 @@ export type Action =
   | KeypressAction
   | SubmitAction
   | CheckpointAction
-  | ModalLifecycleAction; // Phase 2
+  | ModalLifecycleAction
+  | DialogAction; // Browser dialog handling
 
 /**
  * Type guard for ClickAction
@@ -330,4 +345,11 @@ export function isModalLifecycleAction(action: Action): action is ModalLifecycle
  */
 export function isCheckpointAction(action: Action): action is CheckpointAction {
   return action.type === 'checkpoint';
+}
+
+/**
+ * Type guard for DialogAction (browser dialogs: alert, confirm, prompt)
+ */
+export function isDialogAction(action: Action): action is DialogAction {
+  return action.type === 'dialog';
 }

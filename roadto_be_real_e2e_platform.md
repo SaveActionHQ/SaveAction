@@ -227,22 +227,6 @@ case 'checkpoint':
 
 ---
 
-### Step 2: Wire Up Existing Wait Conditions
-
-**Why:** The extension already records `waitConditions` per action (`networkIdle`, `elementVisible`, `elementStable`, `imageLoaded`, `parentVisible`). The runner **completely ignores them** — it uses hardcoded 300ms delays instead.
-
-**What to build:**
-
-| # | Change | Package | Details |
-|---|--------|---------|---------|
-| 2a | Read `waitConditions` from action | Core (`PlaywrightRunner.ts`) | Before executing each action, check `action.waitConditions` |
-| 2b | Implement waiters | Core (`PlaywrightRunner.ts`) | `elementVisible` → `locator.waitFor({ state: 'visible' })`, `networkIdle` → `page.waitForLoadState('networkidle')`, `imageLoaded` → wait for `img.complete`, `elementStable` → poll position until stable |
-| 2c | Respect `alternativeSelectors` | Core (`ElementLocator.ts`) | Try `action.alternativeSelectors` array in priority order as fallback |
-
-**Estimated effort:** 1 day
-**Lines of code:** ~150
-
----
 
 ### Step 3: Visual Regression Testing (Screenshot Comparison)
 
@@ -460,15 +444,67 @@ saveaction run recording.json
 
 **What to build:**
 
-| # | Change | Package | Details |
-|---|--------|---------|---------|---|
-| 9a | Auto-dismiss dialogs by default | Core (`PlaywrightRunner.ts`) | Register `page.on('dialog')` handler — auto-accept `alert`, auto-accept `confirm`, auto-dismiss `prompt` |
-| 9b | Detect dialog events in extension | Extension (`event-listener.ts`) | Capture `alert`/`confirm`/`prompt` interactions during recording |
-| 9c | Define `DialogAction` type | Extension + Core (`actions.ts`) | `dialogType`, `message`, `response` (accept/dismiss), `promptValue` |
-| 9d | Replay dialog response | Core (`PlaywrightRunner.ts`) | Use `page.on('dialog')` to match and respond per recorded action |
+#### Part A: Record Dialog Interactions (Extension)
 
-**Estimated effort:** 1 day
-**Lines of code:** ~150
+The extension monkey-patches `window.alert`, `window.confirm`, `window.prompt` at `document_start` (before any page script runs). When the user interacts with a dialog, the wrapper captures what happened and emits a `DialogAction`.
+
+**How it works per dialog type:**
+- `confirm("Delete this?")` → user clicks OK → returns `true` → record `{ response: 'accept' }`
+- `confirm("Delete this?")` → user clicks Cancel → returns `false` → record `{ response: 'dismiss' }`
+- `prompt("Enter name:")` → user types "John" → returns `"John"` → record `{ response: 'accept', promptValue: 'John' }`
+- `prompt("Enter name:")` → user clicks Cancel → returns `null` → record `{ response: 'dismiss' }`
+- `alert("Done!")` → user clicks OK → record `{ response: 'accept' }`
+
+| # | Change | File | Details |
+|---|--------|------|---------|
+| 9a | Monkey-patch dialog functions | Extension (`content-script`, injected at `document_start`) | Override `window.alert`, `window.confirm`, `window.prompt` with wrapper functions. The wrapper calls the original native function, captures the return value, then sends a message to the event listener with dialog type, message text, and user response. Must inject via `<script>` tag into page context (content scripts can't override page globals directly). |
+| 9b | Emit `DialogAction` on interaction | Extension (`event-listener.ts`) | Listen for dialog messages from injected script. Build `DialogAction` with: `dialogType` (`alert` / `confirm` / `prompt`), `message` (dialog text), `response` (`accept` / `dismiss`), `promptValue` (for prompt only). Append to `actions[]`. |
+| 9c | Handle `beforeunload` dialogs | Extension (`content-script`) | These can't be monkey-patched (browser-level). Skip recording — runner will handle via Playwright's dialog event. |
+
+---
+
+#### Part B: Define DialogAction Type (Extension + Core)
+
+```typescript
+interface DialogAction extends BaseAction {
+  type: 'dialog';
+  dialogType: 'alert' | 'confirm' | 'prompt';
+  message: string;          // The text shown in the dialog
+  response: 'accept' | 'dismiss';  // What the user did
+  promptValue?: string;     // For prompt: what the user typed (only if accepted)
+}
+```
+
+| # | Change | File | Details |
+|---|--------|------|---------|
+| 9d | Define `DialogAction` interface | Extension + Core (`actions.ts`) | Add to `Action` union type, add `isDialogAction()` type guard |
+| 9e | Add to Zod schema | Core (`RecordingParser.ts`) | Validate `dialog` actions during parsing |
+
+---
+
+#### Part C: Replay Dialog Responses (Core)
+
+During replay, the runner registers a `page.on('dialog')` handler **before** executing each action. If the recording contains a `DialogAction`, the handler matches it by message text and replays the exact user response.
+
+| # | Change | File | Details |
+|---|--------|------|---------|
+| 9f | Register dialog handler | Core (`PlaywrightRunner.ts`) | `page.on('dialog', handler)` — registered once when page is created. Maintains a queue of expected dialogs from the recording's `DialogAction` entries. |
+| 9g | Match and respond to dialogs | Core (`PlaywrightRunner.ts`) | When a dialog fires: check the queue for a matching `DialogAction` (by `dialogType` + `message`). If found → `dialog.accept(promptValue)` or `dialog.dismiss()`. If no match → auto-accept (fallback, prevents hanging). |
+| 9h | Execute `DialogAction` as no-op | Core (`PlaywrightRunner.ts`) | When the runner encounters a `dialog` action in the sequence, it's a no-op — the actual handling happens in the `page.on('dialog')` handler. The `DialogAction` just pre-loads the expected response into the queue. |
+| 9i | Auto-accept unrecorded dialogs | Core (`PlaywrightRunner.ts`) | If a dialog fires that wasn't in the recording (e.g., unexpected `alert()`), auto-accept it to prevent the runner from hanging. Log a warning. |
+
+---
+
+#### Part D: Display Dialog Actions in UI (Web)
+
+| # | Change | File | Details |
+|---|--------|------|---------|
+| 9j | Dialog action row in actions table | Web (run detail page) | Show dialog icon + type label (e.g., "Confirm Dialog"), message text as subtitle, response badge (✅ Accepted / ❌ Dismissed) |
+
+---
+
+**Estimated effort:** 1-2 days (0.5 day extension, 0.5 day core, 0.5 day web)
+**Lines of code:** ~300
 
 ---
 
@@ -531,9 +567,8 @@ saveaction run recording.json
 |----------|------|--------|--------|--------|
 | **P0** | Step 1: Assertions (Manual + Auto) | 🔴 Critical | 4-5 days | ✅ DONE |
 | **P0** | Step 6: Variables & Test Data | 🔴 Critical | 3-4 days | ✅ DONE (Core + API + editor; remaining items deferred) |
-| **P0** | Step 2: Wire Up Wait Conditions | 🟠 High | 1 day | ⏳ TODO |
 | **P1** | Step 3: Visual Regression | 🟠 High | 3 days | ⏳ TODO |
-| **P1** | Step 9: Browser Dialog Handling | 🟠 High | 1 day | ⏳ TODO — runner hangs on alert/confirm/prompt |
+| **P1** | Step 9: Browser Dialog Handling | 🟠 High | 1-2 days | ✅ DONE |
 | **P1** | Step 10: Flaky Test Detection | 🟡 Medium | 2 days | ⏳ TODO |
 | **P2** | Step 4: iframe Support | 🟡 Medium | 1 day | ⏳ TODO |
 | **P2** | Step 5: File Upload | 🟡 Medium | 2 days | ⏳ TODO |
@@ -565,7 +600,6 @@ saveaction run recording.json
 | Step 1: Assertions — Core (1i–1k) | ✅ DONE | March 7-8, 2026 |
 | Step 1: Assertions — API (1l–1n) | ✅ DONE | March 7-8, 2026 |
 | Step 1: Assertions — Web UI (1o–1q) | ✅ DONE | March 7-8, 2026 |
-| Step 2: Wire Up Wait Conditions | ⏳ TODO | — |
 | Step 3: Visual Regression | ⏳ TODO | — |
 | Step 4: iframe Support | ⏳ TODO | — |
 | Step 5: File Upload | ⏳ TODO | — |
@@ -577,7 +611,9 @@ saveaction run recording.json
 | Step 6: Variables — Deferred (6d, 6i, 6m–6n, 6o–6q) | 🔜 DEFERRED | — |
 | Step 7: Multi-Tab Support | ⏳ TODO | — |
 | Step 8: Drag & Drop | ⏳ TODO | — |
-| Step 9: Browser Dialog Handling | ⏳ TODO | — |
+| Step 9: Browser Dialog Handling — Extension (9a–9c) | ✅ DONE | March 9-10, 2026 |
+| Step 9: Browser Dialog Handling — Core (9d–9i) | ✅ DONE | March 10, 2026 |
+| Step 9: Browser Dialog Handling — Web UI (9j) | ✅ DONE | March 10, 2026 |
 | Step 10: Flaky Test Detection | ⏳ TODO | — |
 | Step 11: Webhooks | ⏳ TODO | — |
 | Step 12: Team Support | ⏳ TODO | — |

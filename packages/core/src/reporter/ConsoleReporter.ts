@@ -1,4 +1,5 @@
 import type { Action } from '../types/index.js';
+import { isDialogAction } from '../types/index.js';
 import type { Reporter, RunResult } from '../types/runner.js';
 
 /**
@@ -12,6 +13,16 @@ export class ConsoleReporter implements Reporter {
 
   onActionStart(action: Action, index: number): void {
     const timing = action.timestamp ? ` (at ${(action.timestamp / 1000).toFixed(1)}s)` : '';
+
+    if (isDialogAction(action)) {
+      const preview = action.message?.substring(0, 40) ?? '';
+      const truncated = action.message && action.message.length > 40 ? '...' : '';
+      console.log(
+        `⏳ [${index}] Expecting ${action.dialogType} dialog("${preview}${truncated}")${timing}...`
+      );
+      return;
+    }
+
     console.log(`⏳ [${index}] Executing ${action.type}${timing}...`);
   }
 
@@ -22,6 +33,15 @@ export class ConsoleReporter implements Reporter {
     if (action.selectors && action.selectors.length > 0) {
       const primaryStrategy = action.selectors[0].strategy;
       strategyInfo = ` [${primaryStrategy}]`;
+    }
+
+    if (isDialogAction(action)) {
+      const response = action.response === 'accept' ? 'Accepted' : 'Dismissed';
+      const promptInfo = action.promptValue ? ` with "${action.promptValue}"` : '';
+      console.log(
+        `✅ [${index}] ${action.dialogType} dialog → ${response}${promptInfo} (${duration}ms)`
+      );
+      return;
     }
 
     console.log(`✅ [${index}] ${action.type}${strategyInfo} completed (${duration}ms)`);

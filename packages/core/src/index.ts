@@ -31,10 +31,11 @@ export type {
   SubmitAction,
   CheckpointAction,
   HoverAction,
+  DialogAction,
   SelectorStrategy,
 } from './types/index.js';
 
-export { isCheckpointAction } from './types/index.js';
+export { isCheckpointAction, isDialogAction } from './types/index.js';
 
 export type { RunResult, RunOptions, Reporter } from './types/runner.js';
 
