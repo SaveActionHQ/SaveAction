@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ConsoleReporter } from './ConsoleReporter.js';
-import type { ClickAction } from '../types/index.js';
+import type { ClickAction, DialogAction } from '../types/index.js';
 import type { RunResult } from '../types/runner.js';
 
 describe('ConsoleReporter', () => {
@@ -32,6 +32,16 @@ describe('ConsoleReporter', () => {
     clickCount: 1,
     modifiers: [],
     text: 'Submit',
+  };
+
+  const sampleDialogAction: DialogAction = {
+    id: 'act_dialog',
+    type: 'dialog',
+    timestamp: Date.now(),
+    url: 'https://example.com',
+    dialogType: 'confirm',
+    message: 'Are you sure?',
+    response: 'accept',
   };
 
   describe('onStart', () => {
@@ -68,6 +78,79 @@ describe('ConsoleReporter', () => {
       const hasNumber = logCalls.some((log: string) => log.includes('5'));
       expect(hasNumber).toBe(true);
     });
+
+    describe('dialog action reporting', () => {
+      it('should show dialog type and message in onActionStart', () => {
+        reporter.onActionStart(sampleDialogAction, 3);
+
+        const logCalls = consoleLogSpy.mock.calls.map((call: any) => call.join(' '));
+        const hasDialogInfo = logCalls.some(
+          (log: string) => log.includes('confirm') && log.includes('Are you sure?')
+        );
+        expect(hasDialogInfo).toBe(true);
+      });
+
+      it('should show dialog response in onActionSuccess', () => {
+        reporter.onActionSuccess(sampleDialogAction, 3, 50);
+
+        const logCalls = consoleLogSpy.mock.calls.map((call: any) => call.join(' '));
+        const hasResponse = logCalls.some(
+          (log: string) => log.includes('confirm') && log.includes('Accepted')
+        );
+        expect(hasResponse).toBe(true);
+      });
+
+      it('should show Dismissed for dismiss response', () => {
+        const dismissAction: DialogAction = {
+          ...sampleDialogAction,
+          response: 'dismiss',
+        };
+        reporter.onActionSuccess(dismissAction, 3, 50);
+
+        const logCalls = consoleLogSpy.mock.calls.map((call: any) => call.join(' '));
+        const hasDismissed = logCalls.some((log: string) => log.includes('Dismissed'));
+        expect(hasDismissed).toBe(true);
+      });
+
+      it('should show promptValue when present', () => {
+        const promptAction: DialogAction = {
+          ...sampleDialogAction,
+          dialogType: 'prompt',
+          message: 'Enter name:',
+          promptValue: 'John',
+        };
+        reporter.onActionSuccess(promptAction, 4, 30);
+
+        const logCalls = consoleLogSpy.mock.calls.map((call: any) => call.join(' '));
+        const hasPromptValue = logCalls.some((log: string) => log.includes('John'));
+        expect(hasPromptValue).toBe(true);
+      });
+
+      it('should truncate long dialog messages in onActionStart', () => {
+        const longMsgAction: DialogAction = {
+          ...sampleDialogAction,
+          message: 'A'.repeat(100),
+        };
+        reporter.onActionStart(longMsgAction, 1);
+
+        const logCalls = consoleLogSpy.mock.calls.map((call: any) => call.join(' '));
+        const hasTruncated = logCalls.some((log: string) => log.includes('...'));
+        expect(hasTruncated).toBe(true);
+      });
+
+      it('should handle alert dialog type', () => {
+        const alertAction: DialogAction = {
+          ...sampleDialogAction,
+          dialogType: 'alert',
+          message: 'Warning!',
+        };
+        reporter.onActionStart(alertAction, 1);
+
+        const logCalls = consoleLogSpy.mock.calls.map((call: any) => call.join(' '));
+        const hasAlert = logCalls.some((log: string) => log.includes('alert'));
+        expect(hasAlert).toBe(true);
+      });
+    });
   });
 
   describe('onActionSuccess', () => {
@@ -93,8 +176,8 @@ describe('ConsoleReporter', () => {
 
       expect(consoleErrorSpy).toHaveBeenCalled();
       const logCalls = consoleErrorSpy.mock.calls.map((call: any) => call.join(' '));
-      const hasError = logCalls.some((log: string) => 
-        log.includes('Element not found') || log.toLowerCase().includes('failed')
+      const hasError = logCalls.some(
+        (log: string) => log.includes('Element not found') || log.toLowerCase().includes('failed')
       );
       expect(hasError).toBe(true);
     });
@@ -125,8 +208,8 @@ describe('ConsoleReporter', () => {
 
       expect(consoleLogSpy).toHaveBeenCalled();
       const logCalls = consoleLogSpy.mock.calls.map((call: any) => call.join(' '));
-      const hasSuccess = logCalls.some((log: string) => 
-        log.toLowerCase().includes('success') || log.includes('✅')
+      const hasSuccess = logCalls.some(
+        (log: string) => log.toLowerCase().includes('success') || log.includes('✅')
       );
       expect(hasSuccess).toBe(true);
     });
@@ -139,8 +222,18 @@ describe('ConsoleReporter', () => {
         actionsExecuted: 10,
         actionsFailed: 2,
         errors: [
-          { actionId: 'act_005', error: 'Element not found', actionType: 'click', timestamp: Date.now() },
-          { actionId: 'act_008', error: 'Timeout exceeded', actionType: 'input', timestamp: Date.now() },
+          {
+            actionId: 'act_005',
+            error: 'Element not found',
+            actionType: 'click',
+            timestamp: Date.now(),
+          },
+          {
+            actionId: 'act_008',
+            error: 'Timeout exceeded',
+            actionType: 'input',
+            timestamp: Date.now(),
+          },
         ],
       };
 
@@ -148,8 +241,8 @@ describe('ConsoleReporter', () => {
 
       expect(consoleLogSpy).toHaveBeenCalled();
       const logCalls = consoleLogSpy.mock.calls.map((call: any) => call.join(' '));
-      const hasFailure = logCalls.some((log: string) => 
-        log.toLowerCase().includes('fail') || log.includes('❌')
+      const hasFailure = logCalls.some(
+        (log: string) => log.toLowerCase().includes('fail') || log.includes('❌')
       );
       expect(hasFailure).toBe(true);
     });
@@ -162,7 +255,12 @@ describe('ConsoleReporter', () => {
         actionsExecuted: 8,
         actionsFailed: 2,
         errors: [
-          { actionId: 'act_005', error: 'Element not found', actionType: 'click', timestamp: Date.now() },
+          {
+            actionId: 'act_005',
+            error: 'Element not found',
+            actionType: 'click',
+            timestamp: Date.now(),
+          },
         ],
       };
 
@@ -170,8 +268,8 @@ describe('ConsoleReporter', () => {
 
       expect(consoleLogSpy).toHaveBeenCalled();
       const logCalls = consoleLogSpy.mock.calls.map((call: any) => call.join(' '));
-      const hasPartial = logCalls.some((log: string) => 
-        log.toLowerCase().includes('partial') || log.includes('⚠️')
+      const hasPartial = logCalls.some(
+        (log: string) => log.toLowerCase().includes('partial') || log.includes('⚠️')
       );
       expect(hasPartial).toBe(true);
     });
@@ -190,8 +288,8 @@ describe('ConsoleReporter', () => {
 
       expect(consoleLogSpy).toHaveBeenCalled();
       const logCalls = consoleLogSpy.mock.calls.map((call: any) => call.join(' '));
-      const hasDuration = logCalls.some((log: string) => 
-        log.includes('12.') // Should be formatted as 12.35s
+      const hasDuration = logCalls.some(
+        (log: string) => log.includes('12.') // Should be formatted as 12.35s
       );
       expect(hasDuration).toBe(true);
     });
@@ -214,8 +312,8 @@ describe('ConsoleReporter', () => {
 
       expect(consoleLogSpy).toHaveBeenCalled();
       const logCalls = consoleLogSpy.mock.calls.map((call: any) => call.join(' '));
-      const hasErrors = logCalls.some((log: string) => 
-        log.includes('Error 1') && log.includes('act_001')
+      const hasErrors = logCalls.some(
+        (log: string) => log.includes('Error 1') && log.includes('act_001')
       );
       expect(hasErrors).toBe(true);
     });
@@ -235,8 +333,8 @@ describe('ConsoleReporter', () => {
 
       expect(consoleLogSpy).toHaveBeenCalled();
       const logCalls = consoleLogSpy.mock.calls.map((call: any) => call.join(' '));
-      const hasVideo = logCalls.some((log: string) => 
-        log.includes('test-recording.webm') || log.includes('🎥')
+      const hasVideo = logCalls.some(
+        (log: string) => log.includes('test-recording.webm') || log.includes('🎥')
       );
       expect(hasVideo).toBe(true);
     });
@@ -296,7 +394,9 @@ describe('ConsoleReporter', () => {
           actionsTotal: 1,
           actionsExecuted: 1,
           actionsFailed: 1,
-          errors: [{ actionId: 'act_001', error: 'Test', actionType: 'click', timestamp: Date.now() }],
+          errors: [
+            { actionId: 'act_001', error: 'Test', actionType: 'click', timestamp: Date.now() },
+          ],
         });
       }).not.toThrow();
     });

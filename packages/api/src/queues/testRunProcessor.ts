@@ -24,11 +24,13 @@ import { RunProgressPublisher } from '../services/RunProgressService.js';
 import {
   PlaywrightRunner,
   isCheckpointAction,
+  isDialogAction,
   type RunOptions,
   type Reporter,
   type RunResult,
   type Action,
   type CheckpointAction,
+  type DialogAction,
   type Recording,
 } from '@saveaction/core';
 
@@ -341,6 +343,17 @@ class ProgressTrackingReporter implements Reporter {
    * Extract selector info from action (selector structure varies by action type)
    */
   private extractSelector(action: Action): { type?: string; value?: string } | undefined {
+    // Dialog actions: store dialogType + message in selector columns
+    if (isDialogAction(action)) {
+      const dialog = action as DialogAction;
+      return {
+        type: dialog.dialogType,
+        value: dialog.message
+          ? `${dialog.response}: ${dialog.message}${dialog.promptValue ? ` [input: ${dialog.promptValue}]` : ''}`
+          : dialog.response,
+      };
+    }
+
     // Check if action has selector property (click, input, etc.)
     if ('selector' in action && action.selector) {
       const sel = action.selector;
@@ -436,9 +449,15 @@ export function createTestRunProcessor(
         totalActionsExecuted += child.actionsExecuted ? parseInt(child.actionsExecuted, 10) : 0;
         totalActionsFailed += child.actionsFailed ? parseInt(child.actionsFailed, 10) : 0;
         totalActionsSkipped += child.actionsSkipped ? parseInt(child.actionsSkipped, 10) : 0;
-        totalAssertionsTotal += (child as any).assertionsTotal ? parseInt((child as any).assertionsTotal, 10) : 0;
-        totalAssertionsPassed += (child as any).assertionsPassed ? parseInt((child as any).assertionsPassed, 10) : 0;
-        totalAssertionsFailed += (child as any).assertionsFailed ? parseInt((child as any).assertionsFailed, 10) : 0;
+        totalAssertionsTotal += (child as any).assertionsTotal
+          ? parseInt((child as any).assertionsTotal, 10)
+          : 0;
+        totalAssertionsPassed += (child as any).assertionsPassed
+          ? parseInt((child as any).assertionsPassed, 10)
+          : 0;
+        totalAssertionsFailed += (child as any).assertionsFailed
+          ? parseInt((child as any).assertionsFailed, 10)
+          : 0;
         if (child.errorMessage) errors.push(child.errorMessage);
       }
 
@@ -1003,9 +1022,18 @@ export function createTestRunProcessor(
       const anyCancelled = browserRunResults.some((r) => r.status === 'cancelled');
       const totalActionsExecuted = browserRunResults.reduce((sum, r) => sum + r.actionsExecuted, 0);
       const totalActionsFailed = browserRunResults.reduce((sum, r) => sum + r.actionsFailed, 0);
-      const totalAssertionsTotal = browserRunResults.reduce((sum, r) => sum + (r.assertionsTotal ?? 0), 0);
-      const totalAssertionsPassed = browserRunResults.reduce((sum, r) => sum + (r.assertionsPassed ?? 0), 0);
-      const totalAssertionsFailed = browserRunResults.reduce((sum, r) => sum + (r.assertionsFailed ?? 0), 0);
+      const totalAssertionsTotal = browserRunResults.reduce(
+        (sum, r) => sum + (r.assertionsTotal ?? 0),
+        0
+      );
+      const totalAssertionsPassed = browserRunResults.reduce(
+        (sum, r) => sum + (r.assertionsPassed ?? 0),
+        0
+      );
+      const totalAssertionsFailed = browserRunResults.reduce(
+        (sum, r) => sum + (r.assertionsFailed ?? 0),
+        0
+      );
 
       let overallStatus: 'passed' | 'failed' | 'cancelled';
       if (anyCancelled) {

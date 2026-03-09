@@ -19,6 +19,7 @@ import type {
   CheckpointAction,
   SelectorStrategy,
   ModalLifecycleAction,
+  DialogAction,
 } from '../types/index.js';
 import type { RunOptions, RunResult, Reporter } from '../types/runner.js';
 import { ElementLocator } from './ElementLocator.js';
@@ -33,6 +34,7 @@ import {
   isSelectAction,
   isModalLifecycleAction,
   isCheckpointAction,
+  isDialogAction,
 } from '../types/index.js';
 
 /**
@@ -75,6 +77,10 @@ export class PlaywrightRunner {
 
   // Variables for input substitution
   private variables: Record<string, string>;
+
+  // Dialog handling: queue of expected dialog responses from recording
+  private dialogQueue: DialogAction[] = [];
+  private dialogHandlerRegistered = false;
 
   constructor(options: RunOptions = {}, reporter?: Reporter) {
     this.options = {
@@ -121,6 +127,65 @@ export class PlaywrightRunner {
       // Return original placeholder if no variable found
       return _match;
     });
+  }
+
+  /**
+   * Set up dialog handler on the page.
+   * Pre-scans recording for DialogAction entries and builds a queue of expected responses.
+   * Registers page.on('dialog') to match and respond to dialogs during replay.
+   */
+  private setupDialogHandler(page: Page, actions: Action[]): void {
+    // Reset dialog handler state for this run
+    this.dialogQueue = [];
+    this.dialogHandlerRegistered = false;
+
+    // Pre-scan recording for dialog actions and build the queue
+    this.dialogQueue = actions.filter(isDialogAction);
+
+    if (this.dialogQueue.length > 0) {
+      console.log(
+        `🗨️  Found ${this.dialogQueue.length} dialog action(s) in recording — dialog handler enabled`
+      );
+    }
+
+    // Register the handler once per page
+    if (!this.dialogHandlerRegistered) {
+      page.on('dialog', async (dialog) => {
+        const dialogType = dialog.type(); // 'alert', 'confirm', 'prompt', 'beforeunload'
+        const message = dialog.message();
+
+        // Find a matching expected dialog from the queue
+        const matchIndex = this.dialogQueue.findIndex(
+          (d) => d.dialogType === dialogType && d.message === message
+        );
+
+        if (matchIndex !== -1) {
+          const expected = this.dialogQueue[matchIndex];
+          // Remove from queue (consumed)
+          this.dialogQueue.splice(matchIndex, 1);
+
+          if (expected.response === 'accept') {
+            console.log(
+              `🗨️  ${dialogType}("${message.substring(0, 50)}${message.length > 50 ? '...' : ''}") → Accepted${expected.promptValue ? ` with "${expected.promptValue}"` : ''}`
+            );
+            await dialog.accept(expected.promptValue ?? '');
+          } else {
+            console.log(
+              `🗨️  ${dialogType}("${message.substring(0, 50)}${message.length > 50 ? '...' : ''}") → Dismissed`
+            );
+            await dialog.dismiss();
+          }
+        } else {
+          // No matching dialog in recording — auto-accept to prevent hanging
+          console.warn(
+            `⚠️  Unexpected ${dialogType} dialog: "${message.substring(0, 80)}" — auto-accepting to prevent hang`
+          );
+          await dialog.accept();
+        }
+      });
+
+      this.dialogHandlerRegistered = true;
+    }
   }
 
   /**
@@ -250,6 +315,10 @@ export class PlaywrightRunner {
     let browser: Browser | null = null;
     let context: BrowserContext | null = null;
     let page: Page | null = null;
+
+    // Reset dialog handler state for this run
+    this.dialogQueue = [];
+    this.dialogHandlerRegistered = false;
 
     // Solution 5: Preprocess recording to detect issues
     console.log('\n🔍 Phase 1: Analyzing recording...');
@@ -383,6 +452,9 @@ export class PlaywrightRunner {
 
       // Set default timeout
       page.setDefaultTimeout(this.options.timeout);
+
+      // Set up dialog handler before any navigation or actions
+      this.setupDialogHandler(page, recording.actions);
 
       // Navigate to start URL and record in history
       console.log(`\n🌐 Navigating to ${recording.url}...`);
@@ -1184,6 +1256,13 @@ export class PlaywrightRunner {
         return;
       }
       await this.executeSubmit(page, action);
+    } else if (isDialogAction(action)) {
+      // Dialog actions are handled by the page.on('dialog') handler registered in setupDialogHandler.
+      // The click/interaction that triggers the dialog is a separate action.
+      // This action is a no-op — we just log that the dialog was expected here.
+      console.log(
+        `🗨️  Dialog action: ${action.dialogType}("${action.message?.substring(0, 50) ?? ''}") — handled by dialog listener`
+      );
     }
   }
 
@@ -1597,7 +1676,7 @@ export class PlaywrightRunner {
         }
 
         if (this.isAuthPage(urlBeforeSubmit)) {
-          console.log('  🔐 Auth form detected, waiting for session...');
+          console.log('  🔐 Auth page detected, waiting for session...');
           await page.waitForTimeout(2000);
           await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
         }
@@ -1611,15 +1690,19 @@ export class PlaywrightRunner {
     }
 
     // Wait for network to complete
-    await Promise.race([networkIdlePromise, page.waitForTimeout(500)]);
+    await Promise.race([
+      networkIdlePromise,
+      page.waitForTimeout(500), // Don't wait more than 500ms extra
+    ]);
 
     // Final check
     currentUrl = page.url();
     if (currentUrl !== urlBeforeSubmit) {
-      console.log(`  ✅ Form submit triggered navigation: ${currentUrl}`);
+      console.log(`  ✅ Form submit triggered navigation: ${urlBeforeSubmit} → ${currentUrl}`);
       this.navigationHistory.recordNavigation(currentUrl);
     } else {
-      console.log('  ✓ Form submitted (AJAX - no navigation)');
+      // No navigation - this was likely an AJAX action or UI update
+      // Add a small delay for any remaining DOM updates
       await page.waitForTimeout(150);
     }
   }

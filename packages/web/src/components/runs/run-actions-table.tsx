@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   Layout,
   Circle,
+  MessageSquare,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -71,6 +72,8 @@ function getActionLabel(type: string): string {
     case 'keypress': return 'Key Press';
     case 'navigation':
     case 'navigate': return 'Navigate';
+    case 'dialog': return 'Dialog';
+    case 'modal-lifecycle': return 'Modal';
     default: return type.charAt(0).toUpperCase() + type.slice(1);
   }
 }
@@ -99,6 +102,18 @@ function getCheckTypeLabel(checkType: string): string {
 function getActionDescription(group: GroupedAction): string {
   const representative = group.browsers[0];
   const type = group.actionType.toLowerCase();
+
+  if (type === 'dialog') {
+    // Dialog actions: show dialog subtype and message if available via selectorValue
+    // The worker stores dialogType in selectorUsed and message in selectorValue
+    const dialogSubtype = representative?.selectorUsed ?? 'browser';
+    const message = representative?.selectorValue;
+    const label = dialogSubtype.charAt(0).toUpperCase() + dialogSubtype.slice(1);
+    if (message) {
+      return `${label} dialog: "${truncateStr(message, 40)}"`;
+    }
+    return `${label} dialog`;
+  }
 
   if (type === 'checkpoint') {
     const checkType = representative?.assertionCheckType;
@@ -347,6 +362,7 @@ const ACTION_TYPE_ICONS: Record<string, { icon: React.ComponentType<{ className?
   submit: { icon: Send, color: 'text-indigo-500' },
   checkpoint: { icon: CheckCircle2, color: 'text-emerald-500' },
   'modal-lifecycle': { icon: Layout, color: 'text-slate-500' },
+  dialog: { icon: MessageSquare, color: 'text-amber-500' },
 };
 
 function ActionTypeIcon({ type }: { type: string }) {
@@ -490,13 +506,27 @@ function GroupedActionDetails({
 
       {/* Common details (selector, element, page) */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-        {representative?.selectorUsed && (
+        {group.actionType.toLowerCase() === 'dialog' && representative?.selectorUsed && (
+          <>
+            <div>
+              <p className="text-muted-foreground">Dialog Type</p>
+              <p className="font-medium capitalize">{representative.selectorUsed}</p>
+            </div>
+            {representative.selectorValue && (
+              <div className="col-span-3">
+                <p className="text-muted-foreground">Response &amp; Message</p>
+                <code className="text-xs bg-secondary px-1 py-0.5 rounded">{representative.selectorValue}</code>
+              </div>
+            )}
+          </>
+        )}
+        {group.actionType.toLowerCase() !== 'dialog' && representative?.selectorUsed && (
           <div>
             <p className="text-muted-foreground">Selector Type</p>
             <p className="font-medium">{representative.selectorUsed}</p>
           </div>
         )}
-        {representative?.selectorValue && (
+        {group.actionType.toLowerCase() !== 'dialog' && representative?.selectorValue && (
           <div className="col-span-2">
             <p className="text-muted-foreground">Selector Value</p>
             <code className="text-xs bg-secondary px-1 py-0.5 rounded">{representative.selectorValue}</code>
