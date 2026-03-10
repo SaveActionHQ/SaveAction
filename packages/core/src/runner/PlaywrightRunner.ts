@@ -20,6 +20,7 @@ import type {
   SelectorStrategy,
   ModalLifecycleAction,
   DialogAction,
+  FileUploadAction,
 } from '../types/index.js';
 import type { RunOptions, RunResult, Reporter } from '../types/runner.js';
 import { ElementLocator } from './ElementLocator.js';
@@ -35,6 +36,7 @@ import {
   isModalLifecycleAction,
   isCheckpointAction,
   isDialogAction,
+  isFileUploadAction,
 } from '../types/index.js';
 
 /**
@@ -50,8 +52,9 @@ enum ErrorSeverity {
  * Main Playwright test runner with enhanced error recovery and intelligent navigation
  */
 export class PlaywrightRunner {
-  private options: Required<Omit<RunOptions, 'abortSignal' | 'runId'>> & {
+  private options: Required<Omit<RunOptions, 'abortSignal' | 'runId' | 'testFilesDir'>> & {
     runId?: string;
+    testFilesDir?: string;
   };
   private elementLocator: ElementLocator;
   private navigationHistory: NavigationHistoryManager;
@@ -98,6 +101,7 @@ export class PlaywrightRunner {
       maxActionDelay: options.maxActionDelay ?? 30000,
       continueOnError: options.continueOnError ?? false, // Phase 2
       variables: options.variables ?? {},
+      testFilesDir: options.testFilesDir,
       runId: options.runId,
     };
     this.abortSignal = options.abortSignal;
@@ -1263,6 +1267,8 @@ export class PlaywrightRunner {
       console.log(
         `🗨️  Dialog action: ${action.dialogType}("${action.message?.substring(0, 50) ?? ''}") — handled by dialog listener`
       );
+    } else if (isFileUploadAction(action)) {
+      await this.executeFileUpload(page, action);
     }
   }
 
@@ -2279,6 +2285,230 @@ export class PlaywrightRunner {
 
     // Wait for autocomplete dropdowns or suggestions to appear
     await page.waitForTimeout(300);
+  }
+
+  /**
+   * Execute file upload action (new file-upload type from extension)
+   * Uses Playwright's setInputFiles() API to upload files.
+   * Searches for files in the test-files directory, common locations, or creates placeholders.
+   */
+  private async executeFileUpload(page: Page, action: FileUploadAction): Promise<void> {
+    // Find the file input element
+    let element;
+    if (action.selectors && action.selectors.length > 0) {
+      element = await this.elementLocator.findElement(
+        page,
+        action.selectors,
+        action.contentSignature
+      );
+    } else {
+      element = await this.elementLocator.findElement(page, action.selector);
+    }
+
+    if (!element) {
+      throw new Error(`File input element not found for action ${action.id}`);
+    }
+
+    // Wait for element to be attached (file inputs may be hidden)
+    await element.waitFor({ state: 'attached', timeout: this.options.timeout });
+
+    const filesToUpload: string[] = [];
+
+    for (const fileInfo of action.files) {
+      const filename = fileInfo.name;
+      console.log(`   📎 Looking for file: ${filename} (${fileInfo.type}, ${fileInfo.size} bytes)`);
+
+      // Search for the file in common locations
+      const searchPaths = [
+        filename,
+        path.join(process.cwd(), filename),
+        path.join(process.cwd(), 'test-files', filename),
+        path.join(process.cwd(), 'fixtures', filename),
+      ];
+
+      // Check testFilesDir if set via RunOptions
+      if ((this.options as RunOptions).testFilesDir) {
+        searchPaths.unshift(path.join((this.options as RunOptions).testFilesDir!, filename));
+      }
+
+      let foundFile: string | null = null;
+      for (const searchPath of searchPaths) {
+        try {
+          if (fs.existsSync(searchPath)) {
+            foundFile = searchPath;
+            console.log(`   ✅ Found file: ${foundFile}`);
+            break;
+          }
+        } catch {
+          // Skip invalid paths
+        }
+      }
+
+      if (foundFile) {
+        filesToUpload.push(foundFile);
+      } else {
+        // Create a placeholder file matching the expected MIME type
+        console.warn(`   ⚠️ File not found: ${filename}`);
+        const placeholderDir = path.join(process.cwd(), '.saveaction-temp');
+        if (!fs.existsSync(placeholderDir)) {
+          fs.mkdirSync(placeholderDir, { recursive: true });
+        }
+        const placeholderPath = path.join(placeholderDir, filename);
+        const placeholderContent = this.createPlaceholderFile(fileInfo.type);
+        fs.writeFileSync(placeholderPath, placeholderContent);
+        filesToUpload.push(placeholderPath);
+        console.log(`   🖼️ Created placeholder for ${filename}`);
+      }
+    }
+
+    // Build the list of files to upload
+    const filePaths =
+      action.multiple && filesToUpload.length > 1
+        ? filesToUpload
+        : filesToUpload.length > 0
+          ? [filesToUpload[0]]
+          : [];
+
+    if (filePaths.length > 0) {
+      // Ensure the page is fully loaded and hydrated before injecting files.
+      // Framework-based sites (React, Preact, Vue, Astro islands) need time to hydrate
+      // components and attach event listeners. If we inject files before hydration completes,
+      // the change event won't trigger the framework's handler.
+      await page.waitForLoadState('domcontentloaded');
+      try {
+        await page.waitForLoadState('networkidle', { timeout: 5000 });
+      } catch {
+        // If initial page load doesn't settle, proceed anyway
+      }
+
+      // Read files into memory for DataTransfer injection.
+      // This is necessary because many modern sites use frameworks (React, Preact, Vue,
+      // Angular) with synthetic event systems. CDP's DOM.setFileInputFiles dispatches a
+      // native change event that frameworks' delegation-based listeners may not process
+      // correctly for file inputs. The DataTransfer approach creates File objects entirely
+      // within the browser's JS context (backed by ArrayBuffer, not filesystem paths),
+      // sets input.files via the DataTransfer API, and dispatches events — the same
+      // technique used by @testing-library/user-event for framework compatibility.
+      const filesData = filePaths.map((fp, i) => ({
+        base64: fs.readFileSync(fp).toString('base64'),
+        name: path.basename(fp),
+        type: action.files[i]?.type || 'application/octet-stream',
+        lastModified: action.files[i]?.lastModified || Date.now(),
+      }));
+
+      // Retry loop: inject files and verify network activity started.
+      // Frameworks with deferred hydration (Astro, Next.js) may replace the DOM element
+      // or attach event listeners after our first injection attempt. We retry up to 3 times
+      // with increasing delays to handle this.
+      const maxAttempts = 3;
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        // Re-locate the element on retry — the DOM element may have been replaced by
+        // framework re-render during hydration
+        if (attempt > 1) {
+          console.log(`   🔄 Retry ${attempt}/${maxAttempts}: re-injecting files...`);
+          await page.waitForTimeout(1000 * attempt);
+          if (action.selectors && action.selectors.length > 0) {
+            element = await this.elementLocator.findElement(
+              page,
+              action.selectors,
+              action.contentSignature
+            );
+          } else {
+            element = await this.elementLocator.findElement(page, action.selector);
+          }
+          if (!element) {
+            throw new Error(`File input element not found for action ${action.id} on retry`);
+          }
+          await element.waitFor({ state: 'attached', timeout: this.options.timeout });
+        }
+
+        // Track whether the injection triggers network activity
+        let networkRequestSeen = false;
+        const requestHandler = () => {
+          networkRequestSeen = true;
+        };
+        page.on('request', requestHandler);
+
+        // Inject files via DataTransfer API inside the browser context
+        // Casts needed: evaluate() runs in browser where DataTransfer/File exist but Node TS lacks them
+        await element.evaluate((el, files) => {
+          const g = globalThis as any; // browser-only APIs not in Node types
+          const dt = new g.DataTransfer();
+          for (const f of files) {
+            const binary = atob(f.base64);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+              bytes[i] = binary.charCodeAt(i);
+            }
+            dt.items.add(
+              new g.File([bytes], f.name, {
+                type: f.type,
+                lastModified: f.lastModified,
+              })
+            );
+          }
+
+          // Set files on the input via DataTransfer
+          const input = el as unknown as { files: unknown };
+          input.files = dt.files;
+
+          // Dispatch both input and change events with bubbling.
+          el.dispatchEvent(new Event('input', { bubbles: true, cancelable: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true, cancelable: true }));
+        }, filesData);
+
+        // Wait briefly for the event handler to fire and potentially start network requests
+        await page.waitForTimeout(1500);
+        page.off('request', requestHandler);
+
+        if (networkRequestSeen) {
+          console.log(
+            `   📤 ${filePaths.length} file(s) set via DataTransfer injection (attempt ${attempt})`
+          );
+          break;
+        }
+
+        if (attempt === maxAttempts) {
+          // Even without network activity, the injection may have succeeded for
+          // sites that don't make network requests on file selection (e.g., preview-only)
+          console.log(
+            `   📤 ${filePaths.length} file(s) set via DataTransfer injection (no network activity detected)`
+          );
+        }
+      }
+    }
+
+    console.log(
+      `   📤 ${filesToUpload.length} file${filesToUpload.length !== 1 ? 's' : ''} uploaded successfully`
+    );
+
+    // Wait for any AJAX upload / background processing triggered by the file selection.
+    try {
+      await page.waitForLoadState('networkidle', { timeout: 30000 });
+    } catch {
+      // Network may not fully settle (e.g., long-polling, websockets) — that's OK
+    }
+
+    // Additional settle time for UI animations/state updates after upload
+    await page.waitForTimeout(500);
+  }
+
+  /**
+   * Create a minimal placeholder file based on MIME type
+   */
+  private createPlaceholderFile(mimeType: string): Buffer {
+    if (mimeType.startsWith('image/')) {
+      // Minimal 1x1 transparent PNG (69 bytes)
+      return Buffer.from([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44,
+        0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f,
+        0x15, 0xc4, 0x89, 0x00, 0x00, 0x00, 0x0a, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0x00,
+        0x01, 0x00, 0x00, 0x05, 0x00, 0x01, 0x0d, 0x0a, 0x2d, 0xb4, 0x00, 0x00, 0x00, 0x00, 0x49,
+        0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+      ]);
+    }
+    // For non-image types, create a small text placeholder
+    return Buffer.from(`placeholder file for ${mimeType}`, 'utf-8');
   }
 
   /**

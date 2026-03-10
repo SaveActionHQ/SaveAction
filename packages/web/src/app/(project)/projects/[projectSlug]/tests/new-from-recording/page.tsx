@@ -19,6 +19,11 @@ import {
   type TestSuiteWithStats,
 } from '@/lib/api';
 import { useProjectFromSlug } from '@/lib/hooks';
+import {
+  TestFileManager,
+  extractRequiredFiles,
+  type RequiredFile,
+} from '@/components/tests/test-file-manager';
 
 export default function NewTestFromRecordingPage() {
   const router = useRouter();
@@ -41,6 +46,7 @@ export default function NewTestFromRecordingPage() {
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [showAdvanced, setShowAdvanced] = React.useState(false);
   const [variables, setVariables] = React.useState<Record<string, string>>({});
+  const [requiredFiles, setRequiredFiles] = React.useState<RequiredFile[]>([]);
 
   const hasVariables = Object.keys(variables).length > 0;
   const hasEmptyVariables = hasVariables && Object.values(variables).some((v) => !v || !v.trim());
@@ -74,6 +80,7 @@ export default function NewTestFromRecordingPage() {
             }
             setVariables(vars);
           }
+          setRequiredFiles(extractRequiredFiles(recData));
         }
 
         // Auto-select default suite or first one
@@ -376,6 +383,16 @@ export default function NewTestFromRecordingPage() {
               ))}
             </CardContent>
           </Card>
+        )}
+
+        {/* Test Files (shown when recording has file-upload actions) */}
+        {requiredFiles.length > 0 && (
+          <TestFileManager
+            projectId={projectId}
+            testId={null}
+            requiredFiles={requiredFiles}
+            disabled={isSubmitting}
+          />
         )}
 
         {/* Submit */}

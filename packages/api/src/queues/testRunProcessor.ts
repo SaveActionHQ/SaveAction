@@ -25,12 +25,14 @@ import {
   PlaywrightRunner,
   isCheckpointAction,
   isDialogAction,
+  isFileUploadAction,
   type RunOptions,
   type Reporter,
   type RunResult,
   type Action,
   type CheckpointAction,
   type DialogAction,
+  type FileUploadAction,
   type Recording,
 } from '@saveaction/core';
 
@@ -354,6 +356,16 @@ class ProgressTrackingReporter implements Reporter {
       };
     }
 
+    // File upload actions: store file count + names
+    if (isFileUploadAction(action)) {
+      const upload = action as FileUploadAction;
+      const fileNames = upload.files.map((f) => f.name).join(', ');
+      return {
+        type: 'file-upload',
+        value: `${upload.files.length} file(s): ${fileNames}`,
+      };
+    }
+
     // Check if action has selector property (click, input, etc.)
     if ('selector' in action && action.selector) {
       const sel = action.selector;
@@ -512,6 +524,7 @@ export function createTestRunProcessor(
     recordingId?: string;
     recordingName?: string | null;
     variables?: Record<string, string>;
+    testFilesDir?: string;
   }): Promise<{
     status: 'passed' | 'failed' | 'cancelled';
     duration: number;
@@ -579,6 +592,7 @@ export function createTestRunProcessor(
       runId: params.runId,
       abortSignal: params.abortSignal,
       variables: params.variables,
+      testFilesDir: params.testFilesDir,
     };
 
     // Execute
@@ -908,6 +922,11 @@ export function createTestRunProcessor(
         }
 
         try {
+          // Resolve test files directory (for file-upload actions)
+          const testFilesDir = testId
+            ? `./storage/test-files/${testId}`
+            : undefined;
+
           const result = await executeSingleBrowserRun({
             runId,
             browser,
@@ -922,6 +941,7 @@ export function createTestRunProcessor(
             abortSignal: abortController.signal,
             recordingName: testRecord.name,
             variables: testVariables,
+            testFilesDir,
           });
 
           // Track action results for this browser

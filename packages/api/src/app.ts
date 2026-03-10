@@ -2,6 +2,7 @@ import Fastify, { FastifyInstance, FastifyServerOptions } from 'fastify';
 import cors from '@fastify/cors';
 import cookie from '@fastify/cookie';
 import sensible from '@fastify/sensible';
+import multipart from '@fastify/multipart';
 import {
   errorHandler,
   redisConnectionPlugin,
@@ -25,6 +26,7 @@ import scheduleRoutes from './routes/schedules.js';
 import dashboardRoutes from './routes/dashboard.js';
 import suiteRoutes from './routes/suites.js';
 import testRoutes from './routes/tests.js';
+import testFileRoutes from './routes/test-files.js';
 import { EmailService } from './services/EmailService.js';
 import { ApiTokenService } from './services/ApiTokenService.js';
 import { ApiTokenRepository } from './repositories/ApiTokenRepository.js';
@@ -96,6 +98,14 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   // Register @fastify/sensible for common utilities
   await app.register(sensible);
+
+  // Register multipart support for file uploads
+  await app.register(multipart, {
+    limits: {
+      fileSize: 10 * 1024 * 1024, // 10MB
+      files: 1, // Single file per request
+    },
+  });
 
   // Register CORS
   await app.register(cors, {
@@ -254,6 +264,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
             prefix: '/projects/:projectId/tests',
             db: app.db!,
             maxTestsPerProject: 1000,
+          });
+
+          // Test file routes (nested under projects/tests)
+          await v1App.register(testFileRoutes, {
+            prefix: '/projects/:projectId/tests/:testId/files',
+            db: app.db!,
           });
         },
         { prefix: '/api/v1' }

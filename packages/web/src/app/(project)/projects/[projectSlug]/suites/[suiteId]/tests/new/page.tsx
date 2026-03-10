@@ -16,6 +16,11 @@ import { RecordingSearchSelect, type SelectedRecording } from '@/components/test
 import { api, type TestBrowser, type TestConfig, type Recording } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useProjectFromSlug } from '@/lib/hooks';
+import {
+  TestFileManager,
+  extractRequiredFiles,
+  type RequiredFile,
+} from '@/components/tests/test-file-manager';
 
 type RecordingSource = 'upload' | 'library';
 
@@ -48,6 +53,7 @@ export default function NewTestPage() {
   const [showAdvanced, setShowAdvanced] = React.useState(false);
   const [isLoadingRecording, setIsLoadingRecording] = React.useState(false);
   const [variables, setVariables] = React.useState<Record<string, string>>({});
+  const [requiredFiles, setRequiredFiles] = React.useState<RequiredFile[]>([]);
 
   // Extract variables from recording data
   const extractVariables = (data: Record<string, unknown>): Record<string, string> => {
@@ -71,8 +77,10 @@ export default function NewTestPage() {
     if (info) {
       if (!name) setName(info.name);
       setVariables(extractVariables(info.data));
+      setRequiredFiles(extractRequiredFiles(info.data));
     } else {
       setVariables({});
+      setRequiredFiles([]);
     }
   };
 
@@ -94,6 +102,7 @@ export default function NewTestPage() {
         const data = full.data as unknown as Record<string, unknown>;
         setLibraryRecordingData(data);
         setVariables(extractVariables(data));
+        setRequiredFiles(extractRequiredFiles(data));
       } catch {
         setError('Failed to load recording data from library');
         setLibraryRecording(null);
@@ -366,6 +375,16 @@ export default function NewTestPage() {
               ))}
             </CardContent>
           </Card>
+        )}
+
+        {/* Step 6: Test Files (shown when recording has file-upload actions) */}
+        {requiredFiles.length > 0 && (
+          <TestFileManager
+            projectId={projectId}
+            testId={null}
+            requiredFiles={requiredFiles}
+            disabled={isSubmitting}
+          />
         )}
 
         {/* Submit */}

@@ -14,6 +14,7 @@ import {
   Layout,
   Circle,
   MessageSquare,
+  Upload,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -73,6 +74,7 @@ function getActionLabel(type: string): string {
     case 'navigation':
     case 'navigate': return 'Navigate';
     case 'dialog': return 'Dialog';
+    case 'file-upload': return 'File Upload';
     case 'modal-lifecycle': return 'Modal';
     default: return type.charAt(0).toUpperCase() + type.slice(1);
   }
@@ -130,6 +132,13 @@ function getActionDescription(group: GroupedAction): string {
       return `Expected: ${truncateStr(representative.assertionExpected, 50)}`;
     }
     return 'Assertion check';
+  }
+
+  if (type === 'file-upload') {
+    // File upload actions: show file count via selectorValue
+    const info = representative?.selectorValue;
+    if (info) return info;
+    return 'File upload';
   }
 
   if (type === 'navigation' || type === 'navigate') {
@@ -363,6 +372,7 @@ const ACTION_TYPE_ICONS: Record<string, { icon: React.ComponentType<{ className?
   checkpoint: { icon: CheckCircle2, color: 'text-emerald-500' },
   'modal-lifecycle': { icon: Layout, color: 'text-slate-500' },
   dialog: { icon: MessageSquare, color: 'text-amber-500' },
+  'file-upload': { icon: Upload, color: 'text-cyan-500' },
 };
 
 function ActionTypeIcon({ type }: { type: string }) {

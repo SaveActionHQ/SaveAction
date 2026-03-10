@@ -38,6 +38,9 @@ export {
   type BrowserType as TestBrowserType,
 } from './tests.js';
 
+// Test Files (for file-upload actions)
+export { testFiles, type TestFile, type NewTestFile } from './test-files.js';
+
 // Run Browser Results (NEW)
 export {
   runBrowserResults,
@@ -104,6 +107,7 @@ export const allTables = {
   recordings: 'recordings',
   testSuites: 'test_suites',
   tests: 'tests',
+  testFiles: 'test_files',
   runs: 'runs',
   runActions: 'run_actions',
   runBrowserResults: 'run_browser_results',

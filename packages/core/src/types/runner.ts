@@ -84,6 +84,9 @@ export interface RunOptions {
 
   // Variables for input substitution (e.g., { EMAIL: "test@example.com", PASSWORD: "secret" })
   variables?: Record<string, string>;
+
+  // Directory containing test fixture files for file-upload actions
+  testFilesDir?: string;
 }
 
 /**

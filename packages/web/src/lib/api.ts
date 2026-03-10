@@ -322,6 +322,17 @@ export interface UpdateTestRequest {
   status?: 'active' | 'inactive' | 'archived';
 }
 
+// Test File Types
+export interface TestFile {
+  id: string;
+  testId: string;
+  filename: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+  createdAt: string;
+}
+
 // API Token Types
 export const API_TOKEN_SCOPES = [
   'projects:read',
@@ -535,8 +546,8 @@ class ApiClient {
       ...options.headers,
     };
 
-    // Only set Content-Type for requests with a body
-    if (options.body) {
+    // Only set Content-Type for requests with a body (skip for FormData — browser sets boundary)
+    if (options.body && !(options.body instanceof FormData)) {
       (headers as Record<string, string>)['Content-Type'] = 'application/json';
     }
 
@@ -1017,6 +1028,56 @@ class ApiClient {
       method: 'PUT',
       body: JSON.stringify({ testIds }),
     });
+  }
+
+  // =====================
+  // Test Files API
+  // =====================
+
+  /**
+   * Upload a file for a test (used in file-upload actions)
+   */
+  async uploadTestFile(
+    projectId: string,
+    testId: string,
+    file: File,
+    targetFilename?: string
+  ): Promise<TestFile> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const query = targetFilename
+      ? `?targetFilename=${encodeURIComponent(targetFilename)}`
+      : '';
+    return this.request<TestFile>(
+      `/api/v1/projects/${projectId}/tests/${testId}/files${query}`,
+      {
+        method: 'POST',
+        body: formData,
+      }
+    );
+  }
+
+  /**
+   * List files for a test
+   */
+  async listTestFiles(projectId: string, testId: string): Promise<TestFile[]> {
+    return this.request<TestFile[]>(
+      `/api/v1/projects/${projectId}/tests/${testId}/files`
+    );
+  }
+
+  /**
+   * Delete a test file
+   */
+  async deleteTestFile(
+    projectId: string,
+    testId: string,
+    fileId: string
+  ): Promise<void> {
+    return this.request<void>(
+      `/api/v1/projects/${projectId}/tests/${testId}/files/${fileId}`,
+      { method: 'DELETE' }
+    );
   }
 
   // =====================

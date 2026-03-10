@@ -32,10 +32,12 @@ export type {
   CheckpointAction,
   HoverAction,
   DialogAction,
+  FileUploadAction,
+  FileUploadFileInfo,
   SelectorStrategy,
 } from './types/index.js';
 
-export { isCheckpointAction, isDialogAction } from './types/index.js';
+export { isCheckpointAction, isDialogAction, isFileUploadAction } from './types/index.js';
 
 export type { RunResult, RunOptions, Reporter } from './types/runner.js';
 

@@ -152,6 +152,7 @@ describe('Database Schema', () => {
       testSuites: 'test_suites',
       tests: 'tests',
       runBrowserResults: 'run_browser_results',
+      testFiles: 'test_files',
     });
   });
 });

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ConsoleReporter } from './ConsoleReporter.js';
-import type { ClickAction, DialogAction } from '../types/index.js';
+import type { ClickAction, DialogAction, FileUploadAction } from '../types/index.js';
 import type { RunResult } from '../types/runner.js';
 
 describe('ConsoleReporter', () => {
@@ -42,6 +42,20 @@ describe('ConsoleReporter', () => {
     dialogType: 'confirm',
     message: 'Are you sure?',
     response: 'accept',
+  };
+
+  const sampleFileUploadAction: FileUploadAction = {
+    id: 'act_upload',
+    type: 'file-upload',
+    timestamp: Date.now(),
+    url: 'https://example.com',
+    tagName: 'input',
+    selector: { id: 'file-input', priority: ['id'] },
+    files: [
+      { name: 'photo.jpg', type: 'image/jpeg', size: 12345, lastModified: Date.now() },
+      { name: 'doc.pdf', type: 'application/pdf', size: 67890, lastModified: Date.now() },
+    ],
+    multiple: true,
   };
 
   describe('onStart', () => {
@@ -149,6 +163,43 @@ describe('ConsoleReporter', () => {
         const logCalls = consoleLogSpy.mock.calls.map((call: any) => call.join(' '));
         const hasAlert = logCalls.some((log: string) => log.includes('alert'));
         expect(hasAlert).toBe(true);
+      });
+    });
+
+    describe('file-upload action reporting', () => {
+      it('should show file count and names in onActionStart', () => {
+        reporter.onActionStart(sampleFileUploadAction, 5);
+
+        const logCalls = consoleLogSpy.mock.calls.map((call: any) => call.join(' '));
+        const hasUploadInfo = logCalls.some(
+          (log: string) => log.includes('2') && (log.includes('photo.jpg') || log.includes('file'))
+        );
+        expect(hasUploadInfo).toBe(true);
+      });
+
+      it('should show file-upload in onActionSuccess', () => {
+        reporter.onActionSuccess(sampleFileUploadAction, 5, 200);
+
+        const logCalls = consoleLogSpy.mock.calls.map((call: any) => call.join(' '));
+        const hasSuccess = logCalls.some(
+          (log: string) => log.includes('200ms') && (log.includes('file') || log.includes('upload'))
+        );
+        expect(hasSuccess).toBe(true);
+      });
+
+      it('should handle single file upload', () => {
+        const singleFile: FileUploadAction = {
+          ...sampleFileUploadAction,
+          files: [{ name: 'resume.pdf', type: 'application/pdf', size: 1024, lastModified: Date.now() }],
+          multiple: false,
+        };
+        reporter.onActionStart(singleFile, 1);
+
+        const logCalls = consoleLogSpy.mock.calls.map((call: any) => call.join(' '));
+        const hasFile = logCalls.some(
+          (log: string) => log.includes('1') && (log.includes('resume.pdf') || log.includes('file'))
+        );
+        expect(hasFile).toBe(true);
       });
     });
   });
