@@ -17,6 +17,11 @@ import { RecordingSearchSelect, type SelectedRecording } from '@/components/test
 import { api, type Test, type TestBrowser, type TestConfig, type Recording } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useProjectFromSlug } from '@/lib/hooks';
+import {
+  TestFileManager,
+  extractRequiredFiles,
+  type RequiredFile,
+} from '@/components/tests/test-file-manager';
 
 type RecordingChangeMode = 'none' | 'upload' | 'library';
 
@@ -47,6 +52,7 @@ export default function EditTestPage() {
   const [browsers, setBrowsers] = React.useState<TestBrowser[]>(['chromium']);
   const [config, setConfig] = React.useState<Partial<TestConfig>>({});
   const [variables, setVariables] = React.useState<Record<string, string>>({});
+  const [requiredFiles, setRequiredFiles] = React.useState<RequiredFile[]>([]);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -73,6 +79,9 @@ export default function EditTestPage() {
         setBrowsers(data.browsers);
         setConfig(data.config);
         setVariables(data.variables || {});
+        setRequiredFiles(
+          extractRequiredFiles(data.recordingData as Record<string, unknown> | null)
+        );
       } catch (err) {
         setLoadError(err instanceof Error ? err.message : 'Failed to load test');
       } finally {
@@ -433,6 +442,16 @@ export default function EditTestPage() {
                 ))}
               </CardContent>
             </Card>
+          )}
+
+          {/* Test Files */}
+          {requiredFiles.length > 0 && (
+            <TestFileManager
+              projectId={projectId}
+              testId={testId}
+              requiredFiles={requiredFiles}
+              disabled={isSubmitting}
+            />
           )}
 
           {/* Submit */}

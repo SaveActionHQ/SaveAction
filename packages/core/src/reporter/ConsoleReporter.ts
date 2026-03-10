@@ -1,5 +1,5 @@
 import type { Action } from '../types/index.js';
-import { isDialogAction } from '../types/index.js';
+import { isDialogAction, isFileUploadAction } from '../types/index.js';
 import type { Reporter, RunResult } from '../types/runner.js';
 
 /**
@@ -23,6 +23,16 @@ export class ConsoleReporter implements Reporter {
       return;
     }
 
+    if (isFileUploadAction(action)) {
+      const fileCount = action.files?.length ?? 0;
+      const fileNames = action.files?.map((f) => f.name).join(', ') ?? '';
+      const preview = fileNames.length > 40 ? fileNames.substring(0, 40) + '...' : fileNames;
+      console.log(
+        `⏳ [${index}] Uploading ${fileCount} file${fileCount !== 1 ? 's' : ''}: ${preview}${timing}...`
+      );
+      return;
+    }
+
     console.log(`⏳ [${index}] Executing ${action.type}${timing}...`);
   }
 
@@ -40,6 +50,16 @@ export class ConsoleReporter implements Reporter {
       const promptInfo = action.promptValue ? ` with "${action.promptValue}"` : '';
       console.log(
         `✅ [${index}] ${action.dialogType} dialog → ${response}${promptInfo} (${duration}ms)`
+      );
+      return;
+    }
+
+    if (isFileUploadAction(action)) {
+      const fileCount = action.files?.length ?? 0;
+      const fileNames = action.files?.map((f) => f.name).join(', ') ?? '';
+      const preview = fileNames.length > 40 ? fileNames.substring(0, 40) + '...' : fileNames;
+      console.log(
+        `✅ [${index}] file-upload → ${fileCount} file${fileCount !== 1 ? 's' : ''}: ${preview} (${duration}ms)`
       );
       return;
     }

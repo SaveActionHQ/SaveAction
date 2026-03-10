@@ -23,6 +23,7 @@ export default defineConfig({
     './src/db/schema/test-suites.ts',
     './src/db/schema/tests.ts',
     './src/db/schema/run-browser-results.ts',
+    './src/db/schema/test-files.ts',
   ],
 
   // Output directory for migrations

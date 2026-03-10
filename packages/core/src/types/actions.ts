@@ -255,6 +255,29 @@ export interface DialogAction extends BaseAction {
 }
 
 /**
+ * File metadata captured during recording
+ */
+export interface FileUploadFileInfo {
+  name: string; // Original file name
+  size: number; // File size in bytes
+  type: string; // MIME type (e.g., 'image/jpeg')
+  lastModified: number; // Unix timestamp
+}
+
+/**
+ * File upload action
+ * Recorded when user selects files via <input type="file">
+ */
+export interface FileUploadAction extends BaseAction {
+  type: 'file-upload';
+  selector: SelectorStrategy;
+  tagName: string;
+  files: FileUploadFileInfo[]; // Array of file metadata
+  multiple: boolean; // Whether the input accepts multiple files
+  inputId?: string; // The input element's ID attribute
+}
+
+/**
  * Modifier keys (Ctrl, Shift, Alt, Meta/Cmd)
  */
 export type ModifierKey = 'ctrl' | 'shift' | 'alt' | 'meta';
@@ -273,7 +296,8 @@ export type ActionType =
   | 'submit'
   | 'checkpoint'
   | 'modal-lifecycle'
-  | 'dialog'; // Browser dialog handling
+  | 'dialog'
+  | 'file-upload';
 
 /**
  * Union type of all actions
@@ -289,7 +313,8 @@ export type Action =
   | SubmitAction
   | CheckpointAction
   | ModalLifecycleAction
-  | DialogAction; // Browser dialog handling
+  | DialogAction
+  | FileUploadAction;
 
 /**
  * Type guard for ClickAction
@@ -352,4 +377,11 @@ export function isCheckpointAction(action: Action): action is CheckpointAction {
  */
 export function isDialogAction(action: Action): action is DialogAction {
   return action.type === 'dialog';
+}
+
+/**
+ * Type guard for FileUploadAction
+ */
+export function isFileUploadAction(action: Action): action is FileUploadAction {
+  return action.type === 'file-upload';
 }
