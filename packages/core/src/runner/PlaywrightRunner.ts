@@ -2424,13 +2424,15 @@ export class PlaywrightRunner {
 
         // Track whether the injection triggers network activity
         let networkRequestSeen = false;
-        const requestHandler = () => { networkRequestSeen = true; };
+        const requestHandler = () => {
+          networkRequestSeen = true;
+        };
         page.on('request', requestHandler);
 
         // Inject files via DataTransfer API inside the browser context
+        // Casts needed: evaluate() runs in browser where DataTransfer/File exist but Node TS lacks them
         await element.evaluate((el, files) => {
-          /* eslint-disable @typescript-eslint/no-explicit-any */
-          const g = globalThis as any;
+          const g = globalThis as any; // browser-only APIs not in Node types
           const dt = new g.DataTransfer();
           for (const f of files) {
             const binary = atob(f.base64);
@@ -2442,10 +2444,9 @@ export class PlaywrightRunner {
               new g.File([bytes], f.name, {
                 type: f.type,
                 lastModified: f.lastModified,
-              }),
+              })
             );
           }
-          /* eslint-enable @typescript-eslint/no-explicit-any */
 
           // Set files on the input via DataTransfer
           const input = el as unknown as { files: unknown };
@@ -2461,19 +2462,25 @@ export class PlaywrightRunner {
         page.off('request', requestHandler);
 
         if (networkRequestSeen) {
-          console.log(`   📤 ${filePaths.length} file(s) set via DataTransfer injection (attempt ${attempt})`);
+          console.log(
+            `   📤 ${filePaths.length} file(s) set via DataTransfer injection (attempt ${attempt})`
+          );
           break;
         }
 
         if (attempt === maxAttempts) {
           // Even without network activity, the injection may have succeeded for
           // sites that don't make network requests on file selection (e.g., preview-only)
-          console.log(`   📤 ${filePaths.length} file(s) set via DataTransfer injection (no network activity detected)`);
+          console.log(
+            `   📤 ${filePaths.length} file(s) set via DataTransfer injection (no network activity detected)`
+          );
         }
       }
     }
 
-    console.log(`   📤 ${filesToUpload.length} file${filesToUpload.length !== 1 ? 's' : ''} uploaded successfully`);
+    console.log(
+      `   📤 ${filesToUpload.length} file${filesToUpload.length !== 1 ? 's' : ''} uploaded successfully`
+    );
 
     // Wait for any AJAX upload / background processing triggered by the file selection.
     try {
@@ -2493,15 +2500,11 @@ export class PlaywrightRunner {
     if (mimeType.startsWith('image/')) {
       // Minimal 1x1 transparent PNG (69 bytes)
       return Buffer.from([
-        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-        0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
-        0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
-        0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
-        0x89, 0x00, 0x00, 0x00, 0x0a, 0x49, 0x44, 0x41,
-        0x54, 0x78, 0x9c, 0x63, 0x00, 0x01, 0x00, 0x00,
-        0x05, 0x00, 0x01, 0x0d, 0x0a, 0x2d, 0xb4, 0x00,
-        0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae,
-        0x42, 0x60, 0x82,
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44,
+        0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f,
+        0x15, 0xc4, 0x89, 0x00, 0x00, 0x00, 0x0a, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0x00,
+        0x01, 0x00, 0x00, 0x05, 0x00, 0x01, 0x0d, 0x0a, 0x2d, 0xb4, 0x00, 0x00, 0x00, 0x00, 0x49,
+        0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
       ]);
     }
     // For non-image types, create a small text placeholder
