@@ -1,0 +1,2189 @@
+{
+  "id": "rec_1768483750684",
+  "version": "1.0.0",
+  "testName": "test",
+  "url": "https://www.rightdev.co.uk/",
+  "startTime": "2026-01-15T13:29:10.684Z",
+  "endTime": "2026-01-15T13:30:05.270Z",
+  "viewport": {
+    "width": 1536,
+    "height": 695
+  },
+  "windowSize": {
+    "width": 1536,
+    "height": 816
+  },
+  "screenSize": {
+    "width": 1536,
+    "height": 864
+  },
+  "devicePixelRatio": 1.25,
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+  "actions": [
+    {
+      "id": "act_001",
+      "type": "click",
+      "timestamp": 1028,
+      "completedAt": 1078,
+      "url": "https://www.rightdev.co.uk/",
+      "selector": {
+        "css": "div.iubenda-cs-container > div.iubenda-cs-content > div.iubenda-cs-rationale > div.iubenda-cs-opt-group > div.iubenda-cs-opt-group-consent > button.iubenda-cs-accept-btn.iubenda-cs-btn-primary.hover",
+        "text": "Accept",
+        "xpath": "//div[contains(@class, \"iubenda-cs-opt-group-consent\")]/button[text()='Accept']",
+        "xpathAbsolute": "/html/body[1]/div[1]/div[1]/div[1]/div[1]/div[4]/div[2]/button[2]",
+        "position": {
+          "parent": "div.iubenda-cs-opt-group-consent",
+          "index": 1
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768483751707
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 1136.375,
+            "y": 626.4000244140625,
+            "viewportX": 1136.375,
+            "viewportY": 626.4000244140625
+          },
+          "textContent": "Accept",
+          "siblingIndex": 1,
+          "uniqueParent": ".iubenda-cs-opt-group-consent"
+        }
+      },
+      "tagName": "button",
+      "text": "Accept",
+      "coordinates": {
+        "x": 67.625,
+        "y": 24.5999755859375
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isInsideModal": true,
+        "modalId": "unknown-modal",
+        "isLazyLoaded": false,
+        "modalState": "iubenda-cs-content",
+        "requiresModalState": true,
+        "navigationIntent": "submit-form",
+        "expectedUrlChange": {
+          "type": "same-page",
+          "patterns": [],
+          "isSuccessFlow": false,
+          "beforeUrl": "https://www.rightdev.co.uk/"
+        },
+        "actionGroup": "modal-unknown-modal"
+      },
+      "alternativeSelectors": [
+        {
+          "text": "Accept",
+          "xpath": "//button[text()=\"Accept\"]",
+          "priority": 1
+        }
+      ],
+      "clickType": "submit",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "form-submit",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 100
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_002",
+      "type": "scroll",
+      "timestamp": 2125,
+      "completedAt": 2325,
+      "url": "https://www.rightdev.co.uk/",
+      "scrollX": 0,
+      "scrollY": 100,
+      "element": "window"
+    },
+    {
+      "id": "act_003",
+      "type": "click",
+      "timestamp": 2311,
+      "completedAt": 2361,
+      "url": "https://www.rightdev.co.uk/",
+      "selector": {
+        "id": "sector-input",
+        "ariaLabel": "Sector",
+        "name": "category",
+        "css": "div.form-wrapper > form#form-business > div.form-group > div.relative > div.form-search-sector > input.text-sm.with-placeholder[type=\"text\"]",
+        "xpath": "//input[@id=\"sector-input\"]",
+        "xpathAbsolute": "/html/body[1]/header[1]/div[1]/div[1]/div[1]/div[2]/form[1]/div[1]/div[1]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-search-sector",
+          "index": 0
+        },
+        "priority": [
+          "id",
+          "ariaLabel",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768483752996
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 297.20001220703125,
+            "y": 352.1999969482422,
+            "viewportX": 297.20001220703125,
+            "viewportY": 252.1999969482422
+          },
+          "textContent": "",
+          "siblingIndex": 0,
+          "uniqueParent": ".form-search-sector"
+        }
+      },
+      "tagName": "input",
+      "text": "",
+      "coordinates": {
+        "x": 185.79998779296875,
+        "y": 26.800003051757812
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [],
+      "clickType": "standard",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "generic-click",
+        "allowMultiple": false,
+        "requiresDelay": false,
+        "confidence": 70
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_004",
+      "type": "input",
+      "timestamp": 2311,
+      "completedAt": 2476,
+      "url": "https://www.rightdev.co.uk/",
+      "selector": {
+        "id": "sector-input",
+        "ariaLabel": "Sector",
+        "name": "category",
+        "css": "div.form-wrapper > form#form-business > div.form-group.mobile-active > div.relative > div.form-search-sector > input.text-sm.with-placeholder[type=\"text\"]",
+        "xpath": "//input[@id=\"sector-input\"]",
+        "xpathAbsolute": "/html/body[1]/header[1]/div[1]/div[1]/div[1]/div[2]/form[1]/div[1]/div[1]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-search-sector",
+          "index": 0
+        },
+        "priority": [
+          "id",
+          "ariaLabel",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768483754402
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 297.20001220703125,
+            "y": 352.1999969482422,
+            "viewportX": 297.20001220703125,
+            "viewportY": 252.1999969482422
+          },
+          "textContent": "",
+          "siblingIndex": 0,
+          "uniqueParent": ".form-search-sector"
+        }
+      },
+      "tagName": "input",
+      "value": "gym",
+      "inputType": "text",
+      "isSensitive": false,
+      "simulationType": "type",
+      "typingDelay": 55,
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_005",
+      "type": "click",
+      "timestamp": 4199,
+      "completedAt": 4249,
+      "url": "https://www.rightdev.co.uk/",
+      "selector": {
+        "css": "#form-business > div.form-group.mobile-active:nth-child(10) > div.relative:nth-child(1) > div.form-search-sector:nth-child(3) > ul.form__autocomplete:nth-child(2) > li:nth-child(3) > span:nth-child(2)",
+        "text": "Gyms for Sale",
+        "xpath": "//span[text()='Gyms for Sale']",
+        "xpathAbsolute": "/html/body[1]/header[1]/div[1]/div[1]/div[1]/div[2]/form[1]/div[1]/div[1]/div[1]/ul[1]/li[3]/span[1]",
+        "position": {
+          "parent": "li",
+          "index": 1
+        },
+        "priority": [
+          "text",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 0,
+          "strategy": "position-path",
+          "isUnique": true,
+          "verifiedAt": 1768483754885,
+          "warnings": [
+            "XPath matches 0 elements (CSS will be used as primary)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 280.3999938964844,
+            "y": 488,
+            "viewportX": 280.3999938964844,
+            "viewportY": 388
+          },
+          "textContent": "Gyms for Sale",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "span",
+      "text": "Gyms for Sale",
+      "coordinates": {
+        "x": 50.600006103515625,
+        "y": 13
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [],
+      "clickType": "standard",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "generic-click",
+        "allowMultiple": false,
+        "requiresDelay": false,
+        "confidence": 70
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_006",
+      "type": "click",
+      "timestamp": 4663,
+      "completedAt": 4713,
+      "url": "https://www.rightdev.co.uk/",
+      "selector": {
+        "id": "location-input",
+        "ariaLabel": "Location",
+        "name": "search-locs",
+        "css": "div.form > div.form-wrapper > form#form-business > div.form-group > div.relative > input.text-sm.with-placeholder.form-control[type=\"text\"]",
+        "xpath": "//input[@id=\"location-input\"]",
+        "xpathAbsolute": "/html/body[1]/header[1]/div[1]/div[1]/div[1]/div[2]/form[1]/div[2]/div[1]/input[1]",
+        "position": {
+          "parent": "div.relative",
+          "index": 2
+        },
+        "priority": [
+          "id",
+          "ariaLabel",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768483755348
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 236.40000915527344,
+            "y": 416,
+            "viewportX": 236.40000915527344,
+            "viewportY": 316
+          },
+          "textContent": "",
+          "siblingIndex": 2
+        }
+      },
+      "tagName": "input",
+      "text": "",
+      "coordinates": {
+        "x": 141.59999084472656,
+        "y": 40
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [],
+      "clickType": "standard",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "generic-click",
+        "allowMultiple": false,
+        "requiresDelay": false,
+        "confidence": 70
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_007",
+      "type": "input",
+      "timestamp": 4664,
+      "completedAt": 5348,
+      "url": "https://www.rightdev.co.uk/",
+      "selector": {
+        "id": "location-input",
+        "ariaLabel": "Location",
+        "name": "search-locs",
+        "css": "div.form > div.form-wrapper > form#form-business > div.form-group.mobile-active > div.relative > input.text-sm.with-placeholder.form-control[type=\"text\"]",
+        "xpath": "//input[@id=\"location-input\"]",
+        "xpathAbsolute": "/html/body[1]/header[1]/div[1]/div[1]/div[1]/div[2]/form[1]/div[2]/div[1]/input[1]",
+        "position": {
+          "parent": "div.relative",
+          "index": 2
+        },
+        "priority": [
+          "id",
+          "ariaLabel",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768483758466
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 236.40000915527344,
+            "y": 416,
+            "viewportX": 236.40000915527344,
+            "viewportY": 316
+          },
+          "textContent": "",
+          "siblingIndex": 2
+        }
+      },
+      "tagName": "input",
+      "value": "london",
+      "inputType": "text",
+      "isSensitive": false,
+      "simulationType": "type",
+      "typingDelay": 114,
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_008",
+      "type": "click",
+      "timestamp": 7886,
+      "completedAt": 7936,
+      "url": "https://www.rightdev.co.uk/",
+      "selector": {
+        "css": ".form__autocomplete > li:nth-child(1)",
+        "text": "London",
+        "xpath": "//ul[contains(@class, \"form__autocomplete\")]/li[text()='London']",
+        "xpathAbsolute": "/html/body[1]/header[1]/div[1]/div[1]/div[1]/div[2]/form[1]/div[2]/div[1]/ul[1]/li[1]",
+        "position": {
+          "parent": "ul.form__autocomplete",
+          "index": 0
+        },
+        "priority": [
+          "text",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 0,
+          "strategy": "nth-child-with-parent",
+          "isUnique": true,
+          "verifiedAt": 1768483758572,
+          "warnings": [
+            "XPath matches 0 elements (CSS will be used as primary)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 236.40000915527344,
+            "y": 475.6000061035156,
+            "viewportX": 236.40000915527344,
+            "viewportY": 375.6000061035156
+          },
+          "textContent": "London",
+          "siblingIndex": 0,
+          "uniqueParent": ".form__autocomplete"
+        }
+      },
+      "tagName": "li",
+      "text": "London",
+      "coordinates": {
+        "x": 113.59999084472656,
+        "y": 19.399993896484375
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "flex",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [
+        {
+          "text": "London",
+          "xpath": "//li[text()=\"London\"]",
+          "priority": 1
+        }
+      ],
+      "clickType": "submit",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "form-submit",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 100
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_009",
+      "type": "click",
+      "timestamp": 8712,
+      "completedAt": 8762,
+      "url": "https://www.rightdev.co.uk/",
+      "selector": {
+        "id": "search-submit-text",
+        "css": "div.header__wrapper > div.form > div.form-wrapper > form#form-business > button#ga4_homepage_search_businesses_button > span",
+        "text": "Data-Driven Search (19)",
+        "xpath": "//span[@id=\"search-submit-text\"]",
+        "xpathAbsolute": "/html/body[1]/header[1]/div[1]/div[1]/div[1]/div[2]/form[1]/button[1]/span[1]",
+        "position": {
+          "parent": "button#ga4_homepage_search_businesses_button",
+          "index": 0
+        },
+        "priority": [
+          "id",
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768483759398
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 342.9750061035156,
+            "y": 504.6000061035156,
+            "viewportX": 342.9750061035156,
+            "viewportY": 404.6000061035156
+          },
+          "textContent": "Data-Driven Search (19)",
+          "siblingIndex": 0,
+          "parentId": "ga4_homepage_search_businesses_button",
+          "uniqueParent": ".btn-orange"
+        }
+      },
+      "tagName": "span",
+      "text": "Data-Driven Search (19)",
+      "coordinates": {
+        "x": 88.02499389648438,
+        "y": 7.399993896484375
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [],
+      "clickType": "standard",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "generic-click",
+        "allowMultiple": false,
+        "requiresDelay": false,
+        "confidence": 70
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_010",
+      "type": "submit",
+      "timestamp": 8789,
+      "completedAt": 8839,
+      "url": "https://www.rightdev.co.uk/",
+      "selector": {
+        "id": "form-business",
+        "css": "header > div.container > div.header__wrapper > div.form > div.form-wrapper > form.active",
+        "textContains": "Gyms ×\n                  \n    ",
+        "xpath": "//form[@id=\"form-business\"]",
+        "xpathAbsolute": "/html/body[1]/header[1]/div[1]/div[1]/div[1]/div[2]/form[1]",
+        "position": {
+          "parent": "div.form-wrapper",
+          "index": 0
+        },
+        "priority": [
+          "id",
+          "css",
+          "textContains",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768483759475
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 236.40000915527344,
+            "y": 340.40000915527344,
+            "viewportX": 236.40000915527344,
+            "viewportY": 240.40000915527344
+          },
+          "textContent": "Gyms ×\n                  \n                  \n                    \n                  \n               ",
+          "siblingIndex": 0,
+          "uniqueParent": ".form-wrapper"
+        }
+      },
+      "tagName": "form"
+    },
+    {
+      "id": "act_011",
+      "type": "navigation",
+      "timestamp": 13278,
+      "completedAt": 13278,
+      "url": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "from": "https://www.rightdev.co.uk/",
+      "to": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "navigationTrigger": "form-submit",
+      "waitUntil": "load",
+      "duration": 0,
+      "relatedAction": "act_010"
+    },
+    {
+      "id": "act_012",
+      "type": "scroll",
+      "timestamp": 13759,
+      "completedAt": 14125.666666666666,
+      "url": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "scrollX": 0,
+      "scrollY": 1100,
+      "element": "window"
+    },
+    {
+      "id": "act_013",
+      "type": "scroll",
+      "timestamp": 14374,
+      "completedAt": 14607.333333333334,
+      "url": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "scrollX": 0,
+      "scrollY": 700,
+      "element": "window"
+    },
+    {
+      "id": "act_014",
+      "type": "click",
+      "timestamp": 15279,
+      "completedAt": 15329,
+      "url": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "selector": {
+        "css": "ul#listings_cn > li:nth-child(4) > div.content__body__item-img > div.content__body__item-img__wrapper > span.content__body__item-img-arrow.next > span",
+        "xpath": "//ul[@id='listings_cn']/li[4]//span[contains(@class, 'next') and contains(@class, 'content__body__item-img-arrow')]/span[1]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[3]/ul[1]/li[4]/div[1]/div[1]/span[2]/span[1]",
+        "position": {
+          "parent": "span.content__body__item-img-arrow.next",
+          "index": 0
+        },
+        "priority": [
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768483765960
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 440.3999938964844,
+            "y": 1153.6000061035156,
+            "viewportX": 440.3999938964844,
+            "viewportY": 453.6000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 0
+        }
+      },
+      "tagName": "span",
+      "text": "",
+      "coordinates": {
+        "x": 11.600006103515625,
+        "y": 17.399993896484375
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "flex",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [],
+      "clickType": "carousel-navigation",
+      "carouselContext": {
+        "isCarouselControl": true,
+        "carouselType": "product-gallery",
+        "direction": "next",
+        "containerSelector": "ul#listings_cn > li:nth-child(4)",
+        "affectsElement": "img",
+        "detectionMethod": "pattern",
+        "confidence": 95,
+        "isCustomImplementation": true,
+        "isDisabled": false,
+        "pageType": "listing-grid"
+      },
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "carousel-navigation",
+        "allowMultiple": true,
+        "requiresDelay": false,
+        "confidence": 95
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "redirected-to-parent",
+          "svg-child-click",
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_015",
+      "type": "scroll",
+      "timestamp": 16254,
+      "completedAt": 16620.666666666668,
+      "url": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "scrollX": 0,
+      "scrollY": 1100,
+      "element": "window"
+    },
+    {
+      "id": "act_016",
+      "type": "scroll",
+      "timestamp": 17086,
+      "completedAt": 17619.333333333332,
+      "url": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "scrollX": 0,
+      "scrollY": 1600,
+      "element": "window"
+    },
+    {
+      "id": "act_017",
+      "type": "scroll",
+      "timestamp": 17711,
+      "completedAt": 18377.666666666668,
+      "url": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "scrollX": 0,
+      "scrollY": 2000,
+      "element": "window"
+    },
+    {
+      "id": "act_018",
+      "type": "click",
+      "timestamp": 18144,
+      "completedAt": 18377.666666666668,
+      "url": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "selector": {
+        "css": "ul#listings_cn > li:nth-child(8) > div.content__body__item-img > div.content__body__item-img__wrapper > span.content__body__item-img-arrow.next > span",
+        "xpath": "//ul[@id='listings_cn']/li[8]//span[contains(@class, 'next') and contains(@class, 'content__body__item-img-arrow')]/span[1]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[3]/ul[1]/li[8]/div[1]/div[1]/span[2]/span[1]",
+        "position": {
+          "parent": "span.content__body__item-img-arrow.next",
+          "index": 0
+        },
+        "priority": [
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768483768827
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 440.3999938964844,
+            "y": 2294,
+            "viewportX": 440.3999938964844,
+            "viewportY": 294
+          },
+          "textContent": "",
+          "siblingIndex": 0
+        }
+      },
+      "tagName": "span",
+      "text": "",
+      "coordinates": {
+        "x": 8.600006103515625,
+        "y": 9
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "flex",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [],
+      "clickType": "carousel-navigation",
+      "carouselContext": {
+        "isCarouselControl": true,
+        "carouselType": "product-gallery",
+        "direction": "next",
+        "containerSelector": "ul#listings_cn > li:nth-child(8)",
+        "affectsElement": "img",
+        "detectionMethod": "pattern",
+        "confidence": 95,
+        "isCustomImplementation": true,
+        "isDisabled": false,
+        "pageType": "listing-grid"
+      },
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "carousel-navigation",
+        "allowMultiple": true,
+        "requiresDelay": false,
+        "confidence": 95
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "redirected-to-parent",
+          "svg-child-click",
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_019",
+      "type": "scroll",
+      "timestamp": 18759,
+      "completedAt": 19425.666666666668,
+      "url": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "scrollX": 0,
+      "scrollY": 2000,
+      "element": "window"
+    },
+    {
+      "id": "act_020",
+      "type": "click",
+      "timestamp": 18898,
+      "completedAt": 19425.666666666668,
+      "url": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "selector": {
+        "css": "ul#listings_cn > li:nth-child(8) > div.content__body__item-img > div.content__body__item-img__wrapper > span.content__body__item-img-arrow.next > span",
+        "xpath": "//ul[@id='listings_cn']/li[8]//span[contains(@class, 'next') and contains(@class, 'content__body__item-img-arrow')]/span[1]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[3]/ul[1]/li[8]/div[1]/div[1]/span[2]/span[1]",
+        "position": {
+          "parent": "span.content__body__item-img-arrow.next",
+          "index": 0
+        },
+        "priority": [
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768483769580
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 440.3999938964844,
+            "y": 2294,
+            "viewportX": 440.3999938964844,
+            "viewportY": 294
+          },
+          "textContent": "",
+          "siblingIndex": 0
+        }
+      },
+      "tagName": "span",
+      "text": "",
+      "coordinates": {
+        "x": 8.600006103515625,
+        "y": 9
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "flex",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [],
+      "clickType": "carousel-navigation",
+      "carouselContext": {
+        "isCarouselControl": true,
+        "carouselType": "product-gallery",
+        "direction": "next",
+        "containerSelector": "ul#listings_cn > li:nth-child(8)",
+        "affectsElement": "img",
+        "detectionMethod": "pattern",
+        "confidence": 95,
+        "isCustomImplementation": true,
+        "isDisabled": false,
+        "pageType": "listing-grid"
+      },
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "carousel-navigation",
+        "allowMultiple": true,
+        "requiresDelay": false,
+        "confidence": 95
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "redirected-to-parent",
+          "svg-child-click",
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_021",
+      "type": "scroll",
+      "timestamp": 19947,
+      "completedAt": 20747,
+      "url": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "scrollX": 0,
+      "scrollY": 2600,
+      "element": "window"
+    },
+    {
+      "id": "act_022",
+      "type": "scroll",
+      "timestamp": 20514,
+      "completedAt": 21314,
+      "url": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "scrollX": 0,
+      "scrollY": 3100,
+      "element": "window"
+    },
+    {
+      "id": "act_023",
+      "type": "scroll",
+      "timestamp": 21012,
+      "completedAt": 21812,
+      "url": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "scrollX": 0,
+      "scrollY": 3300,
+      "element": "window"
+    },
+    {
+      "id": "act_024",
+      "type": "click",
+      "timestamp": 21915,
+      "completedAt": 21965,
+      "url": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "selector": {
+        "css": "div.listing-alert-popup-dialog > div.listing-alert-popup-content > div#listing-alert-popup-body > div > div.text-center > a.btn-outline.btn-outline-blue.btn-inline",
+        "text": "No thanks",
+        "xpath": "//div[contains(@class, \"text-center\")]/a[text()='No thanks']",
+        "xpathAbsolute": "/html/body[1]/div[5]/div[1]/div[1]/div[1]/div[1]/div[1]/a[1]",
+        "position": {
+          "parent": "div.text-center",
+          "index": 0
+        },
+        "priority": [
+          "text",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768483772598
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 721.0250244140625,
+            "y": 3691.300018310547,
+            "viewportX": 721.0250244140625,
+            "viewportY": 391.3000183105469
+          },
+          "textContent": "No thanks",
+          "siblingIndex": 0
+        }
+      },
+      "tagName": "a",
+      "text": "No thanks",
+      "coordinates": {
+        "x": 34.9749755859375,
+        "y": 16.699981689453125
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-flex",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isInsideModal": true,
+        "modalId": "unknown-modal",
+        "isLazyLoaded": false,
+        "modalState": "default",
+        "requiresModalState": true,
+        "navigationIntent": "navigate-to-page",
+        "expectedUrlChange": {
+          "type": "redirect",
+          "patterns": [],
+          "isSuccessFlow": false,
+          "beforeUrl": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1"
+        },
+        "actionGroup": "modal-unknown-modal"
+      },
+      "alternativeSelectors": [
+        {
+          "text": "No thanks",
+          "xpath": "//a[text()=\"No thanks\"]",
+          "priority": 1
+        }
+      ],
+      "clickType": "submit",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "form-submit",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 100
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_025",
+      "type": "scroll",
+      "timestamp": 22759,
+      "completedAt": 23559,
+      "url": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "scrollX": 0,
+      "scrollY": 4000,
+      "element": "window"
+    },
+    {
+      "id": "act_026",
+      "type": "scroll",
+      "timestamp": 23558,
+      "completedAt": 24358,
+      "url": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "scrollX": 0,
+      "scrollY": 3300,
+      "element": "window"
+    },
+    {
+      "id": "act_027",
+      "type": "scroll",
+      "timestamp": 24482,
+      "completedAt": 25115.333333333332,
+      "url": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "scrollX": 0,
+      "scrollY": 1900,
+      "element": "window"
+    },
+    {
+      "id": "act_028",
+      "type": "scroll",
+      "timestamp": 25030,
+      "completedAt": 25430,
+      "url": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "scrollX": 0,
+      "scrollY": 1200,
+      "element": "window"
+    },
+    {
+      "id": "act_029",
+      "type": "scroll",
+      "timestamp": 25871,
+      "completedAt": 26337.666666666668,
+      "url": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "scrollX": 0,
+      "scrollY": 1400,
+      "element": "window"
+    },
+    {
+      "id": "act_030",
+      "type": "click",
+      "timestamp": 27286,
+      "completedAt": 27336,
+      "url": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "selector": {
+        "css": "#listings_cn > li.top-category-list:nth-child(6) > div.category-item-wrapper:nth-child(2) > div.category__item:nth-child(1) > a:nth-child(2)",
+        "text": "Gyms in Surrey (1)",
+        "xpath": "//div[contains(@class, \"category__item\")]/a[text()='Gyms in Surrey (1)']",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[3]/ul[1]/li[6]/div[1]/div[1]/a[2]",
+        "position": {
+          "parent": "div.category__item",
+          "index": 1
+        },
+        "priority": [
+          "text",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 0,
+          "strategy": "position-path",
+          "isUnique": true,
+          "verifiedAt": 1768483777969,
+          "warnings": [
+            "XPath matches 0 elements (CSS will be used as primary)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 318.5874938964844,
+            "y": 1746.2000122070312,
+            "viewportX": 318.5874938964844,
+            "viewportY": 346.20001220703125
+          },
+          "textContent": "Gyms in Surrey (1)",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "a",
+      "text": "Gyms in Surrey (1)",
+      "coordinates": {
+        "x": 38.412506103515625,
+        "y": 18.79998779296875
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false,
+        "navigationIntent": "navigate-to-page",
+        "expectedUrlChange": {
+          "type": "redirect",
+          "patterns": [],
+          "isSuccessFlow": false,
+          "beforeUrl": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1"
+        }
+      },
+      "alternativeSelectors": [
+        {
+          "text": "Gyms in Surrey (1)",
+          "xpath": "//a[text()=\"Gyms in Surrey (1)\"]",
+          "priority": 1
+        }
+      ],
+      "contentSignature": {
+        "elementType": "list-item",
+        "listContainer": {
+          "selector": "li.top-category-list",
+          "itemSelector": "div.category__item"
+        },
+        "contentFingerprint": {
+          "linkHref": "/search/?sector=gyms&location=uk"
+        },
+        "visualHints": {
+          "hasImage": false,
+          "hasButton": false,
+          "hasLink": true,
+          "hasPrice": false,
+          "hasRating": false
+        },
+        "fallbackPosition": 0
+      },
+      "clickType": "standard",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "navigation",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 80
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_031",
+      "type": "scroll",
+      "timestamp": 28774,
+      "completedAt": 29074,
+      "url": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "scrollX": 0,
+      "scrollY": 900,
+      "element": "window"
+    },
+    {
+      "id": "act_032",
+      "type": "navigation",
+      "timestamp": 29897,
+      "completedAt": 29897,
+      "url": "https://www.rightdev.co.uk/search/?sector=gyms&location=surrey",
+      "from": "https://www.rightdev.co.uk/search/?more_category=none&sector=gyms&location=london&more_category=&sortby=new&noindex=1",
+      "to": "https://www.rightdev.co.uk/search/?sector=gyms&location=surrey",
+      "navigationTrigger": "click",
+      "waitUntil": "load",
+      "duration": 0,
+      "relatedAction": "act_030"
+    },
+    {
+      "id": "act_033",
+      "type": "scroll",
+      "timestamp": 30795,
+      "completedAt": 30995,
+      "url": "https://www.rightdev.co.uk/search/?sector=gyms&location=surrey",
+      "scrollX": 0,
+      "scrollY": 600,
+      "element": "window"
+    },
+    {
+      "id": "act_034",
+      "type": "scroll",
+      "timestamp": 31876,
+      "completedAt": 32217.333333333332,
+      "url": "https://www.rightdev.co.uk/search/?sector=gyms&location=surrey",
+      "scrollX": 0,
+      "scrollY": 1024,
+      "element": "window"
+    },
+    {
+      "id": "act_035",
+      "type": "scroll",
+      "timestamp": 32375,
+      "completedAt": 32575,
+      "url": "https://www.rightdev.co.uk/search/?sector=gyms&location=surrey",
+      "scrollX": 0,
+      "scrollY": 524,
+      "element": "window"
+    },
+    {
+      "id": "act_036",
+      "type": "scroll",
+      "timestamp": 33132,
+      "completedAt": 33332,
+      "url": "https://www.rightdev.co.uk/search/?sector=gyms&location=surrey",
+      "scrollX": 0,
+      "scrollY": 324,
+      "element": "window"
+    },
+    {
+      "id": "act_037",
+      "type": "scroll",
+      "timestamp": 33790,
+      "completedAt": 33990,
+      "url": "https://www.rightdev.co.uk/search/?sector=gyms&location=surrey",
+      "scrollX": 0,
+      "scrollY": 0,
+      "element": "window"
+    },
+    {
+      "id": "act_038",
+      "type": "scroll",
+      "timestamp": 36335,
+      "completedAt": 36535,
+      "url": "https://www.rightdev.co.uk/search/?sector=gyms&location=surrey",
+      "scrollX": 0,
+      "scrollY": 500,
+      "element": "window"
+    },
+    {
+      "id": "act_039",
+      "type": "click",
+      "timestamp": 36514,
+      "completedAt": 36564,
+      "url": "https://www.rightdev.co.uk/search/?sector=gyms&location=surrey",
+      "selector": {
+        "css": ".content__body__item-img-list > img:nth-child(1)",
+        "xpath": "//img[1]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[3]/ul[1]/li[2]/div[1]/div[1]/a[1]/img[1]",
+        "position": {
+          "parent": "a.content__body__item-img-list",
+          "index": 0
+        },
+        "priority": [
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 2,
+          "strategy": "nth-child-with-parent",
+          "isUnique": true,
+          "verifiedAt": 1768483787196,
+          "warnings": [
+            "XPath matches 2 elements (not unique)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 176.40000915527344,
+            "y": 444.5999984741211,
+            "viewportX": 176.40000915527344,
+            "viewportY": -55.400001525878906
+          },
+          "textContent": "",
+          "siblingIndex": 0,
+          "uniqueParent": ".content__body__item-img-list"
+        }
+      },
+      "tagName": "img",
+      "text": "",
+      "coordinates": {
+        "x": 169.59999084472656,
+        "y": 234.4000015258789
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": false,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true,
+        "imageComplete": true,
+        "imageNaturalWidth": 1200,
+        "imageNaturalHeight": 583
+      },
+      "waitConditions": {
+        "imageLoaded": true,
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": true
+      },
+      "alternativeSelectors": [
+        {
+          "css": "a[href*=\"257087_undisclosed.html\"] img",
+          "priority": 1
+        },
+        {
+          "xpath": "//img[@alt=\"South London Gym, established over 30 Years\"]",
+          "priority": 2
+        },
+        {
+          "dataAttribute": "img[data-src=\"https://img.rightbiz.co.uk/listings/1/257087.jpg?t=1766065254\"]",
+          "priority": 3
+        }
+      ],
+      "contentSignature": {
+        "elementType": "list-item",
+        "listContainer": {
+          "selector": "a.content__body__item-img-list",
+          "itemSelector": "a.content__body__item-img-list"
+        },
+        "contentFingerprint": {
+          "imageAlt": "South London Gym, established over 30 Years",
+          "imageSrc": "https://img.rightbiz.co.uk/listings/1/257087.jpg?t=1766065254"
+        },
+        "visualHints": {
+          "hasImage": true,
+          "hasButton": false,
+          "hasLink": false,
+          "hasPrice": false,
+          "hasRating": false
+        },
+        "fallbackPosition": 3
+      },
+      "clickType": "standard",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "generic-click",
+        "allowMultiple": false,
+        "requiresDelay": false,
+        "confidence": 70
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_040",
+      "type": "navigation",
+      "timestamp": 43319,
+      "completedAt": 43319,
+      "url": "https://www.rightdev.co.uk/buy_business/for_sale/257087_undisclosed.html",
+      "from": "https://www.rightdev.co.uk/search/?sector=gyms&location=surrey",
+      "to": "https://www.rightdev.co.uk/buy_business/for_sale/257087_undisclosed.html",
+      "navigationTrigger": "back",
+      "waitUntil": "load",
+      "duration": 0
+    },
+    {
+      "id": "act_041",
+      "type": "click",
+      "timestamp": 43884,
+      "completedAt": 43934,
+      "url": "https://www.rightdev.co.uk/buy_business/for_sale/257087_undisclosed.html",
+      "selector": {
+        "css": "#content > div.container > div.content__wrapper > div.content__body > div.content__body__img-wrapper > span.content__body__img-arrow.next",
+        "xpath": "//span[contains(@class, 'next') and contains(@class, 'content__body__img-arrow')]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[1]/div[1]/span[2]",
+        "position": {
+          "parent": "div.content__body__img-wrapper",
+          "index": 2
+        },
+        "priority": [
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768483794566
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 952.4000244140625,
+            "y": 519.3000183105469,
+            "viewportX": 952.4000244140625,
+            "viewportY": 319.3000183105469
+          },
+          "textContent": "",
+          "siblingIndex": 2,
+          "uniqueParent": ".content__body__img-wrapper"
+        }
+      },
+      "tagName": "span",
+      "text": "",
+      "coordinates": {
+        "x": 12.5999755859375,
+        "y": 21.699981689453125
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "flex",
+        "zIndex": "10",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [],
+      "clickType": "carousel-navigation",
+      "carouselContext": {
+        "isCarouselControl": true,
+        "carouselType": "image-gallery",
+        "direction": "next",
+        "containerSelector": "#content",
+        "affectsElement": "img.lazyloaded.content__body__img",
+        "detectionMethod": "pattern",
+        "confidence": 95,
+        "isCustomImplementation": true,
+        "isDisabled": false,
+        "pageType": "unknown"
+      },
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "carousel-navigation",
+        "allowMultiple": true,
+        "requiresDelay": false,
+        "confidence": 95
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "redirected-to-parent",
+          "svg-child-click",
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_042",
+      "type": "scroll",
+      "timestamp": 44686,
+      "completedAt": 44886,
+      "url": "https://www.rightdev.co.uk/buy_business/for_sale/257087_undisclosed.html",
+      "scrollX": 0,
+      "scrollY": 200,
+      "element": "window"
+    },
+    {
+      "id": "act_043",
+      "type": "click",
+      "timestamp": 44978,
+      "completedAt": 45028,
+      "url": "https://www.rightdev.co.uk/buy_business/for_sale/257087_undisclosed.html",
+      "selector": {
+        "css": "#content > div.container > div.content__wrapper > div.content__body > div.content__body__img-wrapper > span.content__body__img-arrow.next",
+        "xpath": "//span[contains(@class, 'next') and contains(@class, 'content__body__img-arrow')]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[1]/div[1]/span[2]",
+        "position": {
+          "parent": "div.content__body__img-wrapper",
+          "index": 2
+        },
+        "priority": [
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768483795661
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 952.4000244140625,
+            "y": 519.3000183105469,
+            "viewportX": 952.4000244140625,
+            "viewportY": 319.3000183105469
+          },
+          "textContent": "",
+          "siblingIndex": 2,
+          "uniqueParent": ".content__body__img-wrapper"
+        }
+      },
+      "tagName": "span",
+      "text": "",
+      "coordinates": {
+        "x": 12.5999755859375,
+        "y": 21.699981689453125
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "flex",
+        "zIndex": "10",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [],
+      "clickType": "carousel-navigation",
+      "carouselContext": {
+        "isCarouselControl": true,
+        "carouselType": "image-gallery",
+        "direction": "next",
+        "containerSelector": "#content",
+        "affectsElement": "img.lazyloaded.content__body__img",
+        "detectionMethod": "pattern",
+        "confidence": 95,
+        "isCustomImplementation": true,
+        "isDisabled": false,
+        "pageType": "unknown"
+      },
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "carousel-navigation",
+        "allowMultiple": true,
+        "requiresDelay": false,
+        "confidence": 95
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "redirected-to-parent",
+          "svg-child-click",
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_044",
+      "type": "scroll",
+      "timestamp": 46168,
+      "completedAt": 46368,
+      "url": "https://www.rightdev.co.uk/buy_business/for_sale/257087_undisclosed.html",
+      "scrollX": 0,
+      "scrollY": 400,
+      "element": "window"
+    },
+    {
+      "id": "act_045",
+      "type": "scroll",
+      "timestamp": 48973,
+      "completedAt": 49173,
+      "url": "https://www.rightdev.co.uk/buy_business/for_sale/257087_undisclosed.html",
+      "scrollX": 0,
+      "scrollY": 0,
+      "element": "window"
+    },
+    {
+      "id": "act_046",
+      "type": "navigation",
+      "timestamp": 49454,
+      "completedAt": 49454,
+      "url": "https://www.rightdev.co.uk/search/?sector=gyms&location=surrey",
+      "from": "https://www.rightdev.co.uk/buy_business/for_sale/257087_undisclosed.html",
+      "to": "https://www.rightdev.co.uk/search/?sector=gyms&location=surrey",
+      "navigationTrigger": "back",
+      "waitUntil": "load",
+      "duration": 0
+    },
+    {
+      "id": "act_047",
+      "type": "scroll",
+      "timestamp": 50444,
+      "completedAt": 50644,
+      "url": "https://www.rightdev.co.uk/search/?sector=gyms&location=surrey",
+      "scrollX": 0,
+      "scrollY": 0,
+      "element": "window"
+    },
+    {
+      "id": "act_048",
+      "type": "hover",
+      "timestamp": 51067,
+      "completedAt": 51374,
+      "url": "https://www.rightdev.co.uk/search/?sector=gyms&location=surrey",
+      "selector": {
+        "css": "nav > div.container.navbar-container > div.navbar-wrapper.h-full > a.navbar-brand.flex.items-center",
+        "xpath": "//a[contains(@class, \"navbar-brand\") and contains(@class, \"flex\")]",
+        "xpathAbsolute": "/html/body[1]/nav[1]/div[1]/div[1]/a[1]",
+        "position": {
+          "parent": "div.navbar-wrapper.h-full",
+          "index": 0
+        },
+        "priority": [
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768483801750
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 176.40000915527344,
+            "y": 5.599999904632568,
+            "viewportX": 176.40000915527344,
+            "viewportY": 5.599999904632568
+          },
+          "textContent": "",
+          "siblingIndex": 0,
+          "uniqueParent": ".navbar-wrapper"
+        }
+      },
+      "tagName": "a",
+      "text": "",
+      "duration": 307,
+      "isDropdownParent": true,
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "flex",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_049",
+      "type": "click",
+      "timestamp": 51068,
+      "completedAt": 51374,
+      "url": "https://www.rightdev.co.uk/search/?sector=gyms&location=surrey",
+      "selector": {
+        "css": "nav > div.container.navbar-container > div.navbar-wrapper.h-full > a.navbar-brand.flex.items-center",
+        "xpath": "//a[contains(@class, \"navbar-brand\") and contains(@class, \"flex\")]",
+        "xpathAbsolute": "/html/body[1]/nav[1]/div[1]/div[1]/a[1]",
+        "position": {
+          "parent": "div.navbar-wrapper.h-full",
+          "index": 0
+        },
+        "priority": [
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768483801751
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 176.40000915527344,
+            "y": 5.599999904632568,
+            "viewportX": 176.40000915527344,
+            "viewportY": 5.599999904632568
+          },
+          "textContent": "",
+          "siblingIndex": 0,
+          "uniqueParent": ".navbar-wrapper"
+        }
+      },
+      "tagName": "a",
+      "text": "",
+      "coordinates": {
+        "x": 78.59999084472656,
+        "y": 27.40000009536743
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "flex",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false,
+        "navigationIntent": "navigate-to-page",
+        "expectedUrlChange": {
+          "type": "redirect",
+          "patterns": [],
+          "isSuccessFlow": false,
+          "beforeUrl": "https://www.rightdev.co.uk/search/?sector=gyms&location=surrey"
+        }
+      },
+      "alternativeSelectors": [],
+      "clickType": "standard",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "navigation",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 80
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "redirected-to-parent",
+          "svg-child-click",
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_050",
+      "type": "navigation",
+      "timestamp": 53653,
+      "completedAt": 53653,
+      "url": "https://www.rightdev.co.uk/",
+      "from": "https://www.rightdev.co.uk/search/?sector=gyms&location=surrey",
+      "to": "https://www.rightdev.co.uk/",
+      "navigationTrigger": "click",
+      "waitUntil": "load",
+      "duration": 0,
+      "relatedAction": "act_049"
+    },
+    {
+      "id": "act_051",
+      "type": "click",
+      "timestamp": 54481,
+      "completedAt": 54531,
+      "url": "https://www.rightdev.co.uk/",
+      "selector": {
+        "css": "#saveaction-recording-indicator > div:nth-child(3) > button:nth-child(2)",
+        "text": "⬇️",
+        "xpath": "//button[text()='⬇️']",
+        "xpathAbsolute": "/html/body[1]/div[3]/div[3]/button[2]",
+        "position": {
+          "parent": "div",
+          "index": 1
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "nth-child-with-parent",
+          "isUnique": true,
+          "verifiedAt": 1768483805164
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 1452.800048828125,
+            "y": 35.25,
+            "viewportX": 1452.800048828125,
+            "viewportY": 35.25
+          },
+          "textContent": "⬇️",
+          "siblingIndex": 1,
+          "uniqueParent": "#saveaction-recording-indicator > div:nth-child(3)"
+        }
+      },
+      "tagName": "button",
+      "text": "⬇️",
+      "coordinates": {
+        "x": 12.199951171875,
+        "y": 24.75
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "flex",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false,
+        "navigationIntent": "submit-form",
+        "expectedUrlChange": {
+          "type": "same-page",
+          "patterns": [],
+          "isSuccessFlow": false,
+          "beforeUrl": "https://www.rightdev.co.uk/"
+        }
+      },
+      "alternativeSelectors": [
+        {
+          "text": "⬇️",
+          "xpath": "//button[text()=\"⬇️\"]",
+          "priority": 1
+        }
+      ],
+      "clickType": "submit",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "form-submit",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 100
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    }
+  ],
+  "variables": []
+}
