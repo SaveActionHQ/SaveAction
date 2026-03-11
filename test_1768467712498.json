@@ -1,0 +1,1239 @@
+{
+  "id": "rec_1768467712498",
+  "version": "1.0.0",
+  "testName": "test",
+  "url": "https://www.mybouquet.co.uk/signin/customer/?",
+  "startTime": "2026-01-15T09:01:52.498Z",
+  "endTime": "2026-01-15T09:02:08.818Z",
+  "viewport": {
+    "width": 1536,
+    "height": 695
+  },
+  "windowSize": {
+    "width": 1536,
+    "height": 816
+  },
+  "screenSize": {
+    "width": 1536,
+    "height": 864
+  },
+  "devicePixelRatio": 1.25,
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+  "actions": [
+    {
+      "id": "act_001",
+      "type": "click",
+      "timestamp": 665,
+      "completedAt": 715,
+      "url": "https://www.mybouquet.co.uk/signin/customer/?",
+      "selector": {
+        "id": "email",
+        "name": "email",
+        "css": "div.form-wrapper > div.auth-wrapper > form#auth-form > div.auth-form-group > div.form-group-floating > input.form-control-floating[type=\"email\"]",
+        "xpath": "//input[@id=\"email\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/div[1]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-group-floating",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768467713161
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 315.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 315.6000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "text": "",
+      "coordinates": {
+        "x": 164.5999755859375,
+        "y": 38.399993896484375
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [],
+      "clickType": "standard",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "generic-click",
+        "allowMultiple": false,
+        "requiresDelay": false,
+        "confidence": 70
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_002",
+      "type": "input",
+      "timestamp": 667,
+      "completedAt": 871,
+      "url": "https://www.mybouquet.co.uk/signin/customer/?",
+      "selector": {
+        "id": "email",
+        "name": "email",
+        "css": "div.form-wrapper > div.auth-wrapper > form#auth-form > div.auth-form-group > div.form-group-floating > input.form-control-floating[type=\"email\"]",
+        "xpath": "//input[@id=\"email\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/div[1]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-group-floating",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768467714468
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 315.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 315.6000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "value": "lemo",
+      "inputType": "email",
+      "isSensitive": false,
+      "simulationType": "type",
+      "typingDelay": 51,
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_003",
+      "type": "input",
+      "timestamp": 2087,
+      "completedAt": 3830,
+      "url": "https://www.mybouquet.co.uk/signin/customer/?",
+      "selector": {
+        "id": "email",
+        "name": "email",
+        "css": "div.form-wrapper > div.auth-wrapper > form#auth-form > div.auth-form-group > div.form-group-floating > input.form-control-floating[type=\"email\"]",
+        "xpath": "//input[@id=\"email\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/div[1]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-group-floating",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768467717732
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 315.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 315.6000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "value": "lemonybananathefourth",
+      "inputType": "email",
+      "isSensitive": false,
+      "simulationType": "type",
+      "typingDelay": 83,
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_004",
+      "type": "input",
+      "timestamp": 5306,
+      "completedAt": 5328,
+      "url": "https://www.mybouquet.co.uk/signin/customer/?",
+      "selector": {
+        "id": "email",
+        "name": "email",
+        "css": "div.form-wrapper > div.auth-wrapper > form#auth-form > div.auth-form-group > div.form-group-floating > input.form-control-floating[type=\"email\"]",
+        "xpath": "//input[@id=\"email\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/div[1]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-group-floating",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768467718209
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 315.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 315.6000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "value": "lemonybananathefourth@",
+      "inputType": "email",
+      "isSensitive": false,
+      "simulationType": "type",
+      "typingDelay": 1,
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_005",
+      "type": "input",
+      "timestamp": 5924,
+      "completedAt": 7922,
+      "url": "https://www.mybouquet.co.uk/signin/customer/?",
+      "selector": {
+        "id": "email",
+        "name": "email",
+        "css": "div.form-wrapper > div.auth-wrapper > form#auth-form > div.auth-form-group > div.form-group-floating > input.form-control-floating[type=\"email\"]",
+        "xpath": "//input[@id=\"email\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/div[1]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-group-floating",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768467719487
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 315.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 315.6000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "value": "lemonybananathefourth@gamil",
+      "inputType": "email",
+      "isSensitive": false,
+      "simulationType": "type",
+      "typingDelay": 74,
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_006",
+      "type": "input",
+      "timestamp": 7435,
+      "completedAt": 9321,
+      "url": "https://www.mybouquet.co.uk/signin/customer/?",
+      "selector": {
+        "id": "email",
+        "name": "email",
+        "css": "div.form-wrapper > div.auth-wrapper > form#auth-form > div.auth-form-group > div.form-group-floating > input.form-control-floating[type=\"email\"]",
+        "xpath": "//input[@id=\"email\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/div[1]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-group-floating",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768467720913
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 315.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 315.6000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "value": "lemonybananathefourth@g",
+      "inputType": "email",
+      "isSensitive": false,
+      "simulationType": "type",
+      "typingDelay": 82,
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_007",
+      "type": "input",
+      "timestamp": 8524,
+      "completedAt": 11624,
+      "url": "https://www.mybouquet.co.uk/signin/customer/?",
+      "selector": {
+        "id": "email",
+        "name": "email",
+        "css": "div.form-wrapper > div.auth-wrapper > form#auth-form > div.auth-form-group > div.form-group-floating > input.form-control-floating[type=\"email\"]",
+        "xpath": "//input[@id=\"email\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/div[1]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-group-floating",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768467722928
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 315.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 315.6000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "value": "lemonybananathefourth@gmail.com",
+      "inputType": "email",
+      "isSensitive": false,
+      "simulationType": "type",
+      "typingDelay": 100,
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_008",
+      "type": "click",
+      "timestamp": 11088,
+      "completedAt": 11624,
+      "url": "https://www.mybouquet.co.uk/signin/customer/?",
+      "selector": {
+        "id": "password",
+        "name": "password",
+        "css": "div.form-wrapper > div.auth-wrapper > form#auth-form > div.auth-form-group > div.form-group-floating > input.form-control-floating[type=\"password\"]",
+        "xpath": "//input[@id=\"password\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/div[2]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-group-floating",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768467723587
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 399.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 399.6000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "text": "",
+      "coordinates": {
+        "x": 46.5999755859375,
+        "y": 45.399993896484375
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [],
+      "clickType": "standard",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "generic-click",
+        "allowMultiple": false,
+        "requiresDelay": false,
+        "confidence": 70
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_009",
+      "type": "input",
+      "timestamp": 11089,
+      "completedAt": 11624,
+      "url": "https://www.mybouquet.co.uk/signin/customer/?",
+      "selector": {
+        "id": "password",
+        "name": "password",
+        "css": "div.form-wrapper > div.auth-wrapper > form#auth-form > div.auth-form-group > div.form-group-floating > input.form-control-floating[type=\"password\"]",
+        "xpath": "//input[@id=\"password\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/div[2]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-group-floating",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768467723850
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 399.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 399.6000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "value": "1",
+      "inputType": "password",
+      "isSensitive": true,
+      "simulationType": "type",
+      "typingDelay": 1,
+      "variableName": "PASSWORD",
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_010",
+      "type": "click",
+      "timestamp": 11305,
+      "completedAt": 11624,
+      "url": "https://www.mybouquet.co.uk/signin/customer/?",
+      "selector": {
+        "id": "password",
+        "name": "password",
+        "css": "div.form-wrapper > div.auth-wrapper > form#auth-form > div.auth-form-group > div.form-group-floating > input.form-control-floating[type=\"password\"]",
+        "xpath": "//input[@id=\"password\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/div[2]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-group-floating",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768467723804
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 399.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 399.6000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "text": "",
+      "coordinates": {
+        "x": 46.5999755859375,
+        "y": 45.399993896484375
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [],
+      "clickType": "standard",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "generic-click",
+        "allowMultiple": false,
+        "requiresDelay": false,
+        "confidence": 70
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_011",
+      "type": "click",
+      "timestamp": 12645,
+      "completedAt": 12695,
+      "url": "https://www.mybouquet.co.uk/signin/customer/?",
+      "selector": {
+        "css": "section.auth-section > div.container > div.form-wrapper > div.auth-wrapper > form#auth-form > button.btn.btn-primary.btn-block",
+        "text": "Log in",
+        "xpath": "//form[contains(@class, \"auth-form\")]/button[text()='Log in']",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/button[1]",
+        "position": {
+          "parent": "form#auth-form",
+          "index": 3
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 0,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768467725143,
+          "warnings": [
+            "XPath matches 0 elements (CSS will be used as primary)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 532.7999877929688,
+            "viewportX": 552.4000244140625,
+            "viewportY": 532.7999877929688
+          },
+          "textContent": "Log in",
+          "siblingIndex": 3,
+          "parentId": "auth-form",
+          "uniqueParent": "#auth-form"
+        }
+      },
+      "tagName": "button",
+      "text": "Log in",
+      "coordinates": {
+        "x": 71.5999755859375,
+        "y": 11.20001220703125
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false,
+        "navigationIntent": "submit-form",
+        "expectedUrlChange": {
+          "type": "same-page",
+          "patterns": [],
+          "isSuccessFlow": false,
+          "beforeUrl": "https://www.mybouquet.co.uk/signin/customer/?"
+        }
+      },
+      "alternativeSelectors": [
+        {
+          "text": "Log in",
+          "xpath": "//button[text()=\"Log in\"]",
+          "priority": 1
+        }
+      ],
+      "clickType": "submit",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "form-submit",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 100
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_012",
+      "type": "click",
+      "timestamp": 12877,
+      "completedAt": 12927,
+      "url": "https://www.mybouquet.co.uk/signin/customer/?",
+      "selector": {
+        "css": "section.auth-section > div.container > div.form-wrapper > div.auth-wrapper > form#auth-form > button.btn.btn-primary.btn-block",
+        "text": "Log in",
+        "xpath": "//form[contains(@class, \"auth-form\")]/button[text()='Log in']",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/button[1]",
+        "position": {
+          "parent": "form#auth-form",
+          "index": 3
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 0,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768467725376,
+          "warnings": [
+            "XPath matches 0 elements (CSS will be used as primary)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 532.7999877929688,
+            "viewportX": 552.4000244140625,
+            "viewportY": 532.7999877929688
+          },
+          "textContent": "Log in",
+          "siblingIndex": 3,
+          "parentId": "auth-form",
+          "uniqueParent": "#auth-form"
+        }
+      },
+      "tagName": "button",
+      "text": "Log in",
+      "coordinates": {
+        "x": 71.5999755859375,
+        "y": 11.20001220703125
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false,
+        "navigationIntent": "submit-form",
+        "expectedUrlChange": {
+          "type": "same-page",
+          "patterns": [],
+          "isSuccessFlow": false,
+          "beforeUrl": "https://www.mybouquet.co.uk/signin/customer/?"
+        }
+      },
+      "alternativeSelectors": [
+        {
+          "text": "Log in",
+          "xpath": "//button[text()=\"Log in\"]",
+          "priority": 1
+        }
+      ],
+      "clickType": "submit",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "form-submit",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 100
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_013",
+      "type": "click",
+      "timestamp": 12877,
+      "completedAt": 12931,
+      "url": "https://www.mybouquet.co.uk/signin/customer/?",
+      "selector": {
+        "css": "section.auth-section > div.container > div.form-wrapper > div.auth-wrapper > form#auth-form > button.btn.btn-primary.btn-block",
+        "text": "Log in",
+        "xpath": "//form[contains(@class, \"auth-form\")]/button[text()='Log in']",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/button[1]",
+        "position": {
+          "parent": "form#auth-form",
+          "index": 3
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 0,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768467725376,
+          "warnings": [
+            "XPath matches 0 elements (CSS will be used as primary)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 532.7999877929688,
+            "viewportX": 552.4000244140625,
+            "viewportY": 532.7999877929688
+          },
+          "textContent": "Log in",
+          "siblingIndex": 3,
+          "parentId": "auth-form",
+          "uniqueParent": "#auth-form"
+        }
+      },
+      "tagName": "button",
+      "text": "Log in",
+      "coordinates": {
+        "x": 71.5999755859375,
+        "y": 11.20001220703125
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false,
+        "navigationIntent": "submit-form",
+        "expectedUrlChange": {
+          "type": "same-page",
+          "patterns": [],
+          "isSuccessFlow": false,
+          "beforeUrl": "https://www.mybouquet.co.uk/signin/customer/?"
+        }
+      },
+      "alternativeSelectors": [
+        {
+          "text": "Log in",
+          "xpath": "//button[text()=\"Log in\"]",
+          "priority": 1
+        }
+      ],
+      "clickType": "submit",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "form-submit",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 100
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      },
+      "expectsNavigation": false,
+      "isAjaxForm": true
+    },
+    {
+      "id": "act_014",
+      "type": "submit",
+      "timestamp": 12881,
+      "completedAt": 12931,
+      "url": "https://www.mybouquet.co.uk/signin/customer/?",
+      "selector": {
+        "id": "auth-form",
+        "css": "section.auth-section > div.container > div.form-wrapper > div.auth-wrapper > form.auth-form",
+        "textContains": "Email Address      Enter a Pas",
+        "xpath": "//form[@id=\"auth-form\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]",
+        "position": {
+          "parent": "div.auth-wrapper",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "css",
+          "textContains",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768467725380
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 315.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 315.6000061035156
+          },
+          "textContent": "Email Address      Enter a Password         Forgot Password?  Log in",
+          "siblingIndex": 1,
+          "uniqueParent": ".auth-wrapper"
+        }
+      },
+      "tagName": "form"
+    },
+    {
+      "id": "act_015",
+      "type": "navigation",
+      "timestamp": 14915,
+      "completedAt": 14915,
+      "url": "https://www.mybouquet.co.uk/account/customer/order/",
+      "from": "https://www.mybouquet.co.uk/signin/customer/?",
+      "to": "https://www.mybouquet.co.uk/account/customer/order/",
+      "navigationTrigger": "form-submit",
+      "waitUntil": "load",
+      "duration": 0,
+      "relatedAction": "act_013"
+    },
+    {
+      "id": "act_016",
+      "type": "click",
+      "timestamp": 16191,
+      "completedAt": 16241,
+      "url": "https://www.mybouquet.co.uk/account/customer/order/",
+      "selector": {
+        "css": "#saveaction-recording-indicator > div:nth-child(3) > button:nth-child(2)",
+        "text": "⬇️",
+        "xpath": "//button[text()='⬇️']",
+        "xpathAbsolute": "/html/body[1]/div[4]/div[3]/button[2]",
+        "position": {
+          "parent": "div",
+          "index": 1
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "nth-child-with-parent",
+          "isUnique": true,
+          "verifiedAt": 1768467728688
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 1452.800048828125,
+            "y": 35.60000228881836,
+            "viewportX": 1452.800048828125,
+            "viewportY": 35.60000228881836
+          },
+          "textContent": "⬇️",
+          "siblingIndex": 1,
+          "uniqueParent": "#saveaction-recording-indicator > div:nth-child(3)"
+        }
+      },
+      "tagName": "button",
+      "text": "⬇️",
+      "coordinates": {
+        "x": 21.199951171875,
+        "y": 1.3999977111816406
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "flex",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false,
+        "navigationIntent": "submit-form",
+        "expectedUrlChange": {
+          "type": "same-page",
+          "patterns": [],
+          "isSuccessFlow": false,
+          "beforeUrl": "https://www.mybouquet.co.uk/account/customer/order/"
+        }
+      },
+      "alternativeSelectors": [
+        {
+          "text": "⬇️",
+          "xpath": "//button[text()=\"⬇️\"]",
+          "priority": 1
+        }
+      ],
+      "clickType": "submit",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "form-submit",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 100
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    }
+  ],
+  "variables": [
+    {
+      "name": "PASSWORD",
+      "description": "password field (#password)",
+      "fieldType": "password",
+      "selector": "#password",
+      "placeholder": "${PASSWORD}"
+    }
+  ]
+}

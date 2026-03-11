@@ -1,0 +1,1088 @@
+{
+  "id": "rec_1773223919755",
+  "url": "https://www.mosquedev.uk/app/member/welcome/",
+  "actions": [
+    {
+      "id": "act_001",
+      "url": "https://www.mosquedev.uk/app/member/welcome/",
+      "text": "Login",
+      "type": "click",
+      "button": "left",
+      "context": {
+        "isLazyLoaded": false,
+        "navigationIntent": "navigate-to-page",
+        "expectedUrlChange": {
+          "type": "redirect",
+          "patterns": [],
+          "beforeUrl": "https://www.mosquedev.uk/app/member/welcome/",
+          "isSuccessFlow": false
+        }
+      },
+      "tagName": "a",
+      "selector": {
+        "css": "section.onbroading.onbroading-page_two > div.container > a.next-button.button-style.text-decoration-none",
+        "text": "Login",
+        "xpath": "//a[contains(@class, 'next-button') and contains(@class, 'button-style')]",
+        "fallback": {
+          "textContent": "Login",
+          "siblingIndex": 4,
+          "uniqueParent": ".container",
+          "visualPosition": {
+            "x": 77.5999984741211,
+            "y": 432.7124938964844,
+            "viewportX": 77.5999984741211,
+            "viewportY": 432.7124938964844
+          }
+        },
+        "position": {
+          "index": 4,
+          "parent": "div.container"
+        },
+        "priority": ["css", "text", "xpath", "xpathAbsolute", "position"],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "cssMatches": 1,
+          "verifiedAt": 1773223921019,
+          "xpathMatches": 1
+        },
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/a[1]"
+      },
+      "clickType": "carousel-navigation",
+      "modifiers": [],
+      "timestamp": 1258,
+      "clickCount": 1,
+      "validation": {
+        "flags": ["moving-target"],
+        "isOsEvent": false,
+        "confidence": 80,
+        "duplicateOf": null,
+        "isDuplicate": false
+      },
+      "clickIntent": {
+        "type": "carousel-navigation",
+        "confidence": 95,
+        "allowMultiple": true,
+        "requiresDelay": false
+      },
+      "completedAt": 1308,
+      "coordinates": {
+        "x": 234.4000015258789,
+        "y": 32.287506103515625
+      },
+      "elementState": {
+        "zIndex": "auto",
+        "display": "flex",
+        "enabled": true,
+        "opacity": "1",
+        "visible": true,
+        "inViewport": true
+      },
+      "isInDropdown": false,
+      "waitConditions": {
+        "networkIdle": true,
+        "elementStable": true,
+        "parentVisible": true,
+        "elementVisible": true
+      },
+      "carouselContext": {
+        "pageType": "unknown",
+        "direction": "next",
+        "confidence": 80,
+        "isDisabled": false,
+        "carouselType": "image-gallery",
+        "affectsElement": "img.icon-wrapper.d-flex",
+        "detectionMethod": "pattern",
+        "containerSelector": null,
+        "isCarouselControl": true,
+        "isCustomImplementation": true
+      },
+      "alternativeSelectors": [
+        {
+          "text": "Login",
+          "xpath": "//a[text()=\"Login\"]",
+          "priority": 1
+        }
+      ],
+      "coordinatesRelativeTo": "element"
+    },
+    {
+      "id": "act_002",
+      "to": "https://www.mosquedev.uk/app/member/login/",
+      "url": "https://www.mosquedev.uk/app/member/login/",
+      "from": "https://www.mosquedev.uk/app/member/welcome/",
+      "type": "navigation",
+      "duration": 0,
+      "timestamp": 2411,
+      "waitUntil": "load",
+      "completedAt": 2411,
+      "relatedAction": "act_001",
+      "navigationTrigger": "click"
+    },
+    {
+      "id": "act_003",
+      "url": "https://www.mosquedev.uk/app/member/login/",
+      "type": "input",
+      "value": "lipuahmedazaz79@gmail.com",
+      "context": {
+        "isLazyLoaded": false
+      },
+      "tagName": "input",
+      "selector": {
+        "id": "email",
+        "css": "section.sign-up_section > div.container > form#login > div.login-form-control.mb-24 > input.form-control.input-style[type=\"email\"]",
+        "name": "email",
+        "xpath": "//input[@id=\"email\"]",
+        "fallback": {
+          "textContent": "",
+          "siblingIndex": 0,
+          "uniqueParent": ".mb-24",
+          "visualPosition": {
+            "x": 65.5999984741211,
+            "y": 244.8000030517578,
+            "viewportX": 65.5999984741211,
+            "viewportY": 244.8000030517578
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.login-form-control.mb-24"
+        },
+        "priority": ["id", "name", "css", "xpath", "xpathAbsolute", "position"],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "cssMatches": 1,
+          "verifiedAt": 1773223923263,
+          "xpathMatches": 1
+        },
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/form[1]/div[1]/input[1]"
+      },
+      "inputType": "email",
+      "timestamp": 3501,
+      "completedAt": 6001,
+      "isSensitive": false,
+      "typingDelay": 0,
+      "elementState": {
+        "zIndex": "auto",
+        "display": "inline-block",
+        "enabled": true,
+        "opacity": "1",
+        "visible": true,
+        "inViewport": true
+      },
+      "simulationType": "type",
+      "waitConditions": {
+        "networkIdle": true,
+        "elementStable": true,
+        "parentVisible": true,
+        "elementVisible": true
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_004",
+      "url": "https://www.mosquedev.uk/app/member/login/",
+      "type": "input",
+      "value": "••••••",
+      "context": {
+        "isLazyLoaded": false
+      },
+      "tagName": "input",
+      "selector": {
+        "id": "password",
+        "css": "section.sign-up_section > div.container > form#login > div.login-form-control > div.login-form-box > input.form-control.input-style[type=\"password\"]",
+        "name": "password",
+        "xpath": "//input[@id=\"password\"]",
+        "fallback": {
+          "textContent": "",
+          "siblingIndex": 0,
+          "uniqueParent": ".login-form-box",
+          "visualPosition": {
+            "x": 65.5999984741211,
+            "y": 308.8000183105469,
+            "viewportX": 65.5999984741211,
+            "viewportY": 308.8000183105469
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.login-form-box"
+        },
+        "priority": ["id", "name", "css", "xpath", "xpathAbsolute", "position"],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "cssMatches": 1,
+          "verifiedAt": 1773223923267,
+          "xpathMatches": 1
+        },
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/form[1]/div[2]/div[1]/input[1]"
+      },
+      "inputType": "password",
+      "timestamp": 3510,
+      "completedAt": 6001,
+      "isSensitive": true,
+      "typingDelay": 0,
+      "elementState": {
+        "zIndex": "auto",
+        "display": "inline-block",
+        "enabled": true,
+        "opacity": "1",
+        "visible": true,
+        "inViewport": true
+      },
+      "variableName": "LOGIN_PASSWORD",
+      "simulationType": "type",
+      "waitConditions": {
+        "networkIdle": true,
+        "elementStable": true,
+        "parentVisible": true,
+        "elementVisible": true
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_005",
+      "url": "https://www.mosquedev.uk/app/member/login/",
+      "type": "checkpoint",
+      "passed": true,
+      "selector": {
+        "css": "section.sign-up_section > div.container > div.heading-wrapper > p.title-style",
+        "text": "Welcome to MosquePay Member Login",
+        "xpath": "//p[contains(@class, \"title-style\")]",
+        "fallback": {
+          "textContent": "Welcome to MosquePay Member Login",
+          "siblingIndex": 0,
+          "uniqueParent": ".heading-wrapper",
+          "visualPosition": {
+            "x": 65.5999984741211,
+            "y": 68.80000305175781,
+            "viewportX": 65.5999984741211,
+            "viewportY": 68.80000305175781
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.heading-wrapper"
+        },
+        "priority": ["css", "text", "xpath", "xpathAbsolute", "position"],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "warnings": ["XPath matches 2 elements (not unique)"],
+          "cssMatches": 1,
+          "verifiedAt": 1773223925638,
+          "xpathMatches": 2
+        },
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[2]/p[1]"
+      },
+      "checkType": "elementText",
+      "timestamp": 5882,
+      "actualValue": "Welcome to MosquePay Member Login",
+      "completedAt": 5882,
+      "expectedValue": "Welcome to MosquePay Member Login"
+    },
+    {
+      "id": "act_006",
+      "url": "https://www.mosquedev.uk/app/member/login/",
+      "text": "",
+      "type": "click",
+      "button": "left",
+      "context": {
+        "isLazyLoaded": false
+      },
+      "tagName": "input",
+      "selector": {
+        "id": "email",
+        "css": "section.sign-up_section > div.container > form#login > div.login-form-control.mb-24 > input.form-control.input-style[type=\"email\"]",
+        "name": "email",
+        "xpath": "//input[@id=\"email\"]",
+        "fallback": {
+          "textContent": "",
+          "siblingIndex": 0,
+          "uniqueParent": ".mb-24",
+          "visualPosition": {
+            "x": 65.5999984741211,
+            "y": 244.8000030517578,
+            "viewportX": 65.5999984741211,
+            "viewportY": 244.8000030517578
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.login-form-control.mb-24"
+        },
+        "priority": ["id", "name", "css", "xpath", "xpathAbsolute", "position"],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "cssMatches": 1,
+          "verifiedAt": 1773223926291,
+          "xpathMatches": 1
+        },
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/form[1]/div[1]/input[1]"
+      },
+      "clickType": "standard",
+      "modifiers": [],
+      "timestamp": 6537,
+      "clickCount": 1,
+      "validation": {
+        "flags": ["moving-target"],
+        "isOsEvent": false,
+        "confidence": 80,
+        "duplicateOf": null,
+        "isDuplicate": false
+      },
+      "clickIntent": {
+        "type": "generic-click",
+        "confidence": 70,
+        "allowMultiple": false,
+        "requiresDelay": false
+      },
+      "completedAt": 6587,
+      "coordinates": {
+        "x": 245.4000015258789,
+        "y": 23.199996948242188
+      },
+      "elementState": {
+        "zIndex": "auto",
+        "display": "inline-block",
+        "enabled": true,
+        "opacity": "1",
+        "visible": true,
+        "inViewport": true
+      },
+      "isInDropdown": false,
+      "waitConditions": {
+        "networkIdle": true,
+        "elementStable": true,
+        "parentVisible": true,
+        "elementVisible": true
+      },
+      "alternativeSelectors": [],
+      "coordinatesRelativeTo": "element"
+    },
+    {
+      "id": "act_007",
+      "url": "https://www.mosquedev.uk/app/member/login/",
+      "type": "input",
+      "value": "lem",
+      "context": {
+        "isLazyLoaded": false
+      },
+      "tagName": "input",
+      "selector": {
+        "id": "email",
+        "css": "section.sign-up_section > div.container > form#login > div.login-form-control.mb-24 > input.form-control.input-style[type=\"email\"]",
+        "name": "email",
+        "xpath": "//input[@id=\"email\"]",
+        "fallback": {
+          "textContent": "",
+          "siblingIndex": 0,
+          "uniqueParent": ".mb-24",
+          "visualPosition": {
+            "x": 65.5999984741211,
+            "y": 244.8000030517578,
+            "viewportX": 65.5999984741211,
+            "viewportY": 244.8000030517578
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.login-form-control.mb-24"
+        },
+        "priority": ["id", "name", "css", "xpath", "xpathAbsolute", "position"],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "cssMatches": 1,
+          "verifiedAt": 1773223928252,
+          "xpathMatches": 1
+        },
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/form[1]/div[1]/input[1]"
+      },
+      "inputType": "email",
+      "timestamp": 7769,
+      "completedAt": 8315,
+      "isSensitive": false,
+      "typingDelay": 182,
+      "elementState": {
+        "zIndex": "auto",
+        "display": "inline-block",
+        "enabled": true,
+        "opacity": "1",
+        "visible": true,
+        "inViewport": true
+      },
+      "simulationType": "type",
+      "waitConditions": {
+        "networkIdle": true,
+        "elementStable": true,
+        "parentVisible": true,
+        "elementVisible": true
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_008",
+      "url": "https://www.mosquedev.uk/app/member/login/",
+      "type": "input",
+      "value": "lemonybananathefourth@gmail.com",
+      "context": {
+        "isLazyLoaded": false
+      },
+      "tagName": "input",
+      "selector": {
+        "id": "email",
+        "css": "section.sign-up_section > div.container > form#login > div.login-form-control.mb-24 > input.form-control.input-style[type=\"email\"]",
+        "name": "email",
+        "xpath": "//input[@id=\"email\"]",
+        "fallback": {
+          "textContent": "",
+          "siblingIndex": 0,
+          "uniqueParent": ".mb-24",
+          "visualPosition": {
+            "x": 65.5999984741211,
+            "y": 244.8000030517578,
+            "viewportX": 65.5999984741211,
+            "viewportY": 244.8000030517578
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.login-form-control.mb-24"
+        },
+        "priority": ["id", "name", "css", "xpath", "xpathAbsolute", "position"],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "cssMatches": 1,
+          "verifiedAt": 1773223929746,
+          "xpathMatches": 1
+        },
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/form[1]/div[1]/input[1]"
+      },
+      "inputType": "email",
+      "timestamp": 9679,
+      "completedAt": 12779,
+      "isSensitive": false,
+      "typingDelay": 0,
+      "elementState": {
+        "zIndex": "auto",
+        "display": "inline-block",
+        "enabled": true,
+        "opacity": "1",
+        "visible": true,
+        "inViewport": true
+      },
+      "simulationType": "type",
+      "waitConditions": {
+        "networkIdle": true,
+        "elementStable": true,
+        "parentVisible": true,
+        "elementVisible": true
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_009",
+      "url": "https://www.mosquedev.uk/app/member/login/",
+      "text": "",
+      "type": "click",
+      "button": "left",
+      "context": {
+        "isLazyLoaded": false
+      },
+      "tagName": "input",
+      "selector": {
+        "id": "password",
+        "css": "section.sign-up_section > div.container > form#login > div.login-form-control > div.login-form-box > input.form-control.input-style[type=\"password\"]",
+        "name": "password",
+        "xpath": "//input[@id=\"password\"]",
+        "fallback": {
+          "textContent": "",
+          "siblingIndex": 0,
+          "uniqueParent": ".login-form-box",
+          "visualPosition": {
+            "x": 65.5999984741211,
+            "y": 308.8000183105469,
+            "viewportX": 65.5999984741211,
+            "viewportY": 308.8000183105469
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.login-form-box"
+        },
+        "priority": ["id", "name", "css", "xpath", "xpathAbsolute", "position"],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "cssMatches": 1,
+          "verifiedAt": 1773223929745,
+          "xpathMatches": 1
+        },
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/form[1]/div[2]/div[1]/input[1]"
+      },
+      "clickType": "standard",
+      "modifiers": [],
+      "timestamp": 9990,
+      "clickCount": 1,
+      "validation": {
+        "flags": ["moving-target"],
+        "isOsEvent": false,
+        "confidence": 80,
+        "duplicateOf": null,
+        "isDuplicate": false
+      },
+      "clickIntent": {
+        "type": "generic-click",
+        "confidence": 70,
+        "allowMultiple": false,
+        "requiresDelay": false
+      },
+      "completedAt": 10040,
+      "coordinates": {
+        "x": 147.4000015258789,
+        "y": 20.199981689453125
+      },
+      "elementState": {
+        "zIndex": "auto",
+        "display": "inline-block",
+        "enabled": true,
+        "opacity": "1",
+        "visible": true,
+        "inViewport": true
+      },
+      "isInDropdown": false,
+      "waitConditions": {
+        "networkIdle": true,
+        "elementStable": true,
+        "parentVisible": true,
+        "elementVisible": true
+      },
+      "alternativeSelectors": [],
+      "coordinatesRelativeTo": "element"
+    },
+    {
+      "id": "act_010",
+      "url": "https://www.mosquedev.uk/app/member/login/",
+      "type": "input",
+      "value": "•",
+      "context": {
+        "isLazyLoaded": false
+      },
+      "tagName": "input",
+      "selector": {
+        "id": "password",
+        "css": "section.sign-up_section > div.container > form#login > div.login-form-control > div.login-form-box > input.form-control.input-style[type=\"password\"]",
+        "name": "password",
+        "xpath": "//input[@id=\"password\"]",
+        "fallback": {
+          "textContent": "",
+          "siblingIndex": 0,
+          "uniqueParent": ".login-form-box",
+          "visualPosition": {
+            "x": 65.5999984741211,
+            "y": 308.8000183105469,
+            "viewportX": 65.5999984741211,
+            "viewportY": 308.8000183105469
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.login-form-box"
+        },
+        "priority": ["id", "name", "css", "xpath", "xpathAbsolute", "position"],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "cssMatches": 1,
+          "verifiedAt": 1773223930332,
+          "xpathMatches": 1
+        },
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/form[1]/div[2]/div[1]/input[1]"
+      },
+      "inputType": "password",
+      "timestamp": 10569,
+      "completedAt": 12779,
+      "isSensitive": true,
+      "typingDelay": 1,
+      "elementState": {
+        "zIndex": "auto",
+        "display": "inline-block",
+        "enabled": true,
+        "opacity": "1",
+        "visible": true,
+        "inViewport": true
+      },
+      "variableName": "LOGIN_PASSWORD",
+      "simulationType": "type",
+      "waitConditions": {
+        "networkIdle": true,
+        "elementStable": true,
+        "parentVisible": true,
+        "elementVisible": true
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_011",
+      "url": "https://www.mosquedev.uk/app/member/login/",
+      "text": "Login",
+      "type": "click",
+      "button": "left",
+      "context": {
+        "isLazyLoaded": false,
+        "navigationIntent": "submit-form",
+        "expectedUrlChange": {
+          "type": "same-page",
+          "patterns": [],
+          "beforeUrl": "https://www.mosquedev.uk/app/member/login/",
+          "isSuccessFlow": false
+        }
+      },
+      "tagName": "button",
+      "selector": {
+        "css": "section.sign-up_section > div.container > form#login > button.login-btn.btn.button-style",
+        "text": "Login",
+        "xpath": "//form[contains(@class, \"login-form\")]/button[text()='Login']",
+        "fallback": {
+          "parentId": "login",
+          "textContent": "Login",
+          "siblingIndex": 4,
+          "uniqueParent": "#login",
+          "visualPosition": {
+            "x": 65.5999984741211,
+            "y": 427.6000061035156,
+            "viewportX": 65.5999984741211,
+            "viewportY": 427.6000061035156
+          }
+        },
+        "position": {
+          "index": 4,
+          "parent": "form#login"
+        },
+        "priority": ["css", "text", "xpath", "xpathAbsolute", "position"],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "warnings": ["XPath matches 0 elements (CSS will be used as primary)"],
+          "cssMatches": 1,
+          "verifiedAt": 1773223930898,
+          "xpathMatches": 0
+        },
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/form[1]/button[1]"
+      },
+      "clickType": "submit",
+      "modifiers": [],
+      "timestamp": 11144,
+      "clickCount": 1,
+      "validation": {
+        "flags": ["moving-target"],
+        "isOsEvent": false,
+        "confidence": 80,
+        "duplicateOf": null,
+        "isDuplicate": false
+      },
+      "clickIntent": {
+        "type": "form-submit",
+        "confidence": 100,
+        "allowMultiple": false,
+        "requiresDelay": true
+      },
+      "completedAt": 12779,
+      "coordinates": {
+        "x": 227.4000015258789,
+        "y": 39.399993896484375
+      },
+      "elementState": {
+        "zIndex": "auto",
+        "display": "flex",
+        "enabled": true,
+        "opacity": "1",
+        "visible": true,
+        "inViewport": true
+      },
+      "isInDropdown": false,
+      "waitConditions": {
+        "networkIdle": true,
+        "elementStable": true,
+        "parentVisible": true,
+        "elementVisible": true
+      },
+      "alternativeSelectors": [
+        {
+          "text": "Login",
+          "xpath": "//button[text()=\"Login\"]",
+          "priority": 1
+        }
+      ],
+      "coordinatesRelativeTo": "element"
+    },
+    {
+      "id": "act_012",
+      "url": "https://www.mosquedev.uk/app/member/login/",
+      "text": "Login",
+      "type": "click",
+      "button": "left",
+      "context": {
+        "isLazyLoaded": false,
+        "navigationIntent": "submit-form",
+        "expectedUrlChange": {
+          "type": "same-page",
+          "patterns": [],
+          "beforeUrl": "https://www.mosquedev.uk/app/member/login/",
+          "isSuccessFlow": false
+        }
+      },
+      "tagName": "button",
+      "selector": {
+        "css": "section.sign-up_section > div.container > form#login > button.login-btn.btn.button-style",
+        "text": "Login",
+        "xpath": "//form[contains(@class, \"login-form\")]/button[text()='Login']",
+        "fallback": {
+          "parentId": "login",
+          "textContent": "Login",
+          "siblingIndex": 4,
+          "uniqueParent": "#login",
+          "visualPosition": {
+            "x": 65.5999984741211,
+            "y": 427.6000061035156,
+            "viewportX": 65.5999984741211,
+            "viewportY": 427.6000061035156
+          }
+        },
+        "position": {
+          "index": 4,
+          "parent": "form#login"
+        },
+        "priority": ["css", "text", "xpath", "xpathAbsolute", "position"],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "warnings": ["XPath matches 0 elements (CSS will be used as primary)"],
+          "cssMatches": 1,
+          "verifiedAt": 1773223931036,
+          "xpathMatches": 0
+        },
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/form[1]/button[1]"
+      },
+      "clickType": "submit",
+      "modifiers": [],
+      "timestamp": 11282,
+      "clickCount": 1,
+      "isAjaxForm": true,
+      "validation": {
+        "flags": ["moving-target"],
+        "isOsEvent": false,
+        "confidence": 80,
+        "duplicateOf": null,
+        "isDuplicate": false
+      },
+      "clickIntent": {
+        "type": "form-submit",
+        "confidence": 100,
+        "allowMultiple": false,
+        "requiresDelay": true
+      },
+      "completedAt": 12779,
+      "coordinates": {
+        "x": 227.4000015258789,
+        "y": 39.399993896484375
+      },
+      "elementState": {
+        "zIndex": "auto",
+        "display": "flex",
+        "enabled": true,
+        "opacity": "1",
+        "visible": true,
+        "inViewport": true
+      },
+      "isInDropdown": false,
+      "waitConditions": {
+        "networkIdle": true,
+        "elementStable": true,
+        "parentVisible": true,
+        "elementVisible": true
+      },
+      "expectsNavigation": false,
+      "alternativeSelectors": [
+        {
+          "text": "Login",
+          "xpath": "//button[text()=\"Login\"]",
+          "priority": 1
+        }
+      ],
+      "coordinatesRelativeTo": "element"
+    },
+    {
+      "id": "act_013",
+      "url": "https://www.mosquedev.uk/app/member/login/",
+      "type": "submit",
+      "tagName": "form",
+      "selector": {
+        "id": "login",
+        "css": "section.sign-up_section > div.container > form.login-form",
+        "xpath": "//form[@id=\"login\"]",
+        "fallback": {
+          "textContent": "Forgot password?\n          \n          \n            Login",
+          "siblingIndex": 2,
+          "uniqueParent": ".container",
+          "visualPosition": {
+            "x": 65.5999984741211,
+            "y": 244.8000030517578,
+            "viewportX": 65.5999984741211,
+            "viewportY": 244.8000030517578
+          }
+        },
+        "position": {
+          "index": 2,
+          "parent": "div.container"
+        },
+        "priority": ["id", "css", "textContains", "xpath", "xpathAbsolute", "position"],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "cssMatches": 1,
+          "verifiedAt": 1773223931040,
+          "xpathMatches": 1
+        },
+        "textContains": "Forgot password?\n          \n  ",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/form[1]"
+      },
+      "timestamp": 11285,
+      "completedAt": 12779
+    },
+    {
+      "id": "act_014",
+      "url": "https://www.mosquedev.uk/app/member/login/",
+      "type": "modal-lifecycle",
+      "event": "modal-opened",
+      "modalId": "modal-0-287-1773223932108",
+      "timestamp": 12354,
+      "completedAt": 12779,
+      "initialState": "swal2-popup",
+      "modalSelector": "div",
+      "animationDuration": 150
+    },
+    {
+      "id": "act_015",
+      "url": "https://www.mosquedev.uk/app/member/login/",
+      "type": "modal-lifecycle",
+      "event": "modal-opened",
+      "modalId": "modal-31-296-1773223932109",
+      "timestamp": 12354,
+      "completedAt": 12779,
+      "initialState": "default",
+      "modalSelector": "div",
+      "animationDuration": 300
+    },
+    {
+      "id": "act_016",
+      "url": "https://www.mosquedev.uk/app/member/login/",
+      "type": "modal-lifecycle",
+      "event": "modal-opened",
+      "modalId": "modal-40-316-1773223932110",
+      "timestamp": 12355,
+      "completedAt": 13105,
+      "initialState": "default",
+      "modalSelector": "span",
+      "animationDuration": 750
+    },
+    {
+      "id": "act_017",
+      "url": "https://www.mosquedev.uk/app/member/login/",
+      "type": "modal-lifecycle",
+      "event": "modal-opened",
+      "modalId": "modal-57-325-1773223932110",
+      "timestamp": 12356,
+      "completedAt": 13106,
+      "initialState": "default",
+      "modalSelector": "span",
+      "animationDuration": 750
+    },
+    {
+      "id": "act_018",
+      "url": "https://www.mosquedev.uk/app/member/login/",
+      "type": "modal-lifecycle",
+      "event": "modal-opened",
+      "modalId": "modal-26-313-1773223932111",
+      "timestamp": 12356,
+      "completedAt": 13106,
+      "initialState": "default",
+      "modalSelector": "div",
+      "animationDuration": 300
+    },
+    {
+      "id": "act_019",
+      "url": "https://www.mosquedev.uk/app/member/login/",
+      "type": "modal-lifecycle",
+      "event": "modal-opened",
+      "modalId": "modal-34-310-1773223932112",
+      "timestamp": 12357,
+      "completedAt": 13106,
+      "initialState": "default",
+      "modalSelector": "div",
+      "animationDuration": 300
+    },
+    {
+      "id": "act_020",
+      "url": "https://www.mosquedev.uk/app/member/login/",
+      "type": "modal-lifecycle",
+      "event": "modal-opened",
+      "modalId": "modal-15-315-1773223932112",
+      "timestamp": 12357,
+      "completedAt": 16607,
+      "initialState": "default",
+      "modalSelector": "div",
+      "animationDuration": 4250
+    },
+    {
+      "id": "act_021",
+      "to": "https://www.mosquedev.uk/app/member/favourite/",
+      "url": "https://www.mosquedev.uk/app/member/favourite/",
+      "from": "https://www.mosquedev.uk/app/member/login/",
+      "type": "navigation",
+      "duration": 0,
+      "timestamp": 16528,
+      "waitUntil": "load",
+      "completedAt": 16528,
+      "navigationTrigger": "back"
+    },
+    {
+      "id": "act_022",
+      "url": "https://www.mosquedev.uk/app/member/favourite/",
+      "text": "Search",
+      "type": "click",
+      "button": "left",
+      "context": {
+        "isLazyLoaded": false,
+        "navigationIntent": "navigate-to-page",
+        "expectedUrlChange": {
+          "type": "redirect",
+          "patterns": [],
+          "beforeUrl": "https://www.mosquedev.uk/app/member/favourite/",
+          "isSuccessFlow": false
+        }
+      },
+      "tagName": "a",
+      "selector": {
+        "css": ".bottom-bar-wrapper > a.bottom-bar-item:nth-child(2)",
+        "text": "Search",
+        "xpath": "//div[contains(@class, \"bottom-bar-wrapper\")]/a[text()='Search']",
+        "fallback": {
+          "textContent": "Search",
+          "siblingIndex": 1,
+          "uniqueParent": ".bottom-bar-wrapper",
+          "visualPosition": {
+            "x": 186.41250610351562,
+            "y": 616,
+            "viewportX": 186.41250610351562,
+            "viewportY": 616
+          }
+        },
+        "position": {
+          "index": 1,
+          "parent": "div.bottom-bar-wrapper"
+        },
+        "priority": ["css", "text", "xpath", "xpathAbsolute", "position"],
+        "validation": {
+          "isUnique": true,
+          "strategy": "nth-child-with-parent",
+          "warnings": ["XPath matches 0 elements (CSS will be used as primary)"],
+          "cssMatches": 1,
+          "verifiedAt": 1773223939014,
+          "xpathMatches": 0
+        },
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/a[2]"
+      },
+      "clickType": "standard",
+      "modifiers": [],
+      "timestamp": 19263,
+      "clickCount": 1,
+      "validation": {
+        "flags": ["redirected-to-parent", "svg-child-click", "moving-target"],
+        "isOsEvent": false,
+        "confidence": 80,
+        "duplicateOf": null,
+        "isDuplicate": false
+      },
+      "clickIntent": {
+        "type": "navigation",
+        "confidence": 80,
+        "allowMultiple": false,
+        "requiresDelay": true
+      },
+      "completedAt": 19313,
+      "coordinates": {
+        "x": 21.587493896484375,
+        "y": 31
+      },
+      "elementState": {
+        "zIndex": "auto",
+        "display": "flex",
+        "enabled": true,
+        "opacity": "1",
+        "visible": true,
+        "inViewport": true
+      },
+      "isInDropdown": false,
+      "waitConditions": {
+        "networkIdle": true,
+        "elementStable": true,
+        "parentVisible": true,
+        "elementVisible": true
+      },
+      "alternativeSelectors": [
+        {
+          "text": "Search",
+          "xpath": "//a[text()=\"Search\"]",
+          "priority": 1
+        }
+      ],
+      "coordinatesRelativeTo": "element"
+    },
+    {
+      "id": "act_023",
+      "to": "https://www.mosquedev.uk/app/member/search/",
+      "url": "https://www.mosquedev.uk/app/member/search/",
+      "from": "https://www.mosquedev.uk/app/member/favourite/",
+      "type": "navigation",
+      "duration": 0,
+      "timestamp": 20898,
+      "waitUntil": "load",
+      "completedAt": 20898,
+      "relatedAction": "act_022",
+      "navigationTrigger": "click"
+    }
+  ],
+  "endTime": "2026-03-11T10:12:21.757Z",
+  "version": "1.0.0",
+  "testName": "test",
+  "viewport": {
+    "width": 647,
+    "height": 695
+  },
+  "startTime": "2026-03-11T10:11:59.755Z",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+  "variables": [
+    {
+      "name": "LOGIN_PASSWORD",
+      "selector": "#password",
+      "fieldType": "password",
+      "description": "password field (#password)",
+      "placeholder": "${LOGIN_PASSWORD}"
+    }
+  ],
+  "screenSize": {
+    "width": 1536,
+    "height": 864
+  },
+  "windowSize": {
+    "width": 1536,
+    "height": 816
+  },
+  "devicePixelRatio": 1.25
+}

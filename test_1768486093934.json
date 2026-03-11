@@ -1,0 +1,3894 @@
+{
+  "id": "rec_1768486093934",
+  "version": "1.0.0",
+  "testName": "test",
+  "url": "https://www.mybouquet.co.uk/",
+  "startTime": "2026-01-15T14:08:13.934Z",
+  "endTime": "2026-01-15T14:09:02.078Z",
+  "viewport": {
+    "width": 1536,
+    "height": 695
+  },
+  "windowSize": {
+    "width": 1536,
+    "height": 816
+  },
+  "screenSize": {
+    "width": 1536,
+    "height": 864
+  },
+  "devicePixelRatio": 1.25,
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+  "actions": [
+    {
+      "id": "act_001",
+      "type": "click",
+      "timestamp": 1404,
+      "completedAt": 1454,
+      "url": "https://www.mybouquet.co.uk/",
+      "selector": {
+        "css": "div.iubenda-cs-container.iubenda-cs-themed > div.iubenda-cs-content > div.iubenda-cs-rationale > div.iubenda-cs-opt-group > div.iubenda-cs-opt-group-consent > button.iubenda-cs-accept-btn.iubenda-cs-btn-primary.hover",
+        "text": "Accept",
+        "xpath": "//div[contains(@class, \"iubenda-cs-opt-group-consent\")]/button[text()='Accept']",
+        "xpathAbsolute": "/html/body[1]/div[3]/div[1]/div[1]/div[1]/div[3]/div[2]/button[2]",
+        "position": {
+          "parent": "div.iubenda-cs-opt-group-consent",
+          "index": 1
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486095334
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 1129.7000732421875,
+            "y": 623.6000366210938,
+            "viewportX": 1129.7000732421875,
+            "viewportY": 623.6000366210938
+          },
+          "textContent": "Accept",
+          "siblingIndex": 1,
+          "uniqueParent": ".iubenda-cs-opt-group-consent"
+        }
+      },
+      "tagName": "button",
+      "text": "Accept",
+      "coordinates": {
+        "x": 55.2999267578125,
+        "y": 28.39996337890625
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isInsideModal": true,
+        "modalId": "unknown-modal",
+        "isLazyLoaded": false,
+        "modalState": "iubenda-cs-content",
+        "requiresModalState": true,
+        "navigationIntent": "submit-form",
+        "expectedUrlChange": {
+          "type": "same-page",
+          "patterns": [],
+          "isSuccessFlow": false,
+          "beforeUrl": "https://www.mybouquet.co.uk/"
+        },
+        "actionGroup": "modal-unknown-modal"
+      },
+      "alternativeSelectors": [
+        {
+          "text": "Accept",
+          "xpath": "//button[text()=\"Accept\"]",
+          "priority": 1
+        }
+      ],
+      "clickType": "submit",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "form-submit",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 100
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_002",
+      "type": "scroll",
+      "timestamp": 2884,
+      "completedAt": 3084,
+      "url": "https://www.mybouquet.co.uk/",
+      "scrollX": 0,
+      "scrollY": 28,
+      "element": "window"
+    },
+    {
+      "id": "act_003",
+      "type": "click",
+      "timestamp": 4018,
+      "completedAt": 4068,
+      "url": "https://www.mybouquet.co.uk/",
+      "selector": {
+        "css": "div.container > div.navbar-wrapper > div#desk-nav__icons > div.navbar-account-dropdown > button.navbar-account-toggle.profile-toggle__btn > img",
+        "xpath": "//img[1]",
+        "xpathAbsolute": "/html/body[1]/nav[1]/div[1]/div[1]/div[3]/div[1]/button[1]/img[1]",
+        "position": {
+          "parent": "button.navbar-account-toggle.profile-toggle__btn",
+          "index": 0
+        },
+        "priority": [
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 31,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486097952,
+          "warnings": [
+            "XPath matches 31 elements (not unique)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 1393.2000732421875,
+            "y": 28.30000001192093,
+            "viewportX": 1393.2000732421875,
+            "viewportY": 0.30000001192092896
+          },
+          "textContent": "",
+          "siblingIndex": 0
+        }
+      },
+      "tagName": "img",
+      "text": "",
+      "coordinates": {
+        "x": 6.7999267578125,
+        "y": 13.699999988079071
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true,
+        "imageComplete": true,
+        "imageNaturalWidth": 26,
+        "imageNaturalHeight": 26
+      },
+      "waitConditions": {
+        "imageLoaded": true,
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [
+        {
+          "xpath": "//img[@alt=\"Account\"]",
+          "priority": 1
+        },
+        {
+          "dataAttribute": "img[data-cmp-info=\"10\"]",
+          "priority": 2
+        }
+      ],
+      "clickType": "standard",
+      "isInDropdown": true,
+      "requiresParentOpen": true,
+      "parentSelector": {
+        "css": "nav.navbar > div.container > div.navbar-wrapper > div#desk-nav__icons > div.navbar-account-dropdown",
+        "textContains": "Buyer Sign Up\n    Buyer Login\n",
+        "xpath": "//div[contains(@class, \"navbar-account-dropdown\")]",
+        "xpathAbsolute": "/html/body[1]/nav[1]/div[1]/div[1]/div[3]/div[1]",
+        "position": {
+          "parent": "div#desk-nav__icons",
+          "index": 2
+        },
+        "priority": [
+          "css",
+          "textContains",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 2,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486097954,
+          "warnings": [
+            "XPath matches 2 elements (not unique)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 1385.4000244140625,
+            "y": 20.5,
+            "viewportX": 1385.4000244140625,
+            "viewportY": -7.5
+          },
+          "textContent": "Buyer Sign Up\n    Buyer Login\n    Add Business\n    Seller Login",
+          "siblingIndex": 2,
+          "parentId": "desk-nav__icons",
+          "uniqueParent": "#desk-nav__icons"
+        }
+      },
+      "parentTrigger": {
+        "css": "nav.navbar > div.container > div.navbar-wrapper > div#desk-nav__icons > button.navbar-favourite-toggle.fav-btn__navbar",
+        "xpath": "//button[contains(@class, \"navbar-favourite-toggle\") and contains(@class, \"fav-btn__navbar\")]",
+        "xpathAbsolute": "/html/body[1]/nav[1]/div[1]/div[1]/div[3]/button[1]",
+        "position": {
+          "parent": "div#desk-nav__icons",
+          "index": 1
+        },
+        "priority": [
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 2,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486097954,
+          "warnings": [
+            "XPath matches 2 elements (not unique)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 1330.4000244140625,
+            "y": 20.5,
+            "viewportX": 1330.4000244140625,
+            "viewportY": -7.5
+          },
+          "textContent": "",
+          "siblingIndex": 1,
+          "parentId": "desk-nav__icons",
+          "uniqueParent": "#desk-nav__icons"
+        }
+      },
+      "relatedAction": "act_001",
+      "clickIntent": {
+        "type": "navigation",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 80
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_004",
+      "type": "hover",
+      "timestamp": 4235,
+      "completedAt": 5055,
+      "url": "https://www.mybouquet.co.uk/",
+      "selector": {
+        "css": "nav.navbar > div.container > div.navbar-wrapper > div#desk-nav__icons > div.navbar-account-dropdown > button.navbar-account-toggle.profile-toggle__btn",
+        "xpath": "//button[contains(@class, \"navbar-account-toggle\") and contains(@class, \"profile-toggle__btn\")]",
+        "xpathAbsolute": "/html/body[1]/nav[1]/div[1]/div[1]/div[3]/div[1]/button[1]",
+        "position": {
+          "parent": "div.navbar-account-dropdown",
+          "index": 0
+        },
+        "priority": [
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 2,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486098171,
+          "warnings": [
+            "XPath matches 2 elements (not unique)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 1385.4000244140625,
+            "y": 20.5,
+            "viewportX": 1385.4000244140625,
+            "viewportY": -7.5
+          },
+          "textContent": "",
+          "siblingIndex": 0,
+          "uniqueParent": "#desk-nav__icons > div:nth-child(3)"
+        }
+      },
+      "tagName": "button",
+      "text": "",
+      "duration": 820,
+      "isDropdownParent": true,
+      "elementState": {
+        "visible": true,
+        "inViewport": false,
+        "opacity": "1",
+        "display": "flex",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_005",
+      "type": "click",
+      "timestamp": 4239,
+      "completedAt": 5055,
+      "url": "https://www.mybouquet.co.uk/",
+      "selector": {
+        "css": "div.container > div.navbar-wrapper > div#desk-nav__icons > div.navbar-account-dropdown > button.navbar-account-toggle.profile-toggle__btn > img",
+        "xpath": "//img[1]",
+        "xpathAbsolute": "/html/body[1]/nav[1]/div[1]/div[1]/div[3]/div[1]/button[1]/img[1]",
+        "position": {
+          "parent": "button.navbar-account-toggle.profile-toggle__btn",
+          "index": 0
+        },
+        "priority": [
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 31,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486098174,
+          "warnings": [
+            "XPath matches 31 elements (not unique)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 1393.2000732421875,
+            "y": 28.30000001192093,
+            "viewportX": 1393.2000732421875,
+            "viewportY": 0.30000001192092896
+          },
+          "textContent": "",
+          "siblingIndex": 0
+        }
+      },
+      "tagName": "img",
+      "text": "",
+      "coordinates": {
+        "x": 6.7999267578125,
+        "y": 13.699999988079071
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true,
+        "imageComplete": true,
+        "imageNaturalWidth": 26,
+        "imageNaturalHeight": 26
+      },
+      "waitConditions": {
+        "imageLoaded": true,
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [
+        {
+          "xpath": "//img[@alt=\"Account\"]",
+          "priority": 1
+        },
+        {
+          "dataAttribute": "img[data-cmp-info=\"10\"]",
+          "priority": 2
+        }
+      ],
+      "clickType": "standard",
+      "isInDropdown": true,
+      "requiresParentOpen": true,
+      "parentSelector": {
+        "css": "nav.navbar > div.container > div.navbar-wrapper > div#desk-nav__icons > div.navbar-account-dropdown",
+        "textContains": "Buyer Sign Up\n    Buyer Login\n",
+        "xpath": "//div[contains(@class, \"navbar-account-dropdown\")]",
+        "xpathAbsolute": "/html/body[1]/nav[1]/div[1]/div[1]/div[3]/div[1]",
+        "position": {
+          "parent": "div#desk-nav__icons",
+          "index": 2
+        },
+        "priority": [
+          "css",
+          "textContains",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 2,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486098175,
+          "warnings": [
+            "XPath matches 2 elements (not unique)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 1385.4000244140625,
+            "y": 20.5,
+            "viewportX": 1385.4000244140625,
+            "viewportY": -7.5
+          },
+          "textContent": "Buyer Sign Up\n    Buyer Login\n    Add Business\n    Seller Login",
+          "siblingIndex": 2,
+          "parentId": "desk-nav__icons",
+          "uniqueParent": "#desk-nav__icons"
+        }
+      },
+      "parentTrigger": {
+        "css": "nav.navbar > div.container > div.navbar-wrapper > div#desk-nav__icons > button.navbar-favourite-toggle.fav-btn__navbar",
+        "xpath": "//button[contains(@class, \"navbar-favourite-toggle\") and contains(@class, \"fav-btn__navbar\")]",
+        "xpathAbsolute": "/html/body[1]/nav[1]/div[1]/div[1]/div[3]/button[1]",
+        "position": {
+          "parent": "div#desk-nav__icons",
+          "index": 1
+        },
+        "priority": [
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 2,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486098175,
+          "warnings": [
+            "XPath matches 2 elements (not unique)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 1330.4000244140625,
+            "y": 20.5,
+            "viewportX": 1330.4000244140625,
+            "viewportY": -7.5
+          },
+          "textContent": "",
+          "siblingIndex": 1,
+          "parentId": "desk-nav__icons",
+          "uniqueParent": "#desk-nav__icons"
+        }
+      },
+      "relatedAction": "act_001",
+      "clickIntent": {
+        "type": "navigation",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 80
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_006",
+      "type": "hover",
+      "timestamp": 5466,
+      "completedAt": 5896,
+      "url": "https://www.mybouquet.co.uk/",
+      "selector": {
+        "css": "#desk-nav__icons > div.navbar-account-dropdown.active:nth-child(3) > div.navbar-account-menu:nth-child(2) > a.navbar-account-menu-item:nth-child(5)",
+        "text": "Seller Login",
+        "xpath": "//div[contains(@class, \"navbar-account-menu\")]/a[text()='Seller Login']",
+        "xpathAbsolute": "/html/body[1]/nav[1]/div[1]/div[1]/div[3]/div[1]/div[1]/a[4]",
+        "position": {
+          "parent": "div.navbar-account-menu",
+          "index": 4
+        },
+        "priority": [
+          "text",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 2,
+          "strategy": "position-path",
+          "isUnique": true,
+          "verifiedAt": 1768486099402,
+          "warnings": [
+            "XPath matches 2 elements (not unique)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 1282.0999755859375,
+            "y": 212.90000915527344,
+            "viewportX": 1282.0999755859375,
+            "viewportY": 184.90000915527344
+          },
+          "textContent": "Seller Login",
+          "siblingIndex": 4
+        }
+      },
+      "tagName": "a",
+      "text": "Seller Login",
+      "duration": 430,
+      "isDropdownParent": true,
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [
+        {
+          "text": "Seller Login",
+          "xpath": "//a[text()=\"Seller Login\"]",
+          "priority": 1
+        }
+      ]
+    },
+    {
+      "id": "act_007",
+      "type": "click",
+      "timestamp": 5470,
+      "completedAt": 5896,
+      "url": "https://www.mybouquet.co.uk/",
+      "selector": {
+        "css": "#desk-nav__icons > div.navbar-account-dropdown.active:nth-child(3) > div.navbar-account-menu:nth-child(2) > a.navbar-account-menu-item:nth-child(5)",
+        "text": "Seller Login",
+        "xpath": "//div[contains(@class, \"navbar-account-menu\")]/a[text()='Seller Login']",
+        "xpathAbsolute": "/html/body[1]/nav[1]/div[1]/div[1]/div[3]/div[1]/div[1]/a[4]",
+        "position": {
+          "parent": "div.navbar-account-menu",
+          "index": 4
+        },
+        "priority": [
+          "text",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 2,
+          "strategy": "position-path",
+          "isUnique": true,
+          "verifiedAt": 1768486099403,
+          "warnings": [
+            "XPath matches 2 elements (not unique)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 1282.0999755859375,
+            "y": 212.90000915527344,
+            "viewportX": 1282.0999755859375,
+            "viewportY": 184.90000915527344
+          },
+          "textContent": "Seller Login",
+          "siblingIndex": 4
+        }
+      },
+      "tagName": "a",
+      "text": "Seller Login",
+      "coordinates": {
+        "x": 44.9000244140625,
+        "y": 33.09999084472656
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false,
+        "navigationIntent": "navigate-to-page",
+        "expectedUrlChange": {
+          "type": "redirect",
+          "patterns": [],
+          "isSuccessFlow": false,
+          "beforeUrl": "https://www.mybouquet.co.uk/"
+        }
+      },
+      "alternativeSelectors": [
+        {
+          "text": "Seller Login",
+          "xpath": "//a[text()=\"Seller Login\"]",
+          "priority": 1
+        }
+      ],
+      "clickType": "submit",
+      "isInDropdown": true,
+      "requiresParentOpen": true,
+      "parentSelector": {
+        "css": "nav.navbar > div.container > div.navbar-wrapper > div#desk-nav__icons > div.navbar-account-dropdown.active",
+        "textContains": "Buyer Sign Up\n    Buyer Login\n",
+        "xpath": "//div[contains(@class, \"navbar-account-dropdown\") and contains(@class, \"active\")]",
+        "xpathAbsolute": "/html/body[1]/nav[1]/div[1]/div[1]/div[3]/div[1]",
+        "position": {
+          "parent": "div#desk-nav__icons",
+          "index": 2
+        },
+        "priority": [
+          "css",
+          "textContains",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486099406
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 1385.4000244140625,
+            "y": 20.5,
+            "viewportX": 1385.4000244140625,
+            "viewportY": -7.5
+          },
+          "textContent": "Buyer Sign Up\n    Buyer Login\n    Add Business\n    Seller Login",
+          "siblingIndex": 2,
+          "parentId": "desk-nav__icons",
+          "uniqueParent": "#desk-nav__icons"
+        }
+      },
+      "parentTrigger": {
+        "css": "nav.navbar > div.container > div.navbar-wrapper > div#desk-nav__icons > button.navbar-favourite-toggle.fav-btn__navbar",
+        "xpath": "//button[contains(@class, \"navbar-favourite-toggle\") and contains(@class, \"fav-btn__navbar\")]",
+        "xpathAbsolute": "/html/body[1]/nav[1]/div[1]/div[1]/div[3]/button[1]",
+        "position": {
+          "parent": "div#desk-nav__icons",
+          "index": 1
+        },
+        "priority": [
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 2,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486099406,
+          "warnings": [
+            "XPath matches 2 elements (not unique)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 1330.4000244140625,
+            "y": 20.5,
+            "viewportX": 1330.4000244140625,
+            "viewportY": -7.5
+          },
+          "textContent": "",
+          "siblingIndex": 1,
+          "parentId": "desk-nav__icons",
+          "uniqueParent": "#desk-nav__icons"
+        }
+      },
+      "relatedAction": "act_006",
+      "clickIntent": {
+        "type": "form-submit",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 100
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_008",
+      "type": "navigation",
+      "timestamp": 5977,
+      "completedAt": 5977,
+      "url": "https://www.mybouquet.co.uk/signin/vendor/",
+      "from": "https://www.mybouquet.co.uk/",
+      "to": "https://www.mybouquet.co.uk/signin/vendor/",
+      "navigationTrigger": "form-submit",
+      "waitUntil": "load",
+      "duration": 0,
+      "relatedAction": "act_001"
+    },
+    {
+      "id": "act_009",
+      "type": "input",
+      "timestamp": 6795,
+      "completedAt": 9095,
+      "url": "https://www.mybouquet.co.uk/signin/vendor/",
+      "selector": {
+        "id": "email",
+        "name": "email",
+        "css": "div.form-wrapper > div.auth-wrapper > form#auth-form > div.auth-form-group > div.form-group-floating > input.form-control-floating[type=\"email\"]",
+        "xpath": "//input[@id=\"email\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/div[1]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-group-floating",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486100734
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 315.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 315.6000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "value": "noransaber685@gmail.com",
+      "inputType": "email",
+      "isSensitive": false,
+      "simulationType": "type",
+      "typingDelay": 0,
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_010",
+      "type": "input",
+      "timestamp": 6803,
+      "completedAt": 9095,
+      "url": "https://www.mybouquet.co.uk/signin/vendor/",
+      "selector": {
+        "id": "password",
+        "name": "password",
+        "css": "div.form-wrapper > div.auth-wrapper > form#auth-form > div.auth-form-group > div.form-group-floating > input.form-control-floating[type=\"password\"]",
+        "xpath": "//input[@id=\"password\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/div[2]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-group-floating",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486100738
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 399.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 399.6000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "value": "112001@Noran",
+      "inputType": "password",
+      "isSensitive": true,
+      "simulationType": "type",
+      "typingDelay": 0,
+      "variableName": "PASSWORD",
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_011",
+      "type": "click",
+      "timestamp": 6808,
+      "completedAt": 9095,
+      "url": "https://www.mybouquet.co.uk/signin/vendor/",
+      "selector": {
+        "id": "email",
+        "name": "email",
+        "css": "div.form-wrapper > div.auth-wrapper > form#auth-form > div.auth-form-group > div.form-group-floating > input.form-control-floating[type=\"email\"]",
+        "xpath": "//input[@id=\"email\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/div[1]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-group-floating",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486100741
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 315.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 315.6000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "text": "",
+      "coordinates": {
+        "x": 195.5999755859375,
+        "y": 41.399993896484375
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [],
+      "clickType": "standard",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "generic-click",
+        "allowMultiple": false,
+        "requiresDelay": false,
+        "confidence": 70
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_012",
+      "type": "input",
+      "timestamp": 6810,
+      "completedAt": 9095,
+      "url": "https://www.mybouquet.co.uk/signin/vendor/",
+      "selector": {
+        "id": "email",
+        "name": "email",
+        "css": "div.form-wrapper > div.auth-wrapper > form#auth-form > div.auth-form-group > div.form-group-floating > input.form-control-floating[type=\"email\"]",
+        "xpath": "//input[@id=\"email\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/div[1]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-group-floating",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486101131
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 315.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 315.6000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "value": "noransaber685@gmail.com",
+      "inputType": "email",
+      "isSensitive": false,
+      "simulationType": "type",
+      "typingDelay": 50,
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_013",
+      "type": "click",
+      "timestamp": 7012,
+      "completedAt": 9095,
+      "url": "https://www.mybouquet.co.uk/signin/vendor/",
+      "selector": {
+        "id": "email",
+        "name": "email",
+        "css": "div.form-wrapper > div.auth-wrapper > form#auth-form > div.auth-form-group > div.form-group-floating > input.form-control-floating[type=\"email\"]",
+        "xpath": "//input[@id=\"email\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/div[1]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-group-floating",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486100946
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 315.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 315.6000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "text": "",
+      "coordinates": {
+        "x": 195.5999755859375,
+        "y": 41.399993896484375
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [],
+      "clickType": "standard",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "generic-click",
+        "allowMultiple": false,
+        "requiresDelay": false,
+        "confidence": 70
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_014",
+      "type": "input",
+      "timestamp": 7325,
+      "completedAt": 9095,
+      "url": "https://www.mybouquet.co.uk/signin/vendor/",
+      "selector": {
+        "id": "email",
+        "name": "email",
+        "css": "div.form-wrapper > div.auth-wrapper > form#auth-form > div.auth-form-group > div.form-group-floating > input.form-control-floating[type=\"email\"]",
+        "xpath": "//input[@id=\"email\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/div[1]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-group-floating",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486102544
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 315.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 315.6000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "value": "lemo",
+      "inputType": "email",
+      "isSensitive": false,
+      "simulationType": "type",
+      "typingDelay": 111,
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_015",
+      "type": "input",
+      "timestamp": 9425,
+      "completedAt": 12525,
+      "url": "https://www.mybouquet.co.uk/signin/vendor/",
+      "selector": {
+        "id": "email",
+        "name": "email",
+        "css": "div.form-wrapper > div.auth-wrapper > form#auth-form > div.auth-form-group > div.form-group-floating > input.form-control-floating[type=\"email\"]",
+        "xpath": "//input[@id=\"email\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/div[1]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-group-floating",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486103761
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 315.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 315.6000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "value": "lemonybananathefourth@gmail.com",
+      "inputType": "email",
+      "isSensitive": false,
+      "simulationType": "type",
+      "typingDelay": 0,
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_016",
+      "type": "click",
+      "timestamp": 10027,
+      "completedAt": 12525,
+      "url": "https://www.mybouquet.co.uk/signin/vendor/",
+      "selector": {
+        "id": "password",
+        "name": "password",
+        "css": "div.form-wrapper > div.auth-wrapper > form#auth-form > div.auth-form-group > div.form-group-floating > input.form-control-floating[type=\"password\"]",
+        "xpath": "//input[@id=\"password\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/div[2]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-group-floating",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486103961
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 399.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 399.6000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "text": "",
+      "coordinates": {
+        "x": 182.5999755859375,
+        "y": 28.399993896484375
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [],
+      "clickType": "standard",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "generic-click",
+        "allowMultiple": false,
+        "requiresDelay": false,
+        "confidence": 70
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_017",
+      "type": "input",
+      "timestamp": 10028,
+      "completedAt": 12525,
+      "url": "https://www.mybouquet.co.uk/signin/vendor/",
+      "selector": {
+        "id": "password",
+        "name": "password",
+        "css": "div.form-wrapper > div.auth-wrapper > form#auth-form > div.auth-form-group > div.form-group-floating > input.form-control-floating[type=\"password\"]",
+        "xpath": "//input[@id=\"password\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/div[2]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-group-floating",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486104174
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 399.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 399.6000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "value": "112001@Noran",
+      "inputType": "password",
+      "isSensitive": true,
+      "simulationType": "type",
+      "typingDelay": 50,
+      "variableName": "PASSWORD",
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_018",
+      "type": "click",
+      "timestamp": 10241,
+      "completedAt": 12525,
+      "url": "https://www.mybouquet.co.uk/signin/vendor/",
+      "selector": {
+        "id": "password",
+        "name": "password",
+        "css": "div.form-wrapper > div.auth-wrapper > form#auth-form > div.auth-form-group > div.form-group-floating > input.form-control-floating[type=\"password\"]",
+        "xpath": "//input[@id=\"password\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/div[2]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-group-floating",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486104174
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 399.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 399.6000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "text": "",
+      "coordinates": {
+        "x": 182.5999755859375,
+        "y": 28.399993896484375
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [
+        "ctrl"
+      ],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [],
+      "clickType": "standard",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "generic-click",
+        "allowMultiple": false,
+        "requiresDelay": false,
+        "confidence": 70
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_019",
+      "type": "input",
+      "timestamp": 10632,
+      "completedAt": 12525,
+      "url": "https://www.mybouquet.co.uk/signin/vendor/",
+      "selector": {
+        "id": "password",
+        "name": "password",
+        "css": "div.form-wrapper > div.auth-wrapper > form#auth-form > div.auth-form-group > div.form-group-floating > input.form-control-floating[type=\"password\"]",
+        "xpath": "//input[@id=\"password\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/div[2]/div[1]/input[1]",
+        "position": {
+          "parent": "div.form-group-floating",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486104571
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 399.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 399.6000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "value": "1",
+      "inputType": "password",
+      "isSensitive": true,
+      "simulationType": "type",
+      "typingDelay": 1,
+      "variableName": "PASSWORD",
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_020",
+      "type": "click",
+      "timestamp": 11832,
+      "completedAt": 12525,
+      "url": "https://www.mybouquet.co.uk/signin/vendor/",
+      "selector": {
+        "css": "section.auth-section > div.container > div.form-wrapper > div.auth-wrapper > form#auth-form > button.btn.btn-primary.btn-block",
+        "text": "Log in",
+        "xpath": "//form[contains(@class, \"auth-form\")]/button[text()='Log in']",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/button[1]",
+        "position": {
+          "parent": "form#auth-form",
+          "index": 3
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 0,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486105765,
+          "warnings": [
+            "XPath matches 0 elements (CSS will be used as primary)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 530.7999877929688,
+            "viewportX": 552.4000244140625,
+            "viewportY": 530.7999877929688
+          },
+          "textContent": "Log in",
+          "siblingIndex": 3,
+          "parentId": "auth-form",
+          "uniqueParent": "#auth-form"
+        }
+      },
+      "tagName": "button",
+      "text": "Log in",
+      "coordinates": {
+        "x": 163.5999755859375,
+        "y": 10.20001220703125
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false,
+        "navigationIntent": "submit-form",
+        "expectedUrlChange": {
+          "type": "same-page",
+          "patterns": [],
+          "isSuccessFlow": false,
+          "beforeUrl": "https://www.mybouquet.co.uk/signin/vendor/"
+        }
+      },
+      "alternativeSelectors": [
+        {
+          "text": "Log in",
+          "xpath": "//button[text()=\"Log in\"]",
+          "priority": 1
+        }
+      ],
+      "clickType": "submit",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "form-submit",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 100
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_021",
+      "type": "click",
+      "timestamp": 12046,
+      "completedAt": 12525,
+      "url": "https://www.mybouquet.co.uk/signin/vendor/",
+      "selector": {
+        "css": "section.auth-section > div.container > div.form-wrapper > div.auth-wrapper > form#auth-form > button.btn.btn-primary.btn-block",
+        "text": "Log in",
+        "xpath": "//form[contains(@class, \"auth-form\")]/button[text()='Log in']",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/button[1]",
+        "position": {
+          "parent": "form#auth-form",
+          "index": 3
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 0,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486105980,
+          "warnings": [
+            "XPath matches 0 elements (CSS will be used as primary)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 530.7999877929688,
+            "viewportX": 552.4000244140625,
+            "viewportY": 530.7999877929688
+          },
+          "textContent": "Log in",
+          "siblingIndex": 3,
+          "parentId": "auth-form",
+          "uniqueParent": "#auth-form"
+        }
+      },
+      "tagName": "button",
+      "text": "Log in",
+      "coordinates": {
+        "x": 163.5999755859375,
+        "y": 10.20001220703125
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false,
+        "navigationIntent": "submit-form",
+        "expectedUrlChange": {
+          "type": "same-page",
+          "patterns": [],
+          "isSuccessFlow": false,
+          "beforeUrl": "https://www.mybouquet.co.uk/signin/vendor/"
+        }
+      },
+      "alternativeSelectors": [
+        {
+          "text": "Log in",
+          "xpath": "//button[text()=\"Log in\"]",
+          "priority": 1
+        }
+      ],
+      "clickType": "submit",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "form-submit",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 100
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_022",
+      "type": "click",
+      "timestamp": 12046,
+      "completedAt": 12525,
+      "url": "https://www.mybouquet.co.uk/signin/vendor/",
+      "selector": {
+        "css": "section.auth-section > div.container > div.form-wrapper > div.auth-wrapper > form#auth-form > button.btn.btn-primary.btn-block",
+        "text": "Log in",
+        "xpath": "//form[contains(@class, \"auth-form\")]/button[text()='Log in']",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]/button[1]",
+        "position": {
+          "parent": "form#auth-form",
+          "index": 3
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 0,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486105980,
+          "warnings": [
+            "XPath matches 0 elements (CSS will be used as primary)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 530.7999877929688,
+            "viewportX": 552.4000244140625,
+            "viewportY": 530.7999877929688
+          },
+          "textContent": "Log in",
+          "siblingIndex": 3,
+          "parentId": "auth-form",
+          "uniqueParent": "#auth-form"
+        }
+      },
+      "tagName": "button",
+      "text": "Log in",
+      "coordinates": {
+        "x": 163.5999755859375,
+        "y": 10.20001220703125
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false,
+        "navigationIntent": "submit-form",
+        "expectedUrlChange": {
+          "type": "same-page",
+          "patterns": [],
+          "isSuccessFlow": false,
+          "beforeUrl": "https://www.mybouquet.co.uk/signin/vendor/"
+        }
+      },
+      "alternativeSelectors": [
+        {
+          "text": "Log in",
+          "xpath": "//button[text()=\"Log in\"]",
+          "priority": 1
+        }
+      ],
+      "clickType": "submit",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "form-submit",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 100
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      },
+      "expectsNavigation": false,
+      "isAjaxForm": true
+    },
+    {
+      "id": "act_023",
+      "type": "submit",
+      "timestamp": 12068,
+      "completedAt": 12525,
+      "url": "https://www.mybouquet.co.uk/signin/vendor/",
+      "selector": {
+        "id": "auth-form",
+        "css": "section.auth-section > div.container > div.form-wrapper > div.auth-wrapper > form.auth-form",
+        "textContains": "Email Address      Enter a Pas",
+        "xpath": "//form[@id=\"auth-form\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/form[1]",
+        "position": {
+          "parent": "div.auth-wrapper",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "css",
+          "textContains",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486106002
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 552.4000244140625,
+            "y": 315.6000061035156,
+            "viewportX": 552.4000244140625,
+            "viewportY": 315.6000061035156
+          },
+          "textContent": "Email Address      Enter a Password         Forgot Password?  Log in",
+          "siblingIndex": 1,
+          "uniqueParent": ".auth-wrapper"
+        }
+      },
+      "tagName": "form"
+    },
+    {
+      "id": "act_024",
+      "type": "navigation",
+      "timestamp": 13750,
+      "completedAt": 13750,
+      "url": "https://www.mybouquet.co.uk/account/vendor/home/",
+      "from": "https://www.mybouquet.co.uk/signin/vendor/",
+      "to": "https://www.mybouquet.co.uk/account/vendor/home/",
+      "navigationTrigger": "form-submit",
+      "waitUntil": "load",
+      "duration": 0,
+      "relatedAction": "act_022"
+    },
+    {
+      "id": "act_025",
+      "type": "scroll",
+      "timestamp": 15481,
+      "completedAt": 15681,
+      "url": "https://www.mybouquet.co.uk/account/vendor/home/",
+      "scrollX": 0,
+      "scrollY": 600,
+      "element": "window"
+    },
+    {
+      "id": "act_026",
+      "type": "scroll",
+      "timestamp": 16421,
+      "completedAt": 16621,
+      "url": "https://www.mybouquet.co.uk/account/vendor/home/",
+      "scrollX": 0,
+      "scrollY": 0,
+      "element": "window"
+    },
+    {
+      "id": "act_027",
+      "type": "hover",
+      "timestamp": 16960,
+      "completedAt": 17383,
+      "url": "https://www.mybouquet.co.uk/account/vendor/home/",
+      "selector": {
+        "css": "#sidebarLinks > a.nav-link.text-decoration-none:nth-child(2)",
+        "text": "Shop & Profile",
+        "xpath": "//div[contains(@class, \"nav\")]/a[text()='Shop & Profile']",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[1]/div[2]/div[1]/a[2]",
+        "position": {
+          "parent": "div#sidebarLinks",
+          "index": 1
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "nth-child-with-parent",
+          "isUnique": true,
+          "verifiedAt": 1768486110894
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 134.40000915527344,
+            "y": 262.8000183105469,
+            "viewportX": 134.40000915527344,
+            "viewportY": 262.8000183105469
+          },
+          "textContent": "Shop & Profile",
+          "siblingIndex": 1,
+          "parentId": "sidebarLinks",
+          "uniqueParent": "#sidebarLinks"
+        }
+      },
+      "tagName": "a",
+      "text": "Shop & Profile",
+      "duration": 423,
+      "isDropdownParent": true,
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [
+        {
+          "text": "Shop & Profile",
+          "xpath": "//a[text()=\"Shop & Profile\"]",
+          "priority": 1
+        }
+      ]
+    },
+    {
+      "id": "act_028",
+      "type": "click",
+      "timestamp": 16962,
+      "completedAt": 17383,
+      "url": "https://www.mybouquet.co.uk/account/vendor/home/",
+      "selector": {
+        "css": "#sidebarLinks > a.nav-link.text-decoration-none:nth-child(2)",
+        "text": "Shop & Profile",
+        "xpath": "//div[contains(@class, \"nav\")]/a[text()='Shop & Profile']",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[1]/div[2]/div[1]/a[2]",
+        "position": {
+          "parent": "div#sidebarLinks",
+          "index": 1
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "nth-child-with-parent",
+          "isUnique": true,
+          "verifiedAt": 1768486110895
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 134.40000915527344,
+            "y": 262.8000183105469,
+            "viewportX": 134.40000915527344,
+            "viewportY": 262.8000183105469
+          },
+          "textContent": "Shop & Profile",
+          "siblingIndex": 1,
+          "parentId": "sidebarLinks",
+          "uniqueParent": "#sidebarLinks"
+        }
+      },
+      "tagName": "a",
+      "text": "Shop & Profile",
+      "coordinates": {
+        "x": 86.59999084472656,
+        "y": 23.199981689453125
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false,
+        "navigationIntent": "navigate-to-page",
+        "expectedUrlChange": {
+          "type": "redirect",
+          "patterns": [],
+          "isSuccessFlow": false,
+          "beforeUrl": "https://www.mybouquet.co.uk/account/vendor/home/"
+        }
+      },
+      "alternativeSelectors": [
+        {
+          "text": "Shop & Profile",
+          "xpath": "//a[text()=\"Shop & Profile\"]",
+          "priority": 1
+        }
+      ],
+      "contentSignature": {
+        "elementType": "list-item",
+        "listContainer": {
+          "selector": "div.container",
+          "itemSelector": "div.row"
+        },
+        "contentFingerprint": {
+          "heading": "WhatsApp Message",
+          "subheading": "You can take full control of orders you want to take and deliver.",
+          "imageSrc": "https://www.mybouquet.co.uk/images/WhatsAppButtonGreenMedium.svg",
+          "linkHref": "/account/vendor/home/",
+          "buttonText": ""
+        },
+        "visualHints": {
+          "hasImage": true,
+          "hasButton": true,
+          "hasLink": true,
+          "hasPrice": false,
+          "hasRating": false
+        },
+        "fallbackPosition": 0
+      },
+      "clickType": "standard",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "navigation",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 80
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_029",
+      "type": "navigation",
+      "timestamp": 17918,
+      "completedAt": 17918,
+      "url": "https://www.mybouquet.co.uk/account/vendor/shop&profile/",
+      "from": "https://www.mybouquet.co.uk/account/vendor/home/",
+      "to": "https://www.mybouquet.co.uk/account/vendor/shop&profile/",
+      "navigationTrigger": "click",
+      "waitUntil": "load",
+      "duration": 0,
+      "relatedAction": "act_028"
+    },
+    {
+      "id": "act_030",
+      "type": "scroll",
+      "timestamp": 18635,
+      "completedAt": 18835,
+      "url": "https://www.mybouquet.co.uk/account/vendor/shop&profile/",
+      "scrollX": 0,
+      "scrollY": 600,
+      "element": "window"
+    },
+    {
+      "id": "act_031",
+      "type": "scroll",
+      "timestamp": 19441,
+      "completedAt": 19641,
+      "url": "https://www.mybouquet.co.uk/account/vendor/shop&profile/",
+      "scrollX": 0,
+      "scrollY": 100,
+      "element": "window"
+    },
+    {
+      "id": "act_032",
+      "type": "click",
+      "timestamp": 20399,
+      "completedAt": 20449,
+      "url": "https://www.mybouquet.co.uk/account/vendor/shop&profile/",
+      "selector": {
+        "id": "shop-name",
+        "css": "#shop-profile_form > div.row:nth-child(1) > div.col-lg-12:nth-child(1) > div.mb-20.form-group:nth-child(1) > input.form-control:nth-child(2)",
+        "xpath": "//input[@id=\"shop-name\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[3]/form[1]/div[1]/div[1]/div[1]/input[1]",
+        "position": {
+          "parent": "div.mb-20.form-group",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "position-path",
+          "isUnique": true,
+          "verifiedAt": 1768486114332
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 502.3999938964844,
+            "y": 279.6000061035156,
+            "viewportX": 502.3999938964844,
+            "viewportY": 179.60000610351562
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "text": "",
+      "coordinates": {
+        "x": 141.60000610351562,
+        "y": 19.399993896484375
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [],
+      "contentSignature": {
+        "elementType": "list-item",
+        "listContainer": {
+          "selector": "div.container",
+          "itemSelector": "div.row"
+        },
+        "contentFingerprint": {
+          "heading": "Upload Store Logo",
+          "subheading": "Choose how you’d like to add Store logo photos",
+          "imageSrc": "https://www.mybouquet.co.uk/upload/shop/10.jpg?v=1768486114",
+          "buttonText": "Upload Logo Photo"
+        },
+        "visualHints": {
+          "hasImage": true,
+          "hasButton": true,
+          "hasLink": false,
+          "hasPrice": false,
+          "hasRating": false
+        },
+        "fallbackPosition": 0
+      },
+      "clickType": "standard",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "generic-click",
+        "allowMultiple": false,
+        "requiresDelay": false,
+        "confidence": 70
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_033",
+      "type": "input",
+      "timestamp": 20400,
+      "completedAt": 20738,
+      "url": "https://www.mybouquet.co.uk/account/vendor/shop&profile/",
+      "selector": {
+        "id": "shop-name",
+        "css": "#shop-profile_form > div.row:nth-child(1) > div.col-lg-12:nth-child(1) > div.mb-20.form-group:nth-child(1) > input.form-control:nth-child(2)",
+        "xpath": "//input[@id=\"shop-name\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[3]/form[1]/div[1]/div[1]/div[1]/input[1]",
+        "position": {
+          "parent": "div.mb-20.form-group",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "position-path",
+          "isUnique": true,
+          "verifiedAt": 1768486116635
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 502.3999938964844,
+            "y": 279.6000061035156,
+            "viewportX": 502.3999938964844,
+            "viewportY": 179.60000610351562
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "value": "MyN",
+      "inputType": "text",
+      "isSensitive": false,
+      "simulationType": "type",
+      "typingDelay": 79,
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_034",
+      "type": "click",
+      "timestamp": 20688,
+      "completedAt": 20738,
+      "url": "https://www.mybouquet.co.uk/account/vendor/shop&profile/",
+      "selector": {
+        "id": "shop-name",
+        "css": "#shop-profile_form > div.row:nth-child(1) > div.col-lg-12:nth-child(1) > div.mb-20.form-group:nth-child(1) > input.form-control:nth-child(2)",
+        "xpath": "//input[@id=\"shop-name\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[3]/form[1]/div[1]/div[1]/div[1]/input[1]",
+        "position": {
+          "parent": "div.mb-20.form-group",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "position-path",
+          "isUnique": true,
+          "verifiedAt": 1768486114621
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 502.3999938964844,
+            "y": 279.6000061035156,
+            "viewportX": 502.3999938964844,
+            "viewportY": 179.60000610351562
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "text": "",
+      "coordinates": {
+        "x": 5.600006103515625,
+        "y": 18.399993896484375
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [],
+      "contentSignature": {
+        "elementType": "list-item",
+        "listContainer": {
+          "selector": "div.container",
+          "itemSelector": "div.row"
+        },
+        "contentFingerprint": {
+          "heading": "Upload Store Logo",
+          "subheading": "Choose how you’d like to add Store logo photos",
+          "imageSrc": "https://www.mybouquet.co.uk/upload/shop/10.jpg?v=1768486114",
+          "buttonText": "Upload Logo Photo"
+        },
+        "visualHints": {
+          "hasImage": true,
+          "hasButton": true,
+          "hasLink": false,
+          "hasPrice": false,
+          "hasRating": false
+        },
+        "fallbackPosition": 0
+      },
+      "clickType": "standard",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "generic-click",
+        "allowMultiple": false,
+        "requiresDelay": false,
+        "confidence": 70
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_035",
+      "type": "input",
+      "timestamp": 22917,
+      "completedAt": 23781,
+      "url": "https://www.mybouquet.co.uk/account/vendor/shop&profile/",
+      "selector": {
+        "id": "shop-name",
+        "css": "#shop-profile_form > div.row:nth-child(1) > div.col-lg-12:nth-child(1) > div.mb-20.form-group:nth-child(1) > input.form-control:nth-child(2)",
+        "xpath": "//input[@id=\"shop-name\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[3]/form[1]/div[1]/div[1]/div[1]/input[1]",
+        "position": {
+          "parent": "div.mb-20.form-group",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "position-path",
+          "isUnique": true,
+          "verifiedAt": 1768486118790
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 502.3999938964844,
+            "y": 279.6000061035156,
+            "viewportX": 502.3999938964844,
+            "viewportY": 179.60000610351562
+          },
+          "textContent": "",
+          "siblingIndex": 1
+        }
+      },
+      "tagName": "input",
+      "value": "MyBouquet",
+      "inputType": "text",
+      "isSensitive": false,
+      "simulationType": "type",
+      "typingDelay": 96,
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_036",
+      "type": "scroll",
+      "timestamp": 26053,
+      "completedAt": 26553,
+      "url": "https://www.mybouquet.co.uk/account/vendor/shop&profile/",
+      "scrollX": 0,
+      "scrollY": 1500,
+      "element": "window"
+    },
+    {
+      "id": "act_037",
+      "type": "scroll",
+      "timestamp": 26511,
+      "completedAt": 27103.80000813802,
+      "url": "https://www.mybouquet.co.uk/account/vendor/shop&profile/",
+      "scrollX": 0,
+      "scrollY": 1778.4000244140625,
+      "element": "window"
+    },
+    {
+      "id": "act_038",
+      "type": "click",
+      "timestamp": 27120,
+      "completedAt": 27170,
+      "url": "https://www.mybouquet.co.uk/account/vendor/shop&profile/",
+      "selector": {
+        "css": "div.container > div.row > div.main-content.col-md-8 > form#shop-profile_form > div.row > button.btn.submit-change.w-100",
+        "text": "Submit changes",
+        "xpath": "//div[contains(@class, \"row\")]/button[text()='Submit changes']",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[3]/form[1]/div[1]/button[1]",
+        "position": {
+          "parent": "div.row",
+          "index": 21
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 0,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486121053,
+          "warnings": [
+            "XPath matches 0 elements (CSS will be used as primary)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 490.3999938964844,
+            "y": 2128.6000366210938,
+            "viewportX": 490.3999938964844,
+            "viewportY": 350.20001220703125
+          },
+          "textContent": "Submit changes",
+          "siblingIndex": 21,
+          "uniqueParent": "#shop-profile_form > div:nth-child(1)"
+        }
+      },
+      "tagName": "button",
+      "text": "Submit changes",
+      "coordinates": {
+        "x": 440.6000061035156,
+        "y": 22.79998779296875
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false,
+        "navigationIntent": "checkout-complete",
+        "isTerminalAction": true,
+        "expectedUrlChange": {
+          "type": "success",
+          "patterns": [
+            "/account/",
+            "/orders/",
+            "/order/",
+            "/thank-you",
+            "/confirmation",
+            "/success"
+          ],
+          "isSuccessFlow": true,
+          "beforeUrl": "https://www.mybouquet.co.uk/account/vendor/shop&profile/"
+        }
+      },
+      "alternativeSelectors": [
+        {
+          "text": "Submit changes",
+          "xpath": "//button[text()=\"Submit changes\"]",
+          "priority": 1
+        }
+      ],
+      "contentSignature": {
+        "elementType": "list-item",
+        "listContainer": {
+          "selector": "div.container",
+          "itemSelector": "div.row"
+        },
+        "contentFingerprint": {
+          "heading": "Upload Store Logo",
+          "subheading": "Choose how you’d like to add Store logo photos",
+          "imageSrc": "https://www.mybouquet.co.uk/upload/shop/10.jpg?v=1768486114",
+          "buttonText": "Upload Logo Photo"
+        },
+        "visualHints": {
+          "hasImage": true,
+          "hasButton": true,
+          "hasLink": false,
+          "hasPrice": false,
+          "hasRating": false
+        },
+        "fallbackPosition": 0
+      },
+      "clickType": "submit",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "form-submit",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 100
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_039",
+      "type": "click",
+      "timestamp": 27216,
+      "completedAt": 27283,
+      "url": "https://www.mybouquet.co.uk/account/vendor/shop&profile/",
+      "selector": {
+        "css": "div.container > div.row > div.main-content.col-md-8 > form#shop-profile_form > div.row > button.btn.submit-change.w-100",
+        "text": "Submit changes",
+        "xpath": "//div[contains(@class, \"row\")]/button[text()='Submit changes']",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[3]/form[1]/div[1]/button[1]",
+        "position": {
+          "parent": "div.row",
+          "index": 21
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 0,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486121149,
+          "warnings": [
+            "XPath matches 0 elements (CSS will be used as primary)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 490.3999938964844,
+            "y": 2128.6000366210938,
+            "viewportX": 490.3999938964844,
+            "viewportY": 350.20001220703125
+          },
+          "textContent": "Submit changes",
+          "siblingIndex": 21,
+          "uniqueParent": "#shop-profile_form > div:nth-child(1)"
+        }
+      },
+      "tagName": "button",
+      "text": "Submit changes",
+      "coordinates": {
+        "x": 440.6000061035156,
+        "y": 22.79998779296875
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false,
+        "navigationIntent": "checkout-complete",
+        "isTerminalAction": true,
+        "expectedUrlChange": {
+          "type": "success",
+          "patterns": [
+            "/account/",
+            "/orders/",
+            "/order/",
+            "/thank-you",
+            "/confirmation",
+            "/success"
+          ],
+          "isSuccessFlow": true,
+          "beforeUrl": "https://www.mybouquet.co.uk/account/vendor/shop&profile/"
+        }
+      },
+      "alternativeSelectors": [
+        {
+          "text": "Submit changes",
+          "xpath": "//button[text()=\"Submit changes\"]",
+          "priority": 1
+        }
+      ],
+      "contentSignature": {
+        "elementType": "list-item",
+        "listContainer": {
+          "selector": "div.container",
+          "itemSelector": "div.row"
+        },
+        "contentFingerprint": {
+          "heading": "Upload Store Logo",
+          "subheading": "Choose how you’d like to add Store logo photos",
+          "imageSrc": "https://www.mybouquet.co.uk/upload/shop/10.jpg?v=1768486114",
+          "buttonText": "Upload Logo Photo"
+        },
+        "visualHints": {
+          "hasImage": true,
+          "hasButton": true,
+          "hasLink": false,
+          "hasPrice": false,
+          "hasRating": false
+        },
+        "fallbackPosition": 0
+      },
+      "clickType": "submit",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "form-submit",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 100
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      },
+      "expectsNavigation": false,
+      "isAjaxForm": true
+    },
+    {
+      "id": "act_040",
+      "type": "submit",
+      "timestamp": 27233,
+      "completedAt": 27283,
+      "url": "https://www.mybouquet.co.uk/account/vendor/shop&profile/",
+      "selector": {
+        "id": "shop-profile_form",
+        "css": "section.shop-profile_section > div.container > div.row > div.main-content.col-md-8 > form",
+        "textContains": "Shop name     Upload Store Log",
+        "xpath": "//form[@id=\"shop-profile_form\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[3]/form[1]",
+        "position": {
+          "parent": "div.main-content.col-md-8",
+          "index": 1
+        },
+        "priority": [
+          "id",
+          "css",
+          "textContains",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486121167
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 502.3999938964844,
+            "y": 247.5999755859375,
+            "viewportX": 502.3999938964844,
+            "viewportY": -1530.800048828125
+          },
+          "textContent": "Shop name     Upload Store LogoChoose how you’d like to add Store logo photosUpload Logo PhotoImport",
+          "siblingIndex": 1,
+          "uniqueParent": ".main-content"
+        }
+      },
+      "tagName": "form"
+    },
+    {
+      "id": "act_041",
+      "type": "scroll",
+      "timestamp": 29855,
+      "completedAt": 30281.133341471355,
+      "url": "https://www.mybouquet.co.uk/account/vendor/shop&profile/",
+      "scrollX": 0,
+      "scrollY": 1278.4000244140625,
+      "element": "window"
+    },
+    {
+      "id": "act_042",
+      "type": "scroll",
+      "timestamp": 30280,
+      "completedAt": 30572.80000813802,
+      "url": "https://www.mybouquet.co.uk/account/vendor/shop&profile/",
+      "scrollX": 0,
+      "scrollY": 878.4000244140625,
+      "element": "window"
+    },
+    {
+      "id": "act_043",
+      "type": "hover",
+      "timestamp": 30607,
+      "completedAt": 30876,
+      "url": "https://www.mybouquet.co.uk/account/vendor/shop&profile/",
+      "selector": {
+        "css": "#sidebarLinks > a.nav-link.text-decoration-none:nth-child(3)",
+        "text": "My Products",
+        "xpath": "//div[contains(@class, \"nav\")]/a[text()='My Products']",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/div[1]/a[3]",
+        "position": {
+          "parent": "div#sidebarLinks",
+          "index": 2
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "nth-child-with-parent",
+          "isUnique": true,
+          "verifiedAt": 1768486124540
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 134.40000915527344,
+            "y": 1066.4000244140625,
+            "viewportX": 134.40000915527344,
+            "viewportY": 188
+          },
+          "textContent": "My Products",
+          "siblingIndex": 2,
+          "parentId": "sidebarLinks",
+          "uniqueParent": "#sidebarLinks"
+        }
+      },
+      "tagName": "a",
+      "text": "My Products",
+      "duration": 269,
+      "isDropdownParent": true,
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false
+      },
+      "alternativeSelectors": [
+        {
+          "text": "My Products",
+          "xpath": "//a[text()=\"My Products\"]",
+          "priority": 1
+        }
+      ]
+    },
+    {
+      "id": "act_044",
+      "type": "click",
+      "timestamp": 30609,
+      "completedAt": 30876,
+      "url": "https://www.mybouquet.co.uk/account/vendor/shop&profile/",
+      "selector": {
+        "css": "#sidebarLinks > a.nav-link.text-decoration-none:nth-child(3)",
+        "text": "My Products",
+        "xpath": "//div[contains(@class, \"nav\")]/a[text()='My Products']",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[2]/div[1]/a[3]",
+        "position": {
+          "parent": "div#sidebarLinks",
+          "index": 2
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "nth-child-with-parent",
+          "isUnique": true,
+          "verifiedAt": 1768486124541
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 134.40000915527344,
+            "y": 1066.4000244140625,
+            "viewportX": 134.40000915527344,
+            "viewportY": 188
+          },
+          "textContent": "My Products",
+          "siblingIndex": 2,
+          "parentId": "sidebarLinks",
+          "uniqueParent": "#sidebarLinks"
+        }
+      },
+      "tagName": "a",
+      "text": "My Products",
+      "coordinates": {
+        "x": 68.59999084472656,
+        "y": 19
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false,
+        "navigationIntent": "navigate-to-page",
+        "expectedUrlChange": {
+          "type": "redirect",
+          "patterns": [],
+          "isSuccessFlow": false,
+          "beforeUrl": "https://www.mybouquet.co.uk/account/vendor/shop&profile/"
+        }
+      },
+      "alternativeSelectors": [
+        {
+          "text": "My Products",
+          "xpath": "//a[text()=\"My Products\"]",
+          "priority": 1
+        }
+      ],
+      "contentSignature": {
+        "elementType": "list-item",
+        "listContainer": {
+          "selector": "div.container",
+          "itemSelector": "div.row"
+        },
+        "contentFingerprint": {
+          "heading": "WhatsApp Message",
+          "subheading": "Choose how you’d like to add Store logo photos",
+          "imageSrc": "https://www.mybouquet.co.uk/images/WhatsAppButtonGreenMedium.svg",
+          "linkHref": "/account/vendor/home/",
+          "buttonText": ""
+        },
+        "visualHints": {
+          "hasImage": true,
+          "hasButton": true,
+          "hasLink": true,
+          "hasPrice": false,
+          "hasRating": false
+        },
+        "fallbackPosition": 0
+      },
+      "clickType": "standard",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "navigation",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 80
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_045",
+      "type": "navigation",
+      "timestamp": 31178,
+      "completedAt": 31178,
+      "url": "https://www.mybouquet.co.uk/account/vendor/stock/",
+      "from": "https://www.mybouquet.co.uk/account/vendor/shop&profile/",
+      "to": "https://www.mybouquet.co.uk/account/vendor/stock/",
+      "navigationTrigger": "form-submit",
+      "waitUntil": "load",
+      "duration": 0,
+      "relatedAction": "act_039"
+    },
+    {
+      "id": "act_046",
+      "type": "scroll",
+      "timestamp": 32360,
+      "completedAt": 32560,
+      "url": "https://www.mybouquet.co.uk/account/vendor/stock/",
+      "scrollX": 0,
+      "scrollY": 500,
+      "element": "window"
+    },
+    {
+      "id": "act_047",
+      "type": "click",
+      "timestamp": 33406,
+      "completedAt": 33456,
+      "url": "https://www.mybouquet.co.uk/account/vendor/stock/",
+      "selector": {
+        "css": "#product-list > div.col-lg-6:nth-child(2) > div.card.position-relative:nth-child(1) > div.card-body:nth-child(2) > a.btn.btn-outline-primary:nth-child(4)",
+        "text": "Update",
+        "xpath": "//div[contains(@class, \"card-body\")]/a[text()='Update']",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[3]/div[2]/div[1]/div[2]/div[1]/div[1]/a[3]",
+        "position": {
+          "parent": "div.card-body",
+          "index": 3
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 4,
+          "strategy": "position-path",
+          "isUnique": true,
+          "verifiedAt": 1768486127339,
+          "warnings": [
+            "XPath matches 4 elements (not unique)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 563.2000122070312,
+            "y": 708.1000061035156,
+            "viewportX": 563.2000122070312,
+            "viewportY": 208.10000610351562
+          },
+          "textContent": "Update",
+          "siblingIndex": 3
+        }
+      },
+      "tagName": "a",
+      "text": "Update",
+      "coordinates": {
+        "x": 164.79998779296875,
+        "y": 12.899993896484375
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "inline-block",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false,
+        "navigationIntent": "navigate-to-page",
+        "expectedUrlChange": {
+          "type": "redirect",
+          "patterns": [],
+          "isSuccessFlow": false,
+          "beforeUrl": "https://www.mybouquet.co.uk/account/vendor/stock/"
+        }
+      },
+      "alternativeSelectors": [
+        {
+          "text": "Update",
+          "xpath": "//a[text()=\"Update\"]",
+          "priority": 1
+        }
+      ],
+      "contentSignature": {
+        "elementType": "card",
+        "listContainer": {
+          "selector": "div.container",
+          "itemSelector": "div.card-body"
+        },
+        "contentFingerprint": {
+          "heading": "Golden Bouquet",
+          "linkHref": "/product/golden-bouquet?read_only=1",
+          "price": "£200.00",
+          "buttonText": "View"
+        },
+        "visualHints": {
+          "hasImage": false,
+          "hasButton": false,
+          "hasLink": true,
+          "hasPrice": true,
+          "hasRating": false
+        },
+        "fallbackPosition": 1
+      },
+      "clickType": "standard",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "navigation",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 80
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_048",
+      "type": "navigation",
+      "timestamp": 34325,
+      "completedAt": 34325,
+      "url": "https://www.mybouquet.co.uk/account/vendor/product/edit/?id=784",
+      "from": "https://www.mybouquet.co.uk/account/vendor/stock/",
+      "to": "https://www.mybouquet.co.uk/account/vendor/product/edit/?id=784",
+      "navigationTrigger": "click",
+      "waitUntil": "load",
+      "duration": 0,
+      "relatedAction": "act_047"
+    },
+    {
+      "id": "act_049",
+      "type": "scroll",
+      "timestamp": 35205,
+      "completedAt": 35405,
+      "url": "https://www.mybouquet.co.uk/account/vendor/product/edit/?id=784",
+      "scrollX": 0,
+      "scrollY": 400,
+      "element": "window"
+    },
+    {
+      "id": "act_050",
+      "type": "scroll",
+      "timestamp": 35861,
+      "completedAt": 36161,
+      "url": "https://www.mybouquet.co.uk/account/vendor/product/edit/?id=784",
+      "scrollX": 0,
+      "scrollY": 900,
+      "element": "window"
+    },
+    {
+      "id": "act_051",
+      "type": "scroll",
+      "timestamp": 38156,
+      "completedAt": 38356,
+      "url": "https://www.mybouquet.co.uk/account/vendor/product/edit/?id=784",
+      "scrollX": 0,
+      "scrollY": 300,
+      "element": "window"
+    },
+    {
+      "id": "act_052",
+      "type": "scroll",
+      "timestamp": 38606,
+      "completedAt": 38806,
+      "url": "https://www.mybouquet.co.uk/account/vendor/product/edit/?id=784",
+      "scrollX": 0,
+      "scrollY": 0,
+      "element": "window"
+    },
+    {
+      "id": "act_053",
+      "type": "scroll",
+      "timestamp": 40446,
+      "completedAt": 40646,
+      "url": "https://www.mybouquet.co.uk/account/vendor/product/edit/?id=784",
+      "scrollX": 0,
+      "scrollY": 600,
+      "element": "window"
+    },
+    {
+      "id": "act_054",
+      "type": "scroll",
+      "timestamp": 40936,
+      "completedAt": 41236,
+      "url": "https://www.mybouquet.co.uk/account/vendor/product/edit/?id=784",
+      "scrollX": 0,
+      "scrollY": 900,
+      "element": "window"
+    },
+    {
+      "id": "act_055",
+      "type": "click",
+      "timestamp": 41319,
+      "completedAt": 41369,
+      "url": "https://www.mybouquet.co.uk/account/vendor/product/edit/?id=784",
+      "selector": {
+        "css": ".multi-selector_wrapper > label.multi-selection_label:nth-child(4)",
+        "text": "Sympathy-funeral",
+        "xpath": "//label[contains(@class, \"multi-selection_label\")]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[3]/div[1]/div[1]/div[2]/form[1]/div[5]/div[1]/label[4]",
+        "position": {
+          "parent": "div.multi-selector_wrapper",
+          "index": 3
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 6,
+          "strategy": "nth-child-with-parent",
+          "isUnique": true,
+          "verifiedAt": 1768486135252,
+          "warnings": [
+            "XPath matches 6 elements (not unique)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 523.4000244140625,
+            "y": 1302.6000061035156,
+            "viewportX": 523.4000244140625,
+            "viewportY": 402.6000061035156
+          },
+          "textContent": "Sympathy-funeral",
+          "siblingIndex": 3,
+          "uniqueParent": ".multi-selector_wrapper"
+        }
+      },
+      "tagName": "label",
+      "text": "Sympathy-funeral",
+      "coordinates": {
+        "x": 81.5999755859375,
+        "y": 17.399993896484375
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "contentSignature": {
+        "elementType": "card",
+        "listContainer": {
+          "selector": "div.container",
+          "itemSelector": "div.dashboard-card-body"
+        },
+        "contentFingerprint": {
+          "imageSrc": "https://mybouquet.co.uk/upload/product/medium/1/784.jpg",
+          "buttonText": "Instagram"
+        },
+        "visualHints": {
+          "hasImage": true,
+          "hasButton": true,
+          "hasLink": false,
+          "hasPrice": false,
+          "hasRating": false
+        },
+        "fallbackPosition": 1
+      },
+      "clickType": "standard",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "generic-click",
+        "allowMultiple": false,
+        "requiresDelay": false,
+        "confidence": 70
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_056",
+      "type": "click",
+      "timestamp": 41421,
+      "completedAt": 41471,
+      "url": "https://www.mybouquet.co.uk/account/vendor/product/edit/?id=784",
+      "selector": {
+        "css": "div.dashboard-card-body > form#\\[object\\ HTMLInputElement\\] > div.product-form-group > div.multi-selector_wrapper > label.multi-selection_label > input.multi-checkbox[type=\"checkbox\"]",
+        "xpath": "//input[contains(@class, \"multi-checkbox\")]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[3]/div[1]/div[1]/div[2]/form[1]/div[5]/div[1]/label[4]/input[1]",
+        "position": {
+          "parent": "label.multi-selection_label",
+          "index": 0
+        },
+        "priority": [
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 0,
+          "xpathMatches": 6,
+          "strategy": "existing",
+          "isUnique": false,
+          "verifiedAt": 1768486135353,
+          "warnings": [
+            "XPath matches 6 elements (not unique)"
+          ],
+          "errors": [
+            "CSS selector matches 0 elements"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 533.4000244140625,
+            "y": 1317.1000061035156,
+            "viewportX": 533.4000244140625,
+            "viewportY": 417.1000061035156
+          },
+          "textContent": "",
+          "siblingIndex": 0
+        }
+      },
+      "tagName": "input",
+      "text": "",
+      "coordinates": {
+        "x": 71.5999755859375,
+        "y": 2.899993896484375
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "contentSignature": {
+        "elementType": "card",
+        "listContainer": {
+          "selector": "div.container",
+          "itemSelector": "div.dashboard-card-body"
+        },
+        "contentFingerprint": {
+          "imageSrc": "https://mybouquet.co.uk/upload/product/medium/1/784.jpg",
+          "buttonText": "Instagram"
+        },
+        "visualHints": {
+          "hasImage": true,
+          "hasButton": true,
+          "hasLink": false,
+          "hasPrice": false,
+          "hasRating": false
+        },
+        "fallbackPosition": 1
+      },
+      "clickType": "toggle-input",
+      "inputType": "checkbox",
+      "checked": true,
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "toggle",
+        "allowMultiple": false,
+        "requiresDelay": false,
+        "confidence": 90
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_057",
+      "type": "click",
+      "timestamp": 42535,
+      "completedAt": 42585,
+      "url": "https://www.mybouquet.co.uk/account/vendor/product/edit/?id=784",
+      "selector": {
+        "css": ".product-bottom > button.btn.btn-primary:nth-child(1)",
+        "text": "Update",
+        "xpath": "//div[contains(@class, \"product-bottom\")]/button[text()='Update']",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[3]/div[1]/div[1]/div[2]/form[1]/div[7]/button[1]",
+        "position": {
+          "parent": "div.product-bottom",
+          "index": 0
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "nth-child-with-parent",
+          "isUnique": true,
+          "verifiedAt": 1768486136468
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 508.3999938964844,
+            "y": 1472.7000122070312,
+            "viewportX": 508.3999938964844,
+            "viewportY": 572.7000122070312
+          },
+          "textContent": "Update",
+          "siblingIndex": 0,
+          "uniqueParent": ".product-bottom"
+        }
+      },
+      "tagName": "button",
+      "text": "Update",
+      "coordinates": {
+        "x": 38.600006103515625,
+        "y": 34.29998779296875
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "contentSignature": {
+        "elementType": "card",
+        "listContainer": {
+          "selector": "div.container",
+          "itemSelector": "div.dashboard-card-body"
+        },
+        "contentFingerprint": {
+          "imageSrc": "https://mybouquet.co.uk/upload/product/medium/1/784.jpg",
+          "buttonText": "Instagram"
+        },
+        "visualHints": {
+          "hasImage": true,
+          "hasButton": true,
+          "hasLink": false,
+          "hasPrice": false,
+          "hasRating": false
+        },
+        "fallbackPosition": 1
+      },
+      "clickType": "submit",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "form-submit",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 100
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    },
+    {
+      "id": "act_058",
+      "type": "click",
+      "timestamp": 42638,
+      "completedAt": 42691,
+      "url": "https://www.mybouquet.co.uk/account/vendor/product/edit/?id=784",
+      "selector": {
+        "css": ".product-bottom > button.btn.btn-primary:nth-child(1)",
+        "text": "Update",
+        "xpath": "//div[contains(@class, \"product-bottom\")]/button[text()='Update']",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[3]/div[1]/div[1]/div[2]/form[1]/div[7]/button[1]",
+        "position": {
+          "parent": "div.product-bottom",
+          "index": 0
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "nth-child-with-parent",
+          "isUnique": true,
+          "verifiedAt": 1768486136571
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 508.3999938964844,
+            "y": 1472.7000122070312,
+            "viewportX": 508.3999938964844,
+            "viewportY": 572.7000122070312
+          },
+          "textContent": "Update",
+          "siblingIndex": 0,
+          "uniqueParent": ".product-bottom"
+        }
+      },
+      "tagName": "button",
+      "text": "Update",
+      "coordinates": {
+        "x": 38.600006103515625,
+        "y": 34.29998779296875
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "contentSignature": {
+        "elementType": "card",
+        "listContainer": {
+          "selector": "div.container",
+          "itemSelector": "div.dashboard-card-body"
+        },
+        "contentFingerprint": {
+          "imageSrc": "https://mybouquet.co.uk/upload/product/medium/1/784.jpg",
+          "buttonText": "Instagram"
+        },
+        "visualHints": {
+          "hasImage": true,
+          "hasButton": true,
+          "hasLink": false,
+          "hasPrice": false,
+          "hasRating": false
+        },
+        "fallbackPosition": 1
+      },
+      "clickType": "submit",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "form-submit",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 100
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      },
+      "expectsNavigation": false,
+      "isAjaxForm": true
+    },
+    {
+      "id": "act_059",
+      "type": "submit",
+      "timestamp": 42641,
+      "completedAt": 42691,
+      "url": "https://www.mybouquet.co.uk/account/vendor/product/edit/?id=784",
+      "selector": {
+        "id": {},
+        "css": "div.dashboard-wrapper > div.col-md-8 > div.dashboard-body > div.dashboard-card > div.dashboard-card-body > form",
+        "textContains": "Product Name                  ",
+        "xpath": "//form[@id=\"[object HTMLInputElement]\"]",
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[3]/div[1]/div[1]/div[2]/form[1]",
+        "position": {
+          "parent": "div.dashboard-card-body",
+          "index": 0
+        },
+        "priority": [
+          "id",
+          "css",
+          "textContains",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 0,
+          "strategy": "existing",
+          "isUnique": true,
+          "verifiedAt": 1768486136575,
+          "warnings": [
+            "XPath matches 0 elements (CSS will be used as primary)"
+          ]
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 508.3999938964844,
+            "y": 278,
+            "viewportX": 508.3999938964844,
+            "viewportY": -622
+          },
+          "textContent": "Product Name                                                                        Short Descriptio",
+          "siblingIndex": 0,
+          "uniqueParent": ".dashboard-card-body"
+        }
+      },
+      "tagName": "form"
+    },
+    {
+      "id": "act_060",
+      "type": "click",
+      "timestamp": 48025,
+      "completedAt": 48075,
+      "url": "https://www.mybouquet.co.uk/account/vendor/stock/",
+      "selector": {
+        "css": "#saveaction-recording-indicator > div:nth-child(3) > button:nth-child(2)",
+        "text": "⬇️",
+        "xpath": "//button[text()='⬇️']",
+        "xpathAbsolute": "/html/body[1]/div[3]/div[3]/button[2]",
+        "position": {
+          "parent": "div",
+          "index": 1
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "cssMatches": 1,
+          "xpathMatches": 1,
+          "strategy": "nth-child-with-parent",
+          "isUnique": true,
+          "verifiedAt": 1768486141958
+        },
+        "fallback": {
+          "visualPosition": {
+            "x": 1452.800048828125,
+            "y": 35.25,
+            "viewportX": 1452.800048828125,
+            "viewportY": 35.25
+          },
+          "textContent": "⬇️",
+          "siblingIndex": 1,
+          "uniqueParent": "#saveaction-recording-indicator > div:nth-child(3)"
+        }
+      },
+      "tagName": "button",
+      "text": "⬇️",
+      "coordinates": {
+        "x": 26.199951171875,
+        "y": 11.75
+      },
+      "coordinatesRelativeTo": "element",
+      "button": "left",
+      "clickCount": 1,
+      "modifiers": [],
+      "elementState": {
+        "visible": true,
+        "inViewport": true,
+        "opacity": "1",
+        "display": "flex",
+        "zIndex": "auto",
+        "enabled": true
+      },
+      "waitConditions": {
+        "elementVisible": true,
+        "parentVisible": true,
+        "networkIdle": true,
+        "elementStable": true
+      },
+      "context": {
+        "isLazyLoaded": false,
+        "navigationIntent": "submit-form",
+        "expectedUrlChange": {
+          "type": "same-page",
+          "patterns": [],
+          "isSuccessFlow": false,
+          "beforeUrl": "https://www.mybouquet.co.uk/account/vendor/stock/"
+        }
+      },
+      "alternativeSelectors": [
+        {
+          "text": "⬇️",
+          "xpath": "//button[text()=\"⬇️\"]",
+          "priority": 1
+        }
+      ],
+      "clickType": "submit",
+      "isInDropdown": false,
+      "clickIntent": {
+        "type": "form-submit",
+        "allowMultiple": false,
+        "requiresDelay": true,
+        "confidence": 100
+      },
+      "validation": {
+        "isDuplicate": false,
+        "duplicateOf": null,
+        "isOsEvent": false,
+        "confidence": 80,
+        "flags": [
+          "moving-target"
+        ]
+      }
+    }
+  ],
+  "variables": [
+    {
+      "name": "PASSWORD",
+      "description": "password field (#password)",
+      "fieldType": "password",
+      "selector": "#password",
+      "placeholder": "${PASSWORD}"
+    }
+  ]
+}

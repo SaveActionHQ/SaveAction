@@ -37,7 +37,12 @@ export type {
   SelectorStrategy,
 } from './types/index.js';
 
-export { isCheckpointAction, isDialogAction, isFileUploadAction } from './types/index.js';
+export {
+  isCheckpointAction,
+  isDialogAction,
+  isFileUploadAction,
+  isNavigationAction,
+} from './types/index.js';
 
 export type { RunResult, RunOptions, Reporter } from './types/runner.js';
 

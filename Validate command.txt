@@ -1,0 +1,14 @@
+# Test 1: Valid file
+node packages/cli/bin/saveaction.js validate test_1768467712498.json
+
+# Test 2: Verbose
+node packages/cli/bin/saveaction.js validate test_1768467712498.json --verbose
+
+# Test 3: JSON output
+node packages/cli/bin/saveaction.js validate test_1768467712498.json --json
+
+# Test 4: File not found
+node packages/cli/bin/saveaction.js validate fake.json
+
+# Test 5: Invalid extension
+node packages/cli/bin/saveaction.js validate README.md

@@ -26,6 +26,7 @@ import {
   isCheckpointAction,
   isDialogAction,
   isFileUploadAction,
+  isNavigationAction,
   type RunOptions,
   type Reporter,
   type RunResult,
@@ -33,6 +34,7 @@ import {
   type CheckpointAction,
   type DialogAction,
   type FileUploadAction,
+  type NavigationAction,
   type Recording,
 } from '@saveaction/core';
 
@@ -82,8 +84,8 @@ class ProgressTrackingReporter implements Reporter {
   /** Repository for incremental action persistence */
   private readonly runRepository: RunRepository;
 
-  /** Page URL context for action records */
-  private readonly pageUrl?: string;
+  /** Page URL context for action records (updated on navigation actions) */
+  private pageUrl?: string;
 
   /** Map of action ID to screenshot path (populated after execution) */
   private screenshotPaths: Map<string, string> = new Map();
@@ -152,6 +154,15 @@ class ProgressTrackingReporter implements Reporter {
     const isCheckpoint = isCheckpointAction(action);
     const checkpoint = isCheckpoint ? (action as CheckpointAction) : null;
 
+    // Handle navigation actions: use destination URL as pageUrl
+    let actionPageUrl = this.pageUrl;
+    if (isNavigationAction(action)) {
+      const navigation = action as NavigationAction;
+      actionPageUrl = navigation.to;
+      // Update current pageUrl for subsequent actions
+      this.pageUrl = navigation.to;
+    }
+
     this.actionResults.push({
       actionId,
       actionType: action.type,
@@ -181,7 +192,7 @@ class ProgressTrackingReporter implements Reporter {
         selectorValue: selector?.value,
         elementFound: true,
         elementVisible: true,
-        pageUrl: this.pageUrl,
+        pageUrl: actionPageUrl,
         assertionPassed: checkpoint ? true : undefined,
         assertionExpected: checkpoint?.expectedValue ?? checkpoint?.expectedUrl ?? undefined,
         assertionActual: checkpoint?.actualValue ?? checkpoint?.actualUrl ?? undefined,
@@ -923,9 +934,7 @@ export function createTestRunProcessor(
 
         try {
           // Resolve test files directory (for file-upload actions)
-          const testFilesDir = testId
-            ? `./storage/test-files/${testId}`
-            : undefined;
+          const testFilesDir = testId ? `./storage/test-files/${testId}` : undefined;
 
           const result = await executeSingleBrowserRun({
             runId,
