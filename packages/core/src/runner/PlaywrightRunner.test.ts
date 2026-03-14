@@ -909,4 +909,211 @@ describe('PlaywrightRunner', () => {
       });
     });
   });
+
+  describe('iframe support', () => {
+    describe('resolveFrameContext', () => {
+      let mockPage: any;
+
+      beforeEach(() => {
+        mockPage = {
+          locator: vi.fn(),
+          frame: vi.fn(),
+          frames: vi.fn().mockReturnValue([]),
+          mainFrame: vi.fn().mockReturnValue({ url: vi.fn().mockReturnValue('about:blank') }),
+          url: vi.fn().mockReturnValue('https://example.com'),
+        };
+      });
+
+      it('should return page when action has no iframe fields', async () => {
+        const action = {
+          id: 'act_001',
+          type: 'click',
+          timestamp: Date.now(),
+          url: 'https://example.com',
+        };
+
+        const result = await (runner as any).resolveFrameContext(mockPage, action);
+        expect(result).toBe(mockPage);
+      });
+
+      it('should resolve frame via frameSelector', async () => {
+        const mockFrame = { url: vi.fn().mockReturnValue('https://iframe.example.com') };
+        const mockHandle = { contentFrame: vi.fn().mockResolvedValue(mockFrame) };
+        const mockLocator = {
+          count: vi.fn().mockResolvedValue(1),
+          elementHandle: vi.fn().mockResolvedValue(mockHandle),
+        };
+        mockPage.locator.mockReturnValue(mockLocator);
+
+        const action = {
+          id: 'act_001',
+          type: 'click',
+          timestamp: Date.now(),
+          url: 'https://example.com',
+          frameSelector: 'iframe.payment',
+        };
+
+        const result = await (runner as any).resolveFrameContext(mockPage, action);
+        expect(result).toBe(mockFrame);
+        expect(mockPage.locator).toHaveBeenCalledWith('iframe.payment');
+      });
+
+      it('should resolve frame via frameUrl', async () => {
+        const mockFrame = {
+          url: vi.fn().mockReturnValue('https://iframe.example.com/widget'),
+        };
+        mockPage.frame.mockReturnValue(mockFrame);
+        mockPage.mainFrame.mockReturnValue({ different: true });
+
+        const action = {
+          id: 'act_001',
+          type: 'click',
+          timestamp: Date.now(),
+          url: 'https://example.com',
+          frameUrl: 'https://iframe.example.com/widget',
+        };
+
+        const result = await (runner as any).resolveFrameContext(mockPage, action);
+        expect(result).toBe(mockFrame);
+        expect(mockPage.frame).toHaveBeenCalledWith({ url: 'https://iframe.example.com/widget' });
+      });
+
+      it('should resolve frame via frameId (name)', async () => {
+        const mockFrame = {
+          url: vi.fn().mockReturnValue('https://iframe.example.com'),
+        };
+        mockPage.frame.mockReturnValue(mockFrame);
+        mockPage.mainFrame.mockReturnValue({ different: true });
+
+        const action = {
+          id: 'act_001',
+          type: 'click',
+          timestamp: Date.now(),
+          url: 'https://example.com',
+          frameId: 'stripe-payment-frame',
+        };
+
+        const result = await (runner as any).resolveFrameContext(mockPage, action);
+        expect(result).toBe(mockFrame);
+        expect(mockPage.frame).toHaveBeenCalledWith({ name: 'stripe-payment-frame' });
+      });
+
+      it('should fall back to page when frame cannot be resolved', async () => {
+        mockPage.frame.mockReturnValue(null);
+        const mockLocator = {
+          count: vi.fn().mockResolvedValue(0),
+          elementHandle: vi.fn().mockResolvedValue(null),
+          first: vi.fn().mockReturnThis(),
+        };
+        mockPage.locator.mockReturnValue(mockLocator);
+
+        const action = {
+          id: 'act_001',
+          type: 'click',
+          timestamp: Date.now(),
+          url: 'https://example.com',
+          frameSelector: 'iframe.nonexistent',
+          frameUrl: 'https://nonexistent.example.com',
+          frameId: 'nonexistent',
+        };
+
+        const result = await (runner as any).resolveFrameContext(mockPage, action);
+        expect(result).toBe(mockPage);
+      });
+
+      it('should try frameUrl partial match when exact match fails', async () => {
+        const mockFrame = {
+          url: vi.fn().mockReturnValue('https://iframe.example.com/widget?session=123'),
+        };
+        // Exact match returns null
+        mockPage.frame.mockReturnValue(null);
+        // But frames() returns the frame for partial matching
+        mockPage.frames.mockReturnValue([mockPage.mainFrame(), mockFrame]);
+
+        const action = {
+          id: 'act_001',
+          type: 'click',
+          timestamp: Date.now(),
+          url: 'https://example.com',
+          frameUrl: 'https://iframe.example.com/widget',
+        };
+
+        const result = await (runner as any).resolveFrameContext(mockPage, action);
+        expect(result).toBe(mockFrame);
+      });
+
+      it('should skip main frame when resolving by frameId', async () => {
+        const mainFrame = { some: 'mainframe' };
+        mockPage.frame.mockReturnValue(mainFrame);
+        mockPage.mainFrame.mockReturnValue(mainFrame);
+
+        // frame by name returns the main frame — should be skipped
+        const mockLocator = {
+          count: vi.fn().mockResolvedValue(0),
+          elementHandle: vi.fn().mockResolvedValue(null),
+          first: vi.fn().mockReturnThis(),
+        };
+        mockPage.locator.mockReturnValue(mockLocator);
+
+        const action = {
+          id: 'act_001',
+          type: 'click',
+          timestamp: Date.now(),
+          url: 'https://example.com',
+          frameId: 'some-id',
+        };
+
+        const result = await (runner as any).resolveFrameContext(mockPage, action);
+        // Should fall back to page since the resolved frame IS the main frame
+        expect(result).toBe(mockPage);
+      });
+    });
+
+    describe('action iframe field types', () => {
+      it('should accept actions with iframe fields', () => {
+        const action: ClickAction = {
+          id: 'act_001',
+          type: 'click',
+          timestamp: Date.now(),
+          url: 'https://example.com',
+          tagName: 'button',
+          selector: { id: 'pay-btn', priority: ['id'] },
+          coordinates: { x: 100, y: 200 },
+          coordinatesRelativeTo: 'element',
+          button: 'left',
+          clickCount: 1,
+          modifiers: [],
+          text: 'Pay Now',
+          frameSelector: 'iframe.stripe',
+          frameUrl: 'https://js.stripe.com/v3',
+          frameId: 'stripe-frame',
+        };
+
+        expect(action.frameSelector).toBe('iframe.stripe');
+        expect(action.frameUrl).toBe('https://js.stripe.com/v3');
+        expect(action.frameId).toBe('stripe-frame');
+      });
+
+      it('should accept actions without iframe fields', () => {
+        const action: ClickAction = {
+          id: 'act_001',
+          type: 'click',
+          timestamp: Date.now(),
+          url: 'https://example.com',
+          tagName: 'button',
+          selector: { id: 'submit', priority: ['id'] },
+          coordinates: { x: 100, y: 200 },
+          coordinatesRelativeTo: 'element',
+          button: 'left',
+          clickCount: 1,
+          modifiers: [],
+          text: 'Submit',
+        };
+
+        expect(action.frameSelector).toBeUndefined();
+        expect(action.frameUrl).toBeUndefined();
+        expect(action.frameId).toBeUndefined();
+      });
+    });
+  });
 });

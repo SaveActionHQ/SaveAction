@@ -5,6 +5,7 @@ import {
   type Browser,
   type BrowserContext,
   type Page,
+  type Frame,
 } from 'playwright';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -581,8 +582,11 @@ export class PlaywrightRunner {
           // 2. Actions are very close in time (<1000ms) suggesting they're part of the same interaction
           // 3. We just completed a navigation (< 3 seconds ago) - give website time to stabilize
           // 4. Skip flag is set (just after navigation)
+          // 5. Action targets an iframe (action.url is the iframe's URL, not the parent page)
           const timeSinceNavigation = Date.now() - this.lastNavigationTimestamp;
+          const isIframeAction = !!(action.frameSelector || action.frameUrl || action.frameId);
           const skipValidation =
+            isIframeAction ||
             (nextAction && nextAction.type === 'navigation') ||
             (prevAction &&
               Math.abs(action.timestamp - prevAction.timestamp) < 1000 &&
@@ -951,6 +955,13 @@ export class PlaywrightRunner {
         return true;
       }
 
+      // Skip validation for iframe actions — action.url is the iframe's URL,
+      // not the parent page URL, so comparing with page.url() would always mismatch
+      // and cause the runner to navigate the parent page to the iframe URL
+      if (action.frameSelector || action.frameUrl || action.frameId) {
+        return true;
+      }
+
       const currentUrl = page.url();
       const expectedUrl = action.url;
 
@@ -1180,11 +1191,15 @@ export class PlaywrightRunner {
         return false;
       }
 
+      // Skip URL-based recovery for iframe actions — action.url is the iframe's URL,
+      // not the parent page URL
+      const isIframeAction = !!(action.frameSelector || action.frameUrl || action.frameId);
+
       // Strategy 1: Check if we're on wrong page (auto-recovery navigation)
       const currentUrl = page.url();
       const expectedUrl = action.url;
 
-      if (!this.urlsMatch(currentUrl, expectedUrl)) {
+      if (!isIframeAction && !this.urlsMatch(currentUrl, expectedUrl)) {
         try {
           const expectedUrlObj = new URL(expectedUrl);
           const currentUrlObj = new URL(currentUrl);
@@ -1229,9 +1244,135 @@ export class PlaywrightRunner {
   }
 
   /**
+   * Resolve the execution context (Page or Frame) for an action.
+   * If the action has iframe fields (frameSelector, frameUrl, frameId), returns the
+   * matching Frame. Otherwise returns the page itself.
+   *
+   * Resolution priority: frameSelector → frameUrl → frameId
+   */
+  private async resolveFrameContext(page: Page, action: Action): Promise<Page | Frame> {
+    const { frameSelector, frameUrl, frameId } = action;
+
+    // No iframe fields — execute on main page
+    if (!frameSelector && !frameUrl && !frameId) {
+      return page;
+    }
+
+    // Strategy 1: frameSelector (most reliable — CSS selector targeting the <iframe> element)
+    if (frameSelector) {
+      try {
+        const iframeElement = page.locator(frameSelector);
+        const iframeCount = await iframeElement.count();
+
+        if (iframeCount > 0) {
+          const handle = await iframeElement.elementHandle();
+          const resolvedFrame = handle ? await handle.contentFrame() : null;
+          if (resolvedFrame) {
+            console.log(`🖼️  Resolved iframe context via selector: ${frameSelector}`);
+            return resolvedFrame;
+          }
+        }
+      } catch (error: any) {
+        console.warn(
+          `⚠️ Failed to resolve iframe by selector "${frameSelector}": ${error.message?.split('\n')[0]}`
+        );
+      }
+    }
+
+    // Strategy 2: frameUrl (match frame by URL or URL pattern)
+    if (frameUrl) {
+      try {
+        // Try exact match first
+        let frame = page.frame({ url: frameUrl });
+
+        if (!frame) {
+          // Try partial URL match (the URL may have changed slightly)
+          const allFrames = page.frames();
+          frame =
+            allFrames.find((f) => f.url().includes(frameUrl) || frameUrl.includes(f.url())) ?? null;
+        }
+
+        if (!frame) {
+          // Try matching by origin + pathname
+          try {
+            const targetUrl = new URL(frameUrl);
+            frame =
+              page.frames().find((f) => {
+                try {
+                  const fUrl = new URL(f.url());
+                  return fUrl.origin === targetUrl.origin && fUrl.pathname === targetUrl.pathname;
+                } catch {
+                  return false;
+                }
+              }) ?? null;
+          } catch {
+            // URL parsing failed, skip
+          }
+        }
+
+        if (frame && frame !== page.mainFrame()) {
+          console.log(`🖼️  Resolved iframe context via URL: ${frameUrl}`);
+          return frame;
+        }
+      } catch (error: any) {
+        console.warn(
+          `⚠️ Failed to resolve iframe by URL "${frameUrl}": ${error.message?.split('\n')[0]}`
+        );
+      }
+    }
+
+    // Strategy 3: frameId (match frame by name attribute)
+    if (frameId) {
+      try {
+        const frame = page.frame({ name: frameId });
+        if (frame && frame !== page.mainFrame()) {
+          console.log(`🖼️  Resolved iframe context via name/id: ${frameId}`);
+          return frame;
+        }
+
+        // Fallback: try frameId as a selector (#id or [name=])
+        if (!frame) {
+          try {
+            const iframeElement = page.locator(`iframe#${frameId}, iframe[name="${frameId}"]`);
+            const count = await iframeElement.count();
+            if (count > 0) {
+              const handle = await iframeElement.first().elementHandle();
+              const resolvedFrame = handle ? await handle.contentFrame() : null;
+              if (resolvedFrame) {
+                console.log(`🖼️  Resolved iframe context via id/name attribute: ${frameId}`);
+                return resolvedFrame;
+              }
+            }
+          } catch {
+            // Selector-based lookup failed
+          }
+        }
+      } catch (error: any) {
+        console.warn(
+          `⚠️ Failed to resolve iframe by id "${frameId}": ${error.message?.split('\n')[0]}`
+        );
+      }
+    }
+
+    // All strategies failed — fall back to main page with warning
+    const details = [
+      frameSelector && `selector="${frameSelector}"`,
+      frameUrl && `url="${frameUrl}"`,
+      frameId && `id="${frameId}"`,
+    ]
+      .filter(Boolean)
+      .join(', ');
+    console.warn(`⚠️ Could not resolve iframe (${details}), falling back to main page`);
+    return page;
+  }
+
+  /**
    * Execute individual action
    */
   private async executeAction(page: Page, action: Action): Promise<void> {
+    // Resolve execution context: main page or iframe
+    const context = await this.resolveFrameContext(page, action);
+
     // Phase 2: Handle modal lifecycle events
     if (isModalLifecycleAction(action)) {
       await this.handleModalLifecycle(page, action);
@@ -1240,17 +1381,17 @@ export class PlaywrightRunner {
         // Skip auto-assertions — only manual checkpoints are verified
         return;
       }
-      await this.executeCheckpoint(page, action);
+      await this.executeCheckpoint(context, action);
     } else if (isClickAction(action)) {
-      await this.executeClick(page, action);
+      await this.executeClick(page, context, action);
     } else if (isInputAction(action)) {
-      await this.executeInput(page, action);
+      await this.executeInput(context, action);
     } else if (isSelectAction(action)) {
-      await this.executeSelect(page, action);
+      await this.executeSelect(context, action);
     } else if (isHoverAction(action)) {
-      await this.executeHover(page, action);
+      await this.executeHover(context, action);
     } else if (isScrollAction(action)) {
-      await this.executeScroll(page, action);
+      await this.executeScroll(context, action);
     } else if (action.type === 'navigation') {
       await this.executeNavigation(page, action);
     } else if (action.type === 'submit') {
@@ -1259,7 +1400,7 @@ export class PlaywrightRunner {
         console.log(`✓ Form already submitted by previous button click, skipping submit action`);
         return;
       }
-      await this.executeSubmit(page, action);
+      await this.executeSubmit(context, action);
     } else if (isDialogAction(action)) {
       // Dialog actions are handled by the page.on('dialog') handler registered in setupDialogHandler.
       // The click/interaction that triggers the dialog is a separate action.
@@ -1268,7 +1409,7 @@ export class PlaywrightRunner {
         `🗨️  Dialog action: ${action.dialogType}("${action.message?.substring(0, 50) ?? ''}") — handled by dialog listener`
       );
     } else if (isFileUploadAction(action)) {
-      await this.executeFileUpload(page, action);
+      await this.executeFileUpload(context, action);
     }
   }
 
@@ -1574,14 +1715,17 @@ export class PlaywrightRunner {
    *
    * PRINCIPLE: Like a human - click submit and see what happens
    */
-  private async executeSubmit(page: Page, action: any): Promise<void> {
+  private async executeSubmit(context: Page | Frame, action: any): Promise<void> {
+    // Get the parent page for URL tracking
+    // Note: 'keyboard' only exists on Page, not Frame (both have 'url')
+    const page = 'keyboard' in context ? (context as Page) : (context as Frame).page();
     const urlBeforeSubmit = page.url();
 
     console.log(`ℹ️ Form submit action detected...`);
 
     try {
       // Try to find the form element
-      const formElement = await this.elementLocator.findElement(page, action.selector);
+      const formElement = await this.elementLocator.findElement(context, action.selector);
       await formElement.waitFor({ state: 'visible', timeout: this.options.timeout });
 
       // Look for submit button inside the form
@@ -1721,7 +1865,11 @@ export class PlaywrightRunner {
    * - Observe: Did URL change? Is network active? Did page load?
    * - React: Wait appropriately based on what actually happened
    */
-  private async executeClick(page: Page, action: ClickAction): Promise<void> {
+  private async executeClick(
+    page: Page,
+    context: Page | Frame,
+    action: ClickAction
+  ): Promise<void> {
     const urlBeforeClick = page.url();
 
     // DEFENSIVE FIX: Convert right-clicks on <select> elements to left-clicks
@@ -1763,7 +1911,7 @@ export class PlaywrightRunner {
       let element;
       if (action.selectors && action.selectors.length > 0) {
         element = await this.elementLocator.findElement(
-          page,
+          context,
           action.selectors,
           action.contentSignature
         );
@@ -1774,7 +1922,7 @@ export class PlaywrightRunner {
           );
         }
       } else {
-        element = await this.elementLocator.findElement(page, action.selector);
+        element = await this.elementLocator.findElement(context, action.selector);
       }
 
       await element.waitFor({ state: 'visible', timeout: this.options.timeout });
@@ -2021,78 +2169,62 @@ export class PlaywrightRunner {
   /**
    * Execute hover action with exact duration timing
    */
-  private async executeHover(page: Page, action: HoverAction): Promise<void> {
-    try {
-      // Strategy 1: Skip hovers on modal infrastructure (non-functional elements)
-      const modalInfrastructurePatterns = [
-        '.swal2-container',
-        '.swal2-backdrop',
-        '.modal-backdrop',
-        '.modal-overlay',
-        '.overlay',
-        '.sweetalert-overlay',
-        'div[role="presentation"]',
-      ];
+  private async executeHover(context: Page | Frame, action: HoverAction): Promise<void> {
+    // Strategy 1: Skip hovers on modal infrastructure (non-functional elements)
+    const modalInfrastructurePatterns = [
+      '.swal2-container',
+      '.swal2-backdrop',
+      '.modal-backdrop',
+      '.modal-overlay',
+      '.overlay',
+      '.sweetalert-overlay',
+      'div[role="presentation"]',
+    ];
 
-      const cssSelector = action.selector.css || '';
-      const isModalInfrastructure = modalInfrastructurePatterns.some((pattern) =>
-        cssSelector.includes(pattern)
-      );
+    const cssSelector = action.selector.css || '';
+    const isModalInfrastructure = modalInfrastructurePatterns.some((pattern) =>
+      cssSelector.includes(pattern)
+    );
 
-      if (isModalInfrastructure) {
-        console.log(`⏭️  Skipping hover on modal infrastructure: ${cssSelector}`);
-        return;
-      }
-
-      // Strategy 2: Skip brief hovers (< 300ms) - likely incidental mouse movement
-      if (action.duration && action.duration < 300) {
-        console.log(`⏭️  Skipping brief hover (${action.duration}ms) - incidental movement`);
-        return;
-      }
-
-      // Strategy 3: Check if next action is a click on the same element
-      const nextAction = this.getNextAction(action);
-      if (
-        nextAction?.type === 'click' &&
-        this.selectorsMatch(action.selector, nextAction.selector)
-      ) {
-        console.log(`⏭️  Skipping hover - next action clicks same element`);
-        return;
-      }
-
-      const element = await this.elementLocator.findElement(page, action.selector);
-      await element.waitFor({ state: 'visible', timeout: this.options.timeout });
-
-      // Hover over the element
-      await element.hover();
-
-      // NOTE: We don't wait for action.duration here because the timestamp-based
-      // timing between actions already accounts for hover duration. The next action's
-      // timestamp tells us exactly when to proceed, so adding duration would double
-      // the wait time and make execution longer than the original recording.
-    } catch (error: any) {
-      // Hover is non-critical - if element not found, hidden, or timeout, just continue
-      if (
-        error.message?.includes('Element not found') ||
-        error.message?.includes('Timeout') ||
-        error.message?.includes('visible')
-      ) {
-        console.warn(`⚠️ Hover failed (non-critical): ${error.message.split('\n')[0]}`);
-        return;
-      }
-      throw error;
+    if (isModalInfrastructure) {
+      console.log(`⏭️  Skipping hover on modal infrastructure: ${cssSelector}`);
+      return;
     }
+
+    // Strategy 2: Skip brief hovers (< 300ms) - likely incidental mouse movement
+    if (action.duration && action.duration < 300) {
+      console.log(`⏭️  Skipping brief hover (${action.duration}ms) - incidental movement`);
+      return;
+    }
+
+    // Strategy 3: Check if next action is a click on the same element
+    const nextAction = this.getNextAction(action);
+    if (nextAction?.type === 'click' && this.selectorsMatch(action.selector, nextAction.selector)) {
+      console.log(`⏭️  Skipping hover - next action clicks same element`);
+      return;
+    }
+
+    const element = await this.elementLocator.findElement(context, action.selector);
+    await element.waitFor({ state: 'visible', timeout: this.options.timeout });
+
+    // Hover over the element
+    await element.hover();
+
+    // NOTE: We don't wait for action.duration here because the timestamp-based
+    // timing between actions already accounts for hover duration. The next action's
+    // timestamp tells us exactly when to proceed, so adding duration would double
+    // the wait time and make execution longer than the original recording.
   }
 
   /**
    * Execute input action
    */
-  private async executeInput(page: Page, action: InputAction): Promise<void> {
+  private async executeInput(context: Page | Frame, action: InputAction): Promise<void> {
     // Phase 2: Use multi-strategy selectors if available
     let element;
     if (action.selectors && action.selectors.length > 0) {
       element = await this.elementLocator.findElement(
-        page,
+        context,
         action.selectors,
         action.contentSignature
       );
@@ -2102,7 +2234,7 @@ export class PlaywrightRunner {
       }
     } else {
       // Legacy: use single selector
-      element = await this.elementLocator.findElement(page, action.selector);
+      element = await this.elementLocator.findElement(context, action.selector);
     }
 
     // Wait for element to be visible and stable
@@ -2112,7 +2244,7 @@ export class PlaywrightRunner {
     if (action.inputType === 'checkbox') {
       await element.click();
       // Wait for any UI updates after checkbox toggle
-      await page.waitForTimeout(300);
+      await context.waitForTimeout(300);
       return;
     }
 
@@ -2260,7 +2392,7 @@ export class PlaywrightRunner {
       }
 
       // Wait for file processing (preview generation, validation, etc.)
-      await page.waitForTimeout(500);
+      await context.waitForTimeout(500);
       return;
     }
 
@@ -2284,7 +2416,7 @@ export class PlaywrightRunner {
     }
 
     // Wait for autocomplete dropdowns or suggestions to appear
-    await page.waitForTimeout(300);
+    await context.waitForTimeout(300);
   }
 
   /**
@@ -2292,17 +2424,21 @@ export class PlaywrightRunner {
    * Uses Playwright's setInputFiles() API to upload files.
    * Searches for files in the test-files directory, common locations, or creates placeholders.
    */
-  private async executeFileUpload(page: Page, action: FileUploadAction): Promise<void> {
+  private async executeFileUpload(context: Page | Frame, action: FileUploadAction): Promise<void> {
+    // Get the parent page for page-level operations (events, loadState)
+    // Note: 'keyboard' only exists on Page, not Frame (both have 'url')
+    const page = 'keyboard' in context ? (context as Page) : (context as Frame).page();
+
     // Find the file input element
     let element;
     if (action.selectors && action.selectors.length > 0) {
       element = await this.elementLocator.findElement(
-        page,
+        context,
         action.selectors,
         action.contentSignature
       );
     } else {
-      element = await this.elementLocator.findElement(page, action.selector);
+      element = await this.elementLocator.findElement(context, action.selector);
     }
 
     if (!element) {
@@ -2409,12 +2545,12 @@ export class PlaywrightRunner {
           await page.waitForTimeout(1000 * attempt);
           if (action.selectors && action.selectors.length > 0) {
             element = await this.elementLocator.findElement(
-              page,
+              context,
               action.selectors,
               action.contentSignature
             );
           } else {
-            element = await this.elementLocator.findElement(page, action.selector);
+            element = await this.elementLocator.findElement(context, action.selector);
           }
           if (!element) {
             throw new Error(`File input element not found for action ${action.id} on retry`);
@@ -2500,11 +2636,143 @@ export class PlaywrightRunner {
     if (mimeType.startsWith('image/')) {
       // Minimal 1x1 transparent PNG (69 bytes)
       return Buffer.from([
-        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44,
-        0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f,
-        0x15, 0xc4, 0x89, 0x00, 0x00, 0x00, 0x0a, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0x00,
-        0x01, 0x00, 0x00, 0x05, 0x00, 0x01, 0x0d, 0x0a, 0x2d, 0xb4, 0x00, 0x00, 0x00, 0x00, 0x49,
-        0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+        0x89,
+        0x50,
+        0x4e,
+        0x47,
+        0x0d,
+        0x0a,
+        0x1a,
+        0x0a, // PNG signature
+        0x00,
+        0x00,
+        0x00,
+        0x0d,
+        0x49,
+        0x48,
+        0x44,
+        0x52, // IHDR chunk
+        0x00,
+        0x00,
+        0x00,
+        0x01,
+        0x00,
+        0x00,
+        0x00,
+        0x01, // 1x1 dimensions
+        0x08,
+        0x06,
+        0x00,
+        0x00,
+        0x00,
+        0x1f,
+        0x15,
+        0xc4,
+        0x89,
+        0x00,
+        0x00,
+        0x00,
+        0x0a,
+        0x49,
+        0x44,
+        0x41,
+        0x54,
+        0x78,
+        0x9c,
+        0x63,
+        0x00,
+        0x01,
+        0x00,
+        0x00,
+        0x05,
+        0x00,
+        0x01,
+        0x0d,
+        0x0a,
+        0x2d,
+        0xb4,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        0x49,
+        0x45,
+        0x4e,
+        0x44,
+        0xae,
+        0x42,
+        0x60,
+        0x82,
+      ]);
+
+      return Buffer.from([
+        0x89,
+        0x50,
+        0x4e,
+        0x47,
+        0x0d,
+        0x0a,
+        0x1a,
+        0x0a, // PNG signature
+        0x00,
+        0x00,
+        0x00,
+        0x0d,
+        0x49,
+        0x48,
+        0x44,
+        0x52, // IHDR chunk
+        0x00,
+        0x00,
+        0x00,
+        0x01,
+        0x00,
+        0x00,
+        0x00,
+        0x01, // 1x1 dimensions
+        0x08,
+        0x06,
+        0x00,
+        0x00,
+        0x00,
+        0x1f,
+        0x15,
+        0xc4,
+        0x89,
+        0x00,
+        0x00,
+        0x00,
+        0x0a,
+        0x49,
+        0x44,
+        0x41,
+        0x54,
+        0x78,
+        0x9c,
+        0x63,
+        0x00,
+        0x01,
+        0x00,
+        0x00,
+        0x05,
+        0x00,
+        0x01,
+        0x0d,
+        0x0a,
+        0x2d,
+        0xb4,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        0x49,
+        0x45,
+        0x4e,
+        0x44,
+        0xae,
+        0x42,
+        0x60,
+        0x82,
       ]);
     }
     // For non-image types, create a small text placeholder
@@ -2514,9 +2782,9 @@ export class PlaywrightRunner {
   /**
    * Execute select dropdown action
    */
-  private async executeSelect(page: Page, action: SelectAction): Promise<void> {
+  private async executeSelect(context: Page | Frame, action: SelectAction): Promise<void> {
     // Find the select element
-    const element = await this.elementLocator.findElement(page, action.selector);
+    const element = await this.elementLocator.findElement(context, action.selector);
 
     // Wait for element to be visible and stable
     await element.waitFor({ state: 'visible', timeout: this.options.timeout });
@@ -2535,14 +2803,17 @@ export class PlaywrightRunner {
     }
 
     // Wait for any UI updates after selection
-    await page.waitForTimeout(300);
+    await context.waitForTimeout(300);
   }
 
   /**
    * Execute checkpoint assertion action
    * Verifies page state matches expected values recorded during browser session
    */
-  private async executeCheckpoint(page: Page, action: CheckpointAction): Promise<void> {
+  private async executeCheckpoint(context: Page | Frame, action: CheckpointAction): Promise<void> {
+    // Get the parent page for URL/title checks
+    // Note: 'keyboard' only exists on Page, not Frame (both have 'url')
+    const page = 'keyboard' in context ? (context as Page) : (context as Frame).page();
     const checkLabel = action.auto ? 'Auto-checkpoint' : 'Checkpoint';
     let passed = false;
     let actualValue: string | undefined;
@@ -2570,7 +2841,7 @@ export class PlaywrightRunner {
         }
         const expectVisible = action.expectedValue !== 'false';
         try {
-          const element = await this.elementLocator.findElement(page, action.selector);
+          const element = await this.elementLocator.findElement(context, action.selector);
           const isVisible = await element.isVisible();
           actualValue = String(isVisible);
           passed = isVisible === expectVisible;
@@ -2588,7 +2859,7 @@ export class PlaywrightRunner {
           throw new Error(`Checkpoint ${action.id}: elementText requires a selector`);
         }
         try {
-          const element = await this.elementLocator.findElement(page, action.selector);
+          const element = await this.elementLocator.findElement(context, action.selector);
           actualValue = (await element.textContent()) ?? '';
           actualValue = actualValue.trim();
           const expected = (action.expectedValue ?? '').trim();
@@ -2607,7 +2878,7 @@ export class PlaywrightRunner {
           throw new Error(`Checkpoint ${action.id}: containsText requires a selector`);
         }
         try {
-          const element = await this.elementLocator.findElement(page, action.selector);
+          const element = await this.elementLocator.findElement(context, action.selector);
           actualValue = (await element.textContent()) ?? '';
           const expected = action.expectedValue ?? '';
           passed = actualValue.includes(expected);
@@ -2624,7 +2895,7 @@ export class PlaywrightRunner {
           throw new Error(`Checkpoint ${action.id}: elementHasValue requires a selector`);
         }
         try {
-          const element = await this.elementLocator.findElement(page, action.selector);
+          const element = await this.elementLocator.findElement(context, action.selector);
           actualValue = await element.inputValue();
           const expected = action.expectedValue ?? '';
           passed = actualValue === expected;
@@ -2675,10 +2946,10 @@ export class PlaywrightRunner {
   /**
    * Execute scroll action with smooth animation
    */
-  private async executeScroll(page: Page, action: ScrollAction): Promise<void> {
+  private async executeScroll(context: Page | Frame, action: ScrollAction): Promise<void> {
     if (action.element === 'window') {
       // Get current scroll position
-      const currentScroll = await page.evaluate(() => ({
+      const currentScroll = await context.evaluate(() => ({
         x: (globalThis as any).window.scrollX,
         y: (globalThis as any).window.scrollY,
       }));
@@ -2701,7 +2972,7 @@ export class PlaywrightRunner {
         const currentX = currentScroll.x + deltaX * eased;
         const currentY = currentScroll.y + deltaY * eased;
 
-        await page.evaluate(
+        await context.evaluate(
           ({ x, y }: { x: number; y: number }) => {
             (globalThis as any).window.scrollTo(x, y);
           },
@@ -2710,12 +2981,12 @@ export class PlaywrightRunner {
 
         // Wait one frame (16ms for 60fps)
         if (i < steps) {
-          await page.waitForTimeout(16);
+          await context.waitForTimeout(16);
         }
       }
 
       // Ensure we reached exact target
-      await page.evaluate(
+      await context.evaluate(
         ({ x, y }: { x: number; y: number }) => {
           (globalThis as any).window.scrollTo(x, y);
         },
@@ -2723,10 +2994,10 @@ export class PlaywrightRunner {
       );
 
       // Wait for scroll to settle
-      await page.waitForTimeout(100);
+      await context.waitForTimeout(100);
     } else {
       // Element scroll - use instant for now (can enhance later)
-      const element = await this.elementLocator.findElement(page, action.element);
+      const element = await this.elementLocator.findElement(context, action.element);
       await element.evaluate(
         (el: any, { x, y }: { x: number; y: number }) => {
           el.scrollLeft = x;
@@ -2735,7 +3006,7 @@ export class PlaywrightRunner {
         { x: action.scrollX, y: action.scrollY }
       );
 
-      await page.waitForTimeout(100);
+      await context.waitForTimeout(100);
     }
   }
 

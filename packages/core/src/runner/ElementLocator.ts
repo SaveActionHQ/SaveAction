@@ -1,4 +1,4 @@
-import type { Page, Locator } from 'playwright';
+import type { Page, Locator, Frame } from 'playwright';
 import type { SelectorStrategy, SelectorWithMetadata, ContentSignature } from '../types/index.js';
 
 /**
@@ -9,13 +9,13 @@ export class ElementLocator {
    * Find element using selector strategy with priority fallback and retry logic (LEGACY)
    * Enhanced with smart visibility recovery for hidden elements
    */
-  async findElement(page: Page, selector: SelectorStrategy): Promise<Locator>;
+  async findElement(page: Page | Frame, selector: SelectorStrategy): Promise<Locator>;
 
   /**
    * Find element using Phase 2 multi-strategy selectors with priority and confidence
    */
   async findElement(
-    page: Page,
+    page: Page | Frame,
     selectors: SelectorWithMetadata[],
     contentSignature?: ContentSignature
   ): Promise<Locator | null>;
@@ -24,7 +24,7 @@ export class ElementLocator {
    * Implementation supporting both legacy and Phase 2 signatures
    */
   async findElement(
-    page: Page,
+    page: Page | Frame,
     selectorOrSelectors: SelectorStrategy | SelectorWithMetadata[],
     contentSignature?: ContentSignature
   ): Promise<Locator | null> {
@@ -42,7 +42,7 @@ export class ElementLocator {
    * Enhanced with retry logic for dynamically-loaded content
    */
   private async findElementWithMetadata(
-    page: Page,
+    page: Page | Frame,
     selectors: SelectorWithMetadata[],
     contentSignature?: ContentSignature
   ): Promise<Locator | null> {
@@ -50,11 +50,13 @@ export class ElementLocator {
     // **FIX: Always prefer CSS/xpath/semantic selectors over text-content for buttons**
     const sortedSelectors = [...selectors].sort((a, b) => {
       // Check if we're dealing with button-related selectors
-      const aIsButtonCss = a.strategy === 'css' && typeof a.value === 'string' && a.value.includes('button');
-      const bIsButtonCss = b.strategy === 'css' && typeof b.value === 'string' && b.value.includes('button');
+      const aIsButtonCss =
+        a.strategy === 'css' && typeof a.value === 'string' && a.value.includes('button');
+      const bIsButtonCss =
+        b.strategy === 'css' && typeof b.value === 'string' && b.value.includes('button');
       const aIsTextContent = a.strategy === 'text-content';
       const bIsTextContent = b.strategy === 'text-content';
-      
+
       // Always prioritize button CSS over text-content
       if (aIsButtonCss && bIsTextContent) {
         console.log(`  🎯 Boosting button CSS selector over text-content`);
@@ -64,11 +66,11 @@ export class ElementLocator {
         console.log(`  🎯 Boosting button CSS selector over text-content`);
         return 1; // B comes first
       }
-      
+
       // For button clicks, also prefer css-semantic over text-content
       const aIsCssSemantic = a.strategy === 'css-semantic';
       const bIsCssSemantic = b.strategy === 'css-semantic';
-      
+
       if (aIsCssSemantic && bIsTextContent) {
         console.log(`  🎯 Boosting css-semantic over text-content`);
         return -1;
@@ -77,7 +79,7 @@ export class ElementLocator {
         console.log(`  🎯 Boosting css-semantic over text-content`);
         return 1;
       }
-      
+
       // Otherwise use normal priority sorting
       return a.priority - b.priority;
     });
@@ -169,7 +171,10 @@ export class ElementLocator {
    * Phase 2: Get Playwright locator based on selector strategy and value
    * **FIX #2: Respect context scoping for more precise element matching**
    */
-  private async getLocatorByStrategy(page: Page, selector: SelectorWithMetadata): Promise<Locator> {
+  private async getLocatorByStrategy(
+    page: Page | Frame,
+    selector: SelectorWithMetadata
+  ): Promise<Locator> {
     switch (selector.strategy) {
       case 'id':
         return page.locator(`#${selector.value}`);
@@ -228,7 +233,7 @@ export class ElementLocator {
    * Phase 2: Find element by content signature
    */
   private async findByContentSignature(
-    page: Page,
+    page: Page | Frame,
     signature: ContentSignature
   ): Promise<Locator | null> {
     const { elementType, contentFingerprint } = signature;
@@ -306,7 +311,10 @@ export class ElementLocator {
   /**
    * Legacy implementation - maintains backward compatibility
    */
-  private async findElementLegacy(page: Page, selector: SelectorStrategy): Promise<Locator> {
+  private async findElementLegacy(
+    page: Page | Frame,
+    selector: SelectorStrategy
+  ): Promise<Locator> {
     const maxRetries = 3;
     const baseDelay = 500;
 
@@ -368,7 +376,7 @@ export class ElementLocator {
    * Handle cases where selector matches multiple elements
    */
   private async handleMultipleMatches(
-    page: Page,
+    page: Page | Frame,
     locator: Locator,
     selector: SelectorStrategy,
     count: number
@@ -447,7 +455,7 @@ export class ElementLocator {
    * Get first visible element from a locator with multiple matches
    */
   private async getFirstVisibleElement(
-    _page: Page,
+    _page: Page | Frame,
     locator: Locator,
     count: number
   ): Promise<Locator | null> {
@@ -474,7 +482,7 @@ export class ElementLocator {
    * Enhanced with deep parent chain analysis and progressive interaction
    */
   private async attemptVisibilityRecovery(
-    page: Page,
+    page: Page | Frame,
     locator: Locator,
     _selector: SelectorStrategy
   ): Promise<boolean> {
@@ -548,7 +556,7 @@ export class ElementLocator {
   /**
    * Apply recovery strategies between retry attempts
    */
-  private async applyRecoveryStrategy(page: Page, attempt: number): Promise<void> {
+  private async applyRecoveryStrategy(page: Page | Frame, attempt: number): Promise<void> {
     try {
       switch (attempt) {
         case 0:
@@ -558,7 +566,11 @@ export class ElementLocator {
 
         case 1:
           // Second retry: Dismiss any overlays (ESC key)
-          await page.keyboard.press('Escape');
+          // Frame doesn't have keyboard - access via parent page
+          {
+            const keyboard = 'keyboard' in page ? page.keyboard : page.page().keyboard;
+            await keyboard.press('Escape');
+          }
           await page.waitForTimeout(300);
           break;
 
@@ -576,7 +588,7 @@ export class ElementLocator {
   /**
    * Get Playwright locator based on selector type
    */
-  private getLocator(page: Page, type: string, value: any): Locator {
+  private getLocator(page: Page | Frame, type: string, value: any): Locator {
     switch (type) {
       case 'id':
         // If ID not found, try parent button with ga4 ID
@@ -662,7 +674,7 @@ export class ElementLocator {
    * Analyze deep parent chain (up to 5 levels) to find interactive trigger elements
    */
   private async analyzeDeepParentChain(
-    _page: Page,
+    _page: Page | Frame,
     locator: Locator
   ): Promise<{
     triggerElement: string | null;
@@ -756,7 +768,7 @@ export class ElementLocator {
   /**
    * Wait for CSS transitions to complete
    */
-  private async waitForTransitions(page: Page, maxWait: number): Promise<void> {
+  private async waitForTransitions(page: Page | Frame, maxWait: number): Promise<void> {
     try {
       await Promise.race([
         // Wait for transitionend event
@@ -790,7 +802,7 @@ export class ElementLocator {
    * Try progressive interaction with parent element (hover then click)
    */
   private async tryProgressiveInteraction(
-    page: Page,
+    page: Page | Frame,
     triggerSelector: string,
     targetLocator: Locator
   ): Promise<boolean> {
@@ -837,7 +849,7 @@ export class ElementLocator {
    * Get parent element at specific level
    */
   private async getParentAtLevel(
-    page: Page,
+    page: Page | Frame,
     locator: Locator,
     level: number
   ): Promise<Locator | null> {
@@ -872,12 +884,14 @@ export class ElementLocator {
   /**
    * Try alternative interaction methods (keyboard, scroll, etc.)
    */
-  private async tryAlternativeInteractions(page: Page, locator: Locator): Promise<boolean> {
+  private async tryAlternativeInteractions(page: Page | Frame, locator: Locator): Promise<boolean> {
     try {
       // Try Tab navigation
       console.log(`   → Trying keyboard navigation (Tab)`);
+      // Frame doesn't have keyboard - access via parent page
+      const keyboard = 'keyboard' in page ? page.keyboard : page.page().keyboard;
       for (let i = 0; i < 5; i++) {
-        await page.keyboard.press('Tab');
+        await keyboard.press('Tab');
         await page.waitForTimeout(200);
 
         const visible = await locator.isVisible().catch(() => false);

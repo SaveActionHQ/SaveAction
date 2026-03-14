@@ -10,13 +10,13 @@ describe('ElementLocator', () => {
 
   beforeEach(() => {
     locator = new ElementLocator();
-    
+
     // Create mock locator with all required methods for findElementLegacy
     mockLocator = {
       count: vi.fn().mockResolvedValue(1),
       first: vi.fn().mockReturnThis(),
       waitFor: vi.fn().mockResolvedValue(undefined),
-      isVisible: vi.fn().mockResolvedValue(true),  // Element is visible
+      isVisible: vi.fn().mockResolvedValue(true), // Element is visible
     } as unknown as Locator;
 
     // Create mock page with all necessary methods
@@ -226,7 +226,9 @@ describe('ElementLocator', () => {
 
       expect(result).toBe(mockLocator);
       // Should try both IDs in a single selector
-      expect(mockPage.locator).toHaveBeenCalledWith('#search-submit-text, #ga4_homepage_search_businesses_button');
+      expect(mockPage.locator).toHaveBeenCalledWith(
+        '#search-submit-text, #ga4_homepage_search_businesses_button'
+      );
     });
   });
 
@@ -273,6 +275,76 @@ describe('ElementLocator', () => {
       expect(result).toBe(mockLocator);
       // Should try both the span and the parent button
       expect(mockPage.locator).toHaveBeenCalledWith('button.submit > span, button.submit');
+    });
+  });
+
+  describe('iframe support (Page | Frame)', () => {
+    it('should find element using a Frame context with id selector', async () => {
+      const mockFrame = {
+        locator: vi.fn().mockReturnValue(mockLocator),
+        getByRole: vi.fn().mockReturnValue(mockLocator),
+        getByLabel: vi.fn().mockReturnValue(mockLocator),
+        getByTestId: vi.fn().mockReturnValue(mockLocator),
+        getByText: vi.fn().mockReturnValue(mockLocator),
+        waitForTimeout: vi.fn().mockResolvedValue(undefined),
+        waitForLoadState: vi.fn().mockResolvedValue(undefined),
+        page: vi.fn().mockReturnValue(mockPage),
+      } as any;
+
+      const selector: SelectorStrategy = {
+        id: 'iframe-button',
+        priority: ['id'],
+      };
+
+      const result = await locator.findElement(mockFrame, selector);
+
+      expect(result).toBe(mockLocator);
+      expect(mockFrame.locator).toHaveBeenCalledWith('#iframe-button');
+      // Verify the Page's locator was NOT called (element is in frame)
+      expect(mockPage.locator).not.toHaveBeenCalled();
+    });
+
+    it('should find element using a Frame context with css selector', async () => {
+      const mockFrame = {
+        locator: vi.fn().mockReturnValue(mockLocator),
+        getByRole: vi.fn().mockReturnValue(mockLocator),
+        getByLabel: vi.fn().mockReturnValue(mockLocator),
+        getByTestId: vi.fn().mockReturnValue(mockLocator),
+        getByText: vi.fn().mockReturnValue(mockLocator),
+        waitForTimeout: vi.fn().mockResolvedValue(undefined),
+        waitForLoadState: vi.fn().mockResolvedValue(undefined),
+        page: vi.fn().mockReturnValue(mockPage),
+      } as any;
+
+      const selector: SelectorStrategy = {
+        css: '#payment-form input.card-number',
+        priority: ['css'],
+      };
+
+      const result = await locator.findElement(mockFrame, selector);
+
+      expect(result).toBe(mockLocator);
+      expect(mockFrame.locator).toHaveBeenCalledWith('#payment-form input.card-number');
+    });
+
+    it('should find element using a Frame context with ariaLabel selector', async () => {
+      const mockFrame = {
+        locator: vi.fn().mockReturnValue(mockLocator),
+        getByLabel: vi.fn().mockReturnValue(mockLocator),
+        waitForTimeout: vi.fn().mockResolvedValue(undefined),
+        waitForLoadState: vi.fn().mockResolvedValue(undefined),
+        page: vi.fn().mockReturnValue(mockPage),
+      } as any;
+
+      const selector: SelectorStrategy = {
+        ariaLabel: 'Card number',
+        priority: ['ariaLabel'],
+      };
+
+      const result = await locator.findElement(mockFrame, selector);
+
+      expect(result).toBe(mockLocator);
+      expect(mockFrame.getByLabel).toHaveBeenCalledWith('Card number');
     });
   });
 });
