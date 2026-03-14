@@ -540,6 +540,120 @@ describe('PlaywrightRunner Integration Tests', () => {
       }
     });
   });
+
+  describe('iframe Support', () => {
+    // Paths for iframe fixtures
+    const IFRAME_PAGE_PATH = path.join(__dirname, '__fixtures__', 'iframe-page.html');
+    const IFRAME_PAGE_URL = `file://${IFRAME_PAGE_PATH.replace(/\\/g, '/')}`;
+    const IFRAME_CONTENT_PATH = path.join(__dirname, '__fixtures__', 'iframe-content.html');
+    const IFRAME_CONTENT_URL = `file://${IFRAME_CONTENT_PATH.replace(/\\/g, '/')}`;
+
+    it('should execute click action inside iframe via frameSelector', async () => {
+      const recording = createIframeRecording(IFRAME_PAGE_URL, [
+        createIframeClickAction(
+          'act_001',
+          '#iframe-click-btn',
+          { id: 'iframe-click-btn' },
+          {
+            frameSelector: 'iframe#test-iframe',
+          }
+        ),
+      ]);
+
+      const runner = new PlaywrightRunner({ headless: true });
+      const result = await runner.execute(recording);
+
+      expect(result.status).toBe('success');
+      expect(result.actionsExecuted).toBe(1);
+      expect(result.actionsFailed).toBe(0);
+    });
+
+    it('should execute input action inside iframe via frameUrl', async () => {
+      const recording = createIframeRecording(IFRAME_PAGE_URL, [
+        createIframeInputAction(
+          'act_001',
+          '#iframe-input',
+          'hello from iframe',
+          { id: 'iframe-input' },
+          { frameUrl: IFRAME_CONTENT_URL }
+        ),
+      ]);
+
+      const runner = new PlaywrightRunner({ headless: true });
+      const result = await runner.execute(recording);
+
+      expect(result.status).toBe('success');
+      expect(result.actionsExecuted).toBe(1);
+      expect(result.actionsFailed).toBe(0);
+    });
+
+    it('should execute click action inside iframe via frameId (name attribute)', async () => {
+      const recording = createIframeRecording(IFRAME_PAGE_URL, [
+        createIframeClickAction(
+          'act_001',
+          '#iframe-click-btn',
+          { id: 'iframe-click-btn' },
+          {
+            frameId: 'test-frame',
+          }
+        ),
+      ]);
+
+      const runner = new PlaywrightRunner({ headless: true });
+      const result = await runner.execute(recording);
+
+      expect(result.status).toBe('success');
+      expect(result.actionsExecuted).toBe(1);
+      expect(result.actionsFailed).toBe(0);
+    });
+
+    it('should execute multiple actions in sequence inside iframe', async () => {
+      const recording = createIframeRecording(IFRAME_PAGE_URL, [
+        createIframeInputAction(
+          'act_001',
+          '#iframe-input',
+          'test value',
+          { id: 'iframe-input' },
+          { frameSelector: 'iframe#test-iframe' }
+        ),
+        createIframeClickAction(
+          'act_002',
+          '#iframe-click-btn',
+          { id: 'iframe-click-btn' },
+          {
+            frameSelector: 'iframe#test-iframe',
+          }
+        ),
+      ]);
+
+      const runner = new PlaywrightRunner({ headless: true });
+      const result = await runner.execute(recording);
+
+      expect(result.status).toBe('success');
+      expect(result.actionsExecuted).toBe(2);
+    });
+
+    it('should fall back to main page when iframe cannot be resolved', async () => {
+      // Use a selector for the h1 on the parent page, which exists even on fallback
+      const recording = createIframeRecording(IFRAME_PAGE_URL, [
+        createIframeClickAction(
+          'act_001',
+          'h1',
+          { css: 'h1' },
+          {
+            frameSelector: 'iframe#nonexistent',
+          }
+        ),
+      ]);
+
+      const runner = new PlaywrightRunner({ headless: true });
+      const result = await runner.execute(recording);
+
+      // Should fall back to main page and succeed clicking h1
+      expect(result.status).toBe('success');
+      expect(result.actionsExecuted).toBe(1);
+    });
+  });
 });
 
 // Helper functions to create test recordings and actions
@@ -678,5 +792,82 @@ function createScrollAction(
     },
     scrollX,
     scrollY,
+  };
+}
+
+// ─── iframe helper functions ──────────────────────────────────────────────────
+
+function createIframeRecording(pageUrl: string, actions: any[]): Recording {
+  return {
+    id: 'rec_test_iframe_integration',
+    testName: 'iframe Integration Test Recording',
+    url: pageUrl,
+    startTime: new Date().toISOString(),
+    viewport: { width: 1280, height: 720 },
+    userAgent: 'Mozilla/5.0 (Integration Test)',
+    actions,
+    version: '1.0.0',
+  };
+}
+
+function createIframeClickAction(
+  id: string,
+  cssSelector: string,
+  selector: Partial<{ id?: string; css?: string; ariaLabel?: string }>,
+  iframeFields: { frameSelector?: string; frameUrl?: string; frameId?: string }
+): ClickAction {
+  const priority: any[] = [];
+  if (selector.id) priority.push('id');
+  if (selector.ariaLabel) priority.push('ariaLabel');
+  priority.push('css');
+
+  return {
+    id,
+    type: 'click',
+    timestamp: Date.now(),
+    url: 'about:blank',
+    selector: {
+      ...selector,
+      css: selector.css || cssSelector,
+      priority,
+    },
+    tagName: 'button',
+    coordinates: { x: 0, y: 0 },
+    coordinatesRelativeTo: 'element',
+    button: 'left',
+    clickCount: 1,
+    modifiers: [],
+    ...iframeFields,
+  };
+}
+
+function createIframeInputAction(
+  id: string,
+  cssSelector: string,
+  value: string,
+  selector: Partial<{ id?: string; name?: string; css?: string }>,
+  iframeFields: { frameSelector?: string; frameUrl?: string; frameId?: string }
+): InputAction {
+  const priority: any[] = [];
+  if (selector.id) priority.push('id');
+  if (selector.name) priority.push('name');
+  priority.push('css');
+
+  return {
+    id,
+    type: 'input',
+    timestamp: Date.now(),
+    url: 'about:blank',
+    selector: {
+      ...selector,
+      css: selector.css || cssSelector,
+      priority,
+    },
+    tagName: 'input',
+    value,
+    inputType: 'text',
+    isSensitive: false,
+    simulationType: 'setValue',
+    ...iframeFields,
   };
 }
