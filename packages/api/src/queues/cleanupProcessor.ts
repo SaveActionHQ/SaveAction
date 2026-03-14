@@ -14,8 +14,7 @@ import type { Job } from 'bullmq';
 import type { CleanupJobData, CleanupJobResult } from './types.js';
 import type { Database } from '../db/index.js';
 import { RunRepository } from '../repositories/RunRepository.js';
-import fs from 'fs/promises';
-import path from 'path';
+import type { StorageService } from '../storage/index.js';
 
 /**
  * Logger interface (injected from worker)
@@ -33,10 +32,8 @@ export interface CleanupLogger {
 export interface CleanupProcessorOptions {
   db: Database;
   logger: CleanupLogger;
-  /** Path to video storage directory */
-  videoStoragePath?: string;
-  /** Path to screenshot storage directory */
-  screenshotStoragePath?: string;
+  /** Storage service for file operations */
+  storage: StorageService;
   /** Default timeout for orphaned runs in ms (default: 10 minutes) */
   runTimeoutMs?: number;
   /** Max age for videos in days (default: 30) */
@@ -67,8 +64,7 @@ export function createCleanupProcessor(options: CleanupProcessorOptions) {
   const {
     db,
     logger,
-    videoStoragePath = './storage/videos',
-    screenshotStoragePath = './storage/screenshots',
+    storage,
     runTimeoutMs = DEFAULT_RUN_TIMEOUT_MS,
     videoRetentionDays = DEFAULT_VIDEO_RETENTION_DAYS,
     screenshotRetentionDays = DEFAULT_SCREENSHOT_RETENTION_DAYS,
@@ -102,9 +98,10 @@ export function createCleanupProcessor(options: CleanupProcessorOptions) {
         case 'old-videos':
           {
             const retentionDays = maxAgeDays ?? videoRetentionDays;
-            const result = await cleanupOldVideos(
+            const result = await cleanupOldFiles(
               runRepository,
-              videoStoragePath,
+              storage,
+              'videos',
               retentionDays,
               logger
             );
@@ -117,9 +114,10 @@ export function createCleanupProcessor(options: CleanupProcessorOptions) {
         case 'old-screenshots':
           {
             const retentionDays = maxAgeDays ?? screenshotRetentionDays;
-            const result = await cleanupOldScreenshots(
+            const result = await cleanupOldFiles(
               runRepository,
-              screenshotStoragePath,
+              storage,
+              'screenshots',
               retentionDays,
               logger
             );
@@ -214,12 +212,13 @@ async function cleanupOrphanedRuns(
 }
 
 /**
- * Clean up old video files that exceed retention period
- * Also cleans orphaned videos (files without matching run records)
+ * Clean up old files (videos or screenshots) that exceed retention period.
+ * Uses StorageService.list() to enumerate files, then deletes old ones.
  */
-async function cleanupOldVideos(
+async function cleanupOldFiles(
   runRepository: RunRepository,
-  videoStoragePath: string,
+  storage: StorageService,
+  prefix: 'videos' | 'screenshots',
   retentionDays: number,
   logger: CleanupLogger
 ): Promise<{ found: number; deleted: number; errors: string[] }> {
@@ -227,154 +226,61 @@ async function cleanupOldVideos(
   let found = 0;
   let deleted = 0;
 
-  // Ensure video storage path exists
+  const cutoffDate = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000);
+  const videoExtensions = ['.webm', '.mp4'];
+  const screenshotExtensions = ['.png', '.jpg', '.jpeg'];
+  const allowedExtensions = prefix === 'videos' ? videoExtensions : screenshotExtensions;
+
   try {
-    await fs.access(videoStoragePath);
-  } catch {
-    logger.info('Video storage path does not exist, skipping cleanup', {
-      path: videoStoragePath,
-    });
-    return { found: 0, deleted: 0, errors: [] };
-  }
+    const files = await storage.list(prefix);
 
-  const cutoffTime = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
-  const entries = await fs.readdir(videoStoragePath, { withFileTypes: true });
+    for (const file of files) {
+      const ext = file.key.substring(file.key.lastIndexOf('.'));
+      if (!allowedExtensions.includes(ext)) continue;
 
-  for (const entry of entries) {
-    if (!entry.isFile()) continue;
-    if (!entry.name.endsWith('.webm') && !entry.name.endsWith('.mp4')) continue;
+      found++;
 
-    found++;
-    const filePath = path.join(videoStoragePath, entry.name);
-
-    try {
-      const stat = await fs.stat(filePath);
-
-      // Check if file is older than retention period
-      if (stat.mtimeMs < cutoffTime) {
-        // Extract run ID from filename if possible (format: run-{id}.webm)
-        const runIdMatch = entry.name.match(/^run-([a-zA-Z0-9-]+)\.(webm|mp4)$/);
+      if (file.lastModified < cutoffDate) {
+        // Extract run ID from key for active run protection
+        const filename = file.key.split('/').pop() || '';
+        const runIdMatch = filename.match(/^run-([a-zA-Z0-9-]+)/);
         const runId = runIdMatch?.[1];
 
-        // Check if the run still exists
         let shouldDelete = true;
         if (runId) {
           const run = await runRepository.findById(runId);
           if (run && run.status === 'running') {
-            // Don't delete videos for runs that might still be active
             shouldDelete = false;
-            logger.debug('Skipping video for active run', { runId, filePath });
+            logger.debug(`Skipping ${prefix} file for active run`, { runId, key: file.key });
           }
         }
 
         if (shouldDelete) {
-          await fs.unlink(filePath);
-          deleted++;
-          logger.debug('Deleted old video', {
-            filePath,
-            age: Math.floor((Date.now() - stat.mtimeMs) / (24 * 60 * 60 * 1000)),
-          });
-        }
-      }
-    } catch (error) {
-      const msg = `Failed to process video ${filePath}: ${error instanceof Error ? error.message : String(error)}`;
-      errors.push(msg);
-      logger.warn('Failed to process video file', {
-        filePath,
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
-  }
-
-  logger.info('Video cleanup completed', {
-    found,
-    deleted,
-    retentionDays,
-    errorCount: errors.length,
-  });
-
-  return { found, deleted, errors };
-}
-
-/**
- * Clean up old screenshot files that exceed retention period
- * Also cleans orphaned screenshots (files without matching run records)
- */
-async function cleanupOldScreenshots(
-  runRepository: RunRepository,
-  screenshotStoragePath: string,
-  retentionDays: number,
-  logger: CleanupLogger
-): Promise<{ found: number; deleted: number; errors: string[] }> {
-  const errors: string[] = [];
-  let found = 0;
-  let deleted = 0;
-
-  // Ensure screenshot storage path exists
-  try {
-    await fs.access(screenshotStoragePath);
-  } catch {
-    logger.info('Screenshot storage path does not exist, skipping cleanup', {
-      path: screenshotStoragePath,
-    });
-    return { found: 0, deleted: 0, errors: [] };
-  }
-
-  const cutoffTime = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
-  const entries = await fs.readdir(screenshotStoragePath, { withFileTypes: true });
-
-  for (const entry of entries) {
-    if (!entry.isFile()) continue;
-    if (
-      !entry.name.endsWith('.png') &&
-      !entry.name.endsWith('.jpg') &&
-      !entry.name.endsWith('.jpeg')
-    )
-      continue;
-
-    found++;
-    const filePath = path.join(screenshotStoragePath, entry.name);
-
-    try {
-      const stat = await fs.stat(filePath);
-
-      // Check if file is older than retention period
-      if (stat.mtimeMs < cutoffTime) {
-        // Extract run ID from filename if possible (format: run-{id}-{step}.png)
-        const runIdMatch = entry.name.match(/^run-([a-zA-Z0-9-]+)(?:-\d+)?\.(png|jpg|jpeg)$/);
-        const runId = runIdMatch?.[1];
-
-        // Check if the run still exists
-        let shouldDelete = true;
-        if (runId) {
-          const run = await runRepository.findById(runId);
-          if (run && run.status === 'running') {
-            // Don't delete screenshots for runs that might still be active
-            shouldDelete = false;
-            logger.debug('Skipping screenshot for active run', { runId, filePath });
+          try {
+            await storage.delete(file.key);
+            deleted++;
+            logger.debug(`Deleted old ${prefix} file`, {
+              key: file.key,
+              age: Math.floor((Date.now() - file.lastModified.getTime()) / (24 * 60 * 60 * 1000)),
+            });
+          } catch (error) {
+            const msg = `Failed to delete ${file.key}: ${error instanceof Error ? error.message : String(error)}`;
+            errors.push(msg);
+            logger.warn(`Failed to delete ${prefix} file`, { key: file.key });
           }
         }
-
-        if (shouldDelete) {
-          await fs.unlink(filePath);
-          deleted++;
-          logger.debug('Deleted old screenshot', {
-            filePath,
-            age: Math.floor((Date.now() - stat.mtimeMs) / (24 * 60 * 60 * 1000)),
-          });
-        }
       }
-    } catch (error) {
-      const msg = `Failed to process screenshot ${filePath}: ${error instanceof Error ? error.message : String(error)}`;
-      errors.push(msg);
-      logger.warn('Failed to process screenshot file', {
-        filePath,
-        error: error instanceof Error ? error.message : String(error),
-      });
     }
+  } catch (error: any) {
+    // Storage prefix doesn't exist yet — skip
+    if (error.code === 'ENOENT' || error.name === 'NoSuchBucket') {
+      logger.info(`${prefix} storage not found, skipping cleanup`);
+      return { found: 0, deleted: 0, errors: [] };
+    }
+    throw error;
   }
 
-  logger.info('Screenshot cleanup completed', {
+  logger.info(`${prefix} cleanup completed`, {
     found,
     deleted,
     retentionDays,

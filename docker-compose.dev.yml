@@ -1,12 +1,15 @@
 # SaveAction Development Environment
 # Usage: docker compose -f docker-compose.dev.yml up -d
 #
-# This starts PostgreSQL, Redis, and pgAdmin for local API development.
+# This starts PostgreSQL, Redis, RustFS (S3-compatible storage), and pgAdmin
+# for local API development.
 # The API server runs locally via `pnpm dev:api` (not containerized in dev).
 #
 # Services:
 #   - PostgreSQL: localhost:5432
 #   - Redis: localhost:6379
+#   - RustFS S3 API: http://localhost:9000
+#   - RustFS Console: http://localhost:9001 (minioadmin / minioadmin)
 #   - pgAdmin: http://localhost:5050 (admin@saveaction.dev / admin)
 
 services:
@@ -62,10 +65,31 @@ services:
       postgres:
         condition: service_healthy
 
+  rustfs:
+    image: rustfs/rustfs:latest
+    container_name: saveaction-rustfs
+    restart: unless-stopped
+    environment:
+      RUSTFS_ACCESS_KEY: minioadmin
+      RUSTFS_SECRET_KEY: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - rustfs_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
 volumes:
   postgres_data:
     name: saveaction-postgres-data
   redis_data:
     name: saveaction-redis-data
+  rustfs_data:
+    name: saveaction-rustfs-data
   pgadmin_data:
     name: saveaction-pgadmin-data

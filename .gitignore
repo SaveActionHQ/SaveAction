@@ -42,6 +42,9 @@ playwright-report/
 test-results/
 
 # Storage (videos, screenshots)
-storage/
+/storage/
+**/storage/videos/
+**/storage/screenshots/
+**/storage/test-files/
 videos/
 screenshots/

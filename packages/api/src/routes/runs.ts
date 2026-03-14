@@ -27,8 +27,8 @@ import type { JobQueueManager } from '../queues/JobQueueManager.js';
 import { subscribeToRunProgress, type RunProgressEvent } from '../services/RunProgressService.js';
 import { requireScopes } from '../plugins/jwt.js';
 import { z } from 'zod';
-import * as fs from 'node:fs';
 import * as path from 'node:path';
+import type { StorageService } from '../storage/index.js';
 
 /**
  * Run routes options
@@ -40,6 +40,8 @@ interface RunRoutesOptions {
   screenshotStoragePath?: string;
   /** Redis URL for SSE progress streaming */
   redisUrl?: string;
+  /** Storage service for serving files */
+  storage?: StorageService;
 }
 
 /**
@@ -83,7 +85,8 @@ function handleRunError(error: unknown, reply: FastifyReply): FastifyReply {
  * Run routes plugin
  */
 const runRoutes: FastifyPluginAsync<RunRoutesOptions> = async (fastify, options) => {
-  const { db, jobQueueManager, videoStoragePath, screenshotStoragePath, redisUrl } = options;
+  const { db, jobQueueManager, videoStoragePath, screenshotStoragePath, redisUrl, storage } =
+    options;
 
   // Create repositories and service
   const runRepository = new RunRepository(db);
@@ -101,7 +104,7 @@ const runRoutes: FastifyPluginAsync<RunRoutesOptions> = async (fastify, options)
     },
     testRepository,
     testSuiteRepository,
-    browserResultRepository,
+    browserResultRepository
   );
 
   // All routes require authentication (except video/screenshot which handle their own auth)
@@ -550,8 +553,11 @@ const runRoutes: FastifyPluginAsync<RunRoutesOptions> = async (fastify, options)
           });
         }
 
-        // Check if file exists
-        if (!fs.existsSync(videoPath)) {
+        // Determine storage key from videoPath
+        const videoKey = videoPath;
+        const fileExists = storage ? await storage.exists(videoKey) : false;
+
+        if (!fileExists) {
           return reply.status(404).send({
             success: false,
             error: {
@@ -561,9 +567,8 @@ const runRoutes: FastifyPluginAsync<RunRoutesOptions> = async (fastify, options)
           });
         }
 
-        // Get file stats for Content-Length
-        const stat = fs.statSync(videoPath);
-        const filename = path.basename(videoPath);
+        // Sanitize filename to prevent Content-Disposition header injection
+        const filename = path.basename(videoPath).replace(/[^a-zA-Z0-9._-]/g, '_');
 
         // Get origin for CORS
         const origin = request.headers.origin || 'http://localhost:3000';
@@ -575,11 +580,10 @@ const runRoutes: FastifyPluginAsync<RunRoutesOptions> = async (fastify, options)
 
         // Set appropriate headers
         reply.header('Content-Type', 'video/webm');
-        reply.header('Content-Length', stat.size);
         reply.header('Content-Disposition', `inline; filename="${filename}"`);
 
-        // Stream the file
-        const stream = fs.createReadStream(videoPath);
+        // Stream the file via storage service
+        const stream = await storage!.getStream(videoKey);
         return reply.send(stream);
       } catch (error) {
         return handleRunError(error, reply);
@@ -679,9 +683,11 @@ const runRoutes: FastifyPluginAsync<RunRoutesOptions> = async (fastify, options)
           });
         }
 
-        // Check if file exists
-        const screenshotPath = action.screenshotPath;
-        if (!fs.existsSync(screenshotPath)) {
+        // Check if file exists via storage service
+        const screenshotKey = action.screenshotPath;
+        const fileExists = storage ? await storage.exists(screenshotKey) : false;
+
+        if (!fileExists) {
           return reply.status(404).send({
             success: false,
             error: {
@@ -691,9 +697,8 @@ const runRoutes: FastifyPluginAsync<RunRoutesOptions> = async (fastify, options)
           });
         }
 
-        // Get file stats for Content-Length
-        const stat = fs.statSync(screenshotPath);
-        const filename = path.basename(screenshotPath);
+        // Sanitize filename to prevent Content-Disposition header injection
+        const filename = path.basename(action.screenshotPath).replace(/[^a-zA-Z0-9._-]/g, '_');
 
         // Get origin for CORS
         const origin = request.headers.origin || 'http://localhost:3000';
@@ -705,13 +710,12 @@ const runRoutes: FastifyPluginAsync<RunRoutesOptions> = async (fastify, options)
 
         // Set appropriate headers for PNG image
         reply.header('Content-Type', 'image/png');
-        reply.header('Content-Length', stat.size);
         reply.header('Content-Disposition', `inline; filename="${filename}"`);
         // Cache for 1 hour (screenshots are immutable)
         reply.header('Cache-Control', 'private, max-age=3600');
 
-        // Stream the file
-        const stream = fs.createReadStream(screenshotPath);
+        // Stream the file via storage service
+        const stream = await storage!.getStream(screenshotKey);
         return reply.send(stream);
       } catch (error) {
         return handleRunError(error, reply);

@@ -11,6 +11,7 @@ import { z } from 'zod';
 import type { TestFileRepository, TestFileCreateData } from '../repositories/TestFileRepository.js';
 import type { TestRepository } from '../repositories/TestRepository.js';
 import type { TestFile } from '../db/schema/test-files.js';
+import type { StorageService } from '../storage/index.js';
 
 /**
  * Test File Service Error
@@ -91,7 +92,8 @@ export class TestFileService {
   constructor(
     private readonly testFileRepository: TestFileRepository,
     private readonly testRepository: TestRepository,
-    storageBasePath?: string
+    storageBasePath?: string,
+    private readonly storage?: StorageService
   ) {
     this.storageBasePath = storageBasePath || './storage/test-files';
   }
@@ -139,13 +141,18 @@ export class TestFileService {
       await this.testFileRepository.delete(existing.id, userId);
     }
 
-    // Store file on disk
-    const storageDir = path.join(this.storageBasePath, testId);
-    if (!fs.existsSync(storageDir)) {
-      fs.mkdirSync(storageDir, { recursive: true });
+    // Store file via storage service or local filesystem
+    const storageKey = `test-files/${testId}/${sanitizedFilename}`;
+    if (this.storage) {
+      await this.storage.upload(storageKey, fileBuffer, mimeType);
+    } else {
+      const storageDir = path.join(this.storageBasePath, testId);
+      if (!fs.existsSync(storageDir)) {
+        fs.mkdirSync(storageDir, { recursive: true });
+      }
+      const storagePath = path.join(storageDir, sanitizedFilename);
+      fs.writeFileSync(storagePath, fileBuffer);
     }
-    const storagePath = path.join(storageDir, sanitizedFilename);
-    fs.writeFileSync(storagePath, fileBuffer);
 
     // Create database record
     const createData: TestFileCreateData = {
@@ -155,7 +162,7 @@ export class TestFileService {
       originalName: originalName || filename,
       mimeType,
       size: fileBuffer.length,
-      storagePath: path.relative(process.cwd(), storagePath),
+      storagePath: storageKey,
     };
 
     const record = await this.testFileRepository.create(createData);
@@ -199,9 +206,15 @@ export class TestFileService {
   }
 
   /**
-   * Delete file from disk safely
+   * Delete file from storage safely
    */
   private deleteFileFromDisk(storagePath: string): void {
+    if (this.storage) {
+      this.storage.delete(storagePath).catch(() => {
+        // Non-critical: file may already be removed
+      });
+      return;
+    }
     try {
       const fullPath = path.resolve(process.cwd(), storagePath);
       if (fs.existsSync(fullPath)) {

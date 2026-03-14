@@ -16,6 +16,7 @@ import {
   helmetPlugin,
   rateLimitPlugin,
   csrfPlugin,
+  storagePlugin,
 } from './plugins/index.js';
 import authRoutes from './routes/auth.js';
 import apiTokenRoutes from './routes/tokens.js';
@@ -150,6 +151,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   // Register custom error handler
   await app.register(errorHandler);
 
+  // Register storage service
+  await app.register(storagePlugin, { env });
+
   // Register Database (unless skipped for testing)
   if (!skipDatabase) {
     await app.register(databasePlugin, {
@@ -270,6 +274,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
           await v1App.register(testFileRoutes, {
             prefix: '/projects/:projectId/tests/:testId/files',
             db: app.db!,
+            storage: app.storage,
           });
         },
         { prefix: '/api/v1' }
@@ -345,6 +350,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       db: app.db,
       jobQueueManager: app.queues, // Now properly initialized if Redis is configured
       redisUrl: env.REDIS_URL, // For SSE progress streaming
+      storage: app.storage,
     });
 
     // Register schedule routes (requires database, JWT, and optionally queues)

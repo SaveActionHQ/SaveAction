@@ -16,3 +16,5 @@ export { rateLimitPlugin } from './rateLimit.js';
 export type { RateLimitPluginOptions } from './rateLimit.js';
 export { csrfPlugin } from './csrf.js';
 export type { CsrfPluginOptions } from './csrf.js';
+export { default as storagePlugin } from './storage.js';
+export type { StoragePluginOptions } from './storage.js';

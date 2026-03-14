@@ -67,9 +67,22 @@ const envSchema = z.object({
   WORKER_CONCURRENCY: z.coerce.number().min(1).max(10).default(3),
   WORKER_NAME: emptyToUndefined,
 
-  // Storage paths
+  // Storage
+  STORAGE_PROVIDER: z.enum(['local', 's3']).default('local'),
   VIDEO_STORAGE_PATH: z.string().default('./storage/videos'),
   SCREENSHOT_STORAGE_PATH: z.string().default('./storage/screenshots'),
+  TEST_FILES_STORAGE_PATH: z.string().default('./storage/test-files'),
+
+  // S3 / RustFS (when STORAGE_PROVIDER=s3)
+  S3_ENDPOINT: emptyToUndefined,
+  S3_BUCKET: emptyToUndefined,
+  S3_ACCESS_KEY: emptyToUndefined,
+  S3_SECRET_KEY: emptyToUndefined,
+  S3_REGION: z.string().default('us-east-1'),
+  S3_FORCE_PATH_STYLE: z
+    .string()
+    .transform((val) => val === 'true')
+    .default('false'),
 
   // Cookie security
   COOKIE_SECURE: z

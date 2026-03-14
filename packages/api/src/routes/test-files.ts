@@ -8,13 +8,11 @@
  */
 
 import type { FastifyPluginAsync, FastifyReply } from 'fastify';
-import {
-  TestFileService,
-  TestFileError,
-} from '../services/TestFileService.js';
+import { TestFileService, TestFileError } from '../services/TestFileService.js';
 import { TestFileRepository } from '../repositories/TestFileRepository.js';
 import { TestRepository } from '../repositories/TestRepository.js';
 import type { Database } from '../db/index.js';
+import type { StorageService } from '../storage/index.js';
 import { z } from 'zod';
 
 /**
@@ -23,6 +21,7 @@ import { z } from 'zod';
 interface TestFileRoutesOptions {
   db: Database;
   storageBasePath?: string;
+  storage?: StorageService;
 }
 
 /**
@@ -64,11 +63,16 @@ function handleTestFileError(error: unknown, reply: FastifyReply): FastifyReply 
  * Test file routes plugin
  */
 const testFileRoutes: FastifyPluginAsync<TestFileRoutesOptions> = async (fastify, options) => {
-  const { db, storageBasePath } = options;
+  const { db, storageBasePath, storage } = options;
 
   const testFileRepository = new TestFileRepository(db);
   const testRepository = new TestRepository(db);
-  const testFileService = new TestFileService(testFileRepository, testRepository, storageBasePath);
+  const testFileService = new TestFileService(
+    testFileRepository,
+    testRepository,
+    storageBasePath,
+    storage
+  );
 
   // All routes require authentication
   fastify.addHook('onRequest', async (request, reply) => {
