@@ -6,7 +6,7 @@ SaveAction is an open-source test automation platform that replays browser inter
 
 **Architecture**: Monorepo with pnpm workspaces and Turborepo  
 **Primary Language**: TypeScript with ES modules  
-**Current Phase**: Phase 4 In Progress (Web UI + Projects/Suites)
+**Current Phase**: Phase 5 In Progress (Storage Service + Web UI Refinements)
 
 ## Project Structure
 
@@ -21,7 +21,8 @@ SaveAction/
 │   │   ├── es-modules.instructions.md
 │   │   ├── playwright-runner.instructions.md
 │   │   ├── testing.instructions.md
-│   │   └── types.instructions.md
+│   │   ├── types.instructions.md
+│   │   └── web-ui.instructions.md
 │   └── copilot-instructions.md # This file (global instructions)
 ├── .husky/                     # Git hooks
 │   ├── pre-commit              # Runs lint-staged
@@ -113,8 +114,8 @@ import { RecordingParser } from './parser/RecordingParser';
 ### Testing Standards
 
 - **Framework**: Vitest with v8 coverage
-- **Total Tests**: 1,505+ (163 core + 176 CLI + 1,169 API)
-- **Total Test Files**: 51 (5 core + 6 CLI + 40 API)
+- **Total Tests**: 1,630+ (184 core + 176 CLI + 1,273 API)
+- **Total Test Files**: 56 (5 core + 6 CLI + 45 API)
 - **Coverage Target**: 90%+ for critical components
 - **Test Files**: Place `.test.ts` next to source files
 - **Integration Tests**: `tests/integration/*.integration.ts`
@@ -210,6 +211,7 @@ node packages/cli/bin/saveaction.js run <recording.json> [options]
 **Architecture**:
 - **API Server**: Fastify HTTP server with JWT auth + Helmet + Rate Limiting + CSRF + Swagger
 - **Worker Process**: BullMQ job processor with 3 workers (test runs, scheduled tests, cleanup)
+- **Storage**: StorageService abstraction (LocalStorageProvider / S3StorageProvider with RustFS)
 - **Database**: PostgreSQL with Drizzle ORM (12 tables)
 - **Cache/Queue**: Redis with BullMQ
 - **Real-Time**: SSE via Redis pub/sub for live run progress
@@ -229,6 +231,7 @@ node packages/cli/bin/saveaction.js run <recording.json> [options]
 | `schedules` | Cron-scheduled runs (targets: test, suite, project) |
 | `webhooks` | Event notifications |
 | `webhook_deliveries` | Delivery log |
+| `test_files` | Test file attachments |
 
 **API Routes**:
 - `/api/v1/auth/*` - Authentication (register, login, refresh, password reset)
@@ -240,6 +243,7 @@ node packages/cli/bin/saveaction.js run <recording.json> [options]
 - `/api/v1/runs/*` - Test runs + SSE progress stream (`GET /runs/:id/progress/stream`)
 - `/api/v1/schedules/*` - Scheduled tests
 - `/api/v1/dashboard/*` - Aggregated statistics
+- `/api/v1/projects/:projectId/tests/:testId/files/*` - Test file management
 - `/api/health/*` - Health checks (basic, detailed, live, ready)
 
 ## Recording Format
@@ -368,7 +372,11 @@ The `.github/instructions/` folder contains context-specific rules that are auto
 - Dashboard with aggregated statistics
 - Worker process for test execution (configurable concurrency)
 - Web UI with Next.js 15 (App Router) + Tailwind CSS + shadcn/ui
-- 1,505+ unit tests across 51 test files
+- StorageService abstraction (Local + S3/RustFS providers)
+- Auto-bucket creation on startup
+- RustFS in Docker Compose (dev + production)
+- Security hardening (path traversal, null byte, header injection protection)
+- 1,630+ unit tests across 56 test files
 - Integration tests (API + browser)
 - CI/CD pipeline
 
@@ -377,6 +385,7 @@ The `.github/instructions/` folder contains context-specific rules that are auto
 - API integration tests in CI (PostgreSQL + Redis services)
 
 ### Planned 📋
+- Visual regression testing
 - Webhook notifications
 - Run comparison/history
 - Team/organization support
@@ -401,3 +410,7 @@ The `.github/instructions/` folder contains context-specific rules that are auto
 - **SSE has no replay** - Redis pub/sub; frontend merges DB data with SSE on reconnect
 - **Parent run tracking** - suite runs create child test runs with `parentRunId`
 - **Multi-browser runs** - tests can configure multiple browsers; results stored in `run_browser_results`
+- **Storage is abstracted** - use `StorageService` interface, never raw `fs` for user files (videos, screenshots, test files)
+- **RustFS in Docker** - S3-compatible storage; env vars: `RUSTFS_ACCESS_KEY`/`RUSTFS_SECRET_KEY`, health: `/health`, console: port 9001
+- **Auto-bucket creation** - `storage.init()` called on startup; creates S3 bucket if missing
+- **Two .env files** - root `.env` for Docker Compose vars, `packages/api/.env` for Node.js runtime vars

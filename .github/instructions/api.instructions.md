@@ -27,6 +27,7 @@ src/
 ├── auth/            # Authentication service
 ├── queues/          # BullMQ job processors
 ├── plugins/         # Fastify plugins
+├── storage/         # StorageService (Local + S3 providers)
 ├── redis/           # Redis client
 ├── errors/          # Error classes
 └── config/          # Environment config
@@ -185,3 +186,25 @@ export async function processTestRun(job: Job<TestRunJobData>) {
   // Use @saveaction/core to execute
 }
 ```
+
+## Storage Service
+
+Use the `StorageService` abstraction for all file operations (videos, screenshots, test files). Never use raw `fs` for user-uploaded content.
+
+```typescript
+// Access via Fastify decorator (routes) or constructor injection (services/workers)
+const storage = app.storage; // In routes
+const storage = createStorageService(env); // In worker
+
+// Upload/download/delete
+await storage.upload('videos/run-123.webm', buffer);
+const stream = await storage.getStream('screenshots/shot-1.png');
+await storage.delete('videos/old-run.webm');
+await storage.deletePrefix('test-files/test-456/');
+```
+
+**Key rules:**
+- Always validate storage keys — both providers reject path traversal (`..`), null bytes (`\0`), and leading slashes
+- Sanitize filenames before setting `Content-Disposition` headers
+- Call `storage.init()` on startup (auto-creates S3 bucket if missing)
+- Two providers: `LocalStorageProvider` (dev filesystem) and `S3StorageProvider` (RustFS/S3)

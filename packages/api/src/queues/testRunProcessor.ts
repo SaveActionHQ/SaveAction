@@ -37,6 +37,8 @@ import {
   type NavigationAction,
   type Recording,
 } from '@saveaction/core';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 
 /**
  * Options for creating the test run processor
@@ -45,6 +47,8 @@ export interface TestRunProcessorOptions {
   db: Database;
   /** Redis connection for publishing progress events */
   redis?: Redis;
+  /** Storage service for uploading videos/screenshots */
+  storage?: import('../storage/index.js').StorageService;
   videoStoragePath?: string;
   screenshotStoragePath?: string;
 }
@@ -609,6 +613,59 @@ export function createTestRunProcessor(
     // Execute
     const runner = new PlaywrightRunner(runOptions, reporter);
     const result = await runner.execute(params.recordingData);
+
+    // Upload video and screenshots to storage service (if S3, moves from local disk to object storage)
+    const storage = options.storage;
+    if (storage) {
+      // Upload video
+      if (result.video) {
+        try {
+          const videoBuffer = await fs.readFile(result.video);
+          const videoFilename = path.basename(result.video);
+          const videoKey = `videos/${videoFilename}`;
+          await storage.upload(videoKey, videoBuffer, 'video/webm');
+          result.video = videoKey;
+        } catch {
+          // Non-critical: video upload failure shouldn't fail the run
+          console.warn(`Failed to upload video to storage: ${result.video}`);
+        }
+      }
+
+      // Upload screenshots
+      if (result.screenshots && result.screenshots.length > 0) {
+        const uploadedScreenshots: string[] = [];
+        for (const screenshotLocalPath of result.screenshots) {
+          try {
+            const screenshotBuffer = await fs.readFile(screenshotLocalPath);
+            const screenshotFilename = path.basename(screenshotLocalPath);
+            const screenshotKey = `screenshots/${screenshotFilename}`;
+            await storage.upload(screenshotKey, screenshotBuffer, 'image/png');
+            uploadedScreenshots.push(screenshotKey);
+          } catch {
+            // Keep original path as fallback
+            uploadedScreenshots.push(screenshotLocalPath);
+          }
+        }
+        result.screenshots = uploadedScreenshots;
+      }
+
+      // Upload error screenshots
+      if (result.errors) {
+        for (const error of result.errors) {
+          if (error.screenshotPath) {
+            try {
+              const buf = await fs.readFile(error.screenshotPath);
+              const filename = path.basename(error.screenshotPath);
+              const key = `screenshots/${filename}`;
+              await storage.upload(key, buf, 'image/png');
+              error.screenshotPath = key;
+            } catch {
+              // Keep original path
+            }
+          }
+        }
+      }
+    }
 
     // Extract screenshot paths
     const screenshotPathsMap = new Map<string, string>();

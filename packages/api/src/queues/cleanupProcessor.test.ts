@@ -7,8 +7,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { Job } from 'bullmq';
 import type { CleanupJobData, CleanupJobResult } from './types.js';
-import fs from 'fs/promises';
-import path from 'path';
+import type { StorageService, StorageFileInfo } from '../storage/StorageService.js';
 
 // Mock the dependencies before importing
 vi.mock('../repositories/RunRepository.js', () => ({
@@ -17,15 +16,6 @@ vi.mock('../repositories/RunRepository.js', () => ({
     update: vi.fn(),
     findById: vi.fn(),
   })),
-}));
-
-vi.mock('fs/promises', () => ({
-  default: {
-    access: vi.fn(),
-    readdir: vi.fn(),
-    stat: vi.fn(),
-    unlink: vi.fn(),
-  },
 }));
 
 import {
@@ -40,6 +30,7 @@ describe('cleanupProcessor', () => {
   let mockJob: Job<CleanupJobData>;
   let mockRunRepository: any;
   let mockLogger: CleanupLogger;
+  let mockStorage: StorageService;
 
   const mockOrphanedRun = {
     id: 'run-123',
@@ -64,6 +55,18 @@ describe('cleanupProcessor', () => {
       error: vi.fn(),
       warn: vi.fn(),
       debug: vi.fn(),
+    };
+
+    mockStorage = {
+      init: vi.fn().mockResolvedValue(undefined),
+      upload: vi.fn().mockResolvedValue(undefined),
+      download: vi.fn().mockResolvedValue(Buffer.alloc(0)),
+      getStream: vi.fn(),
+      getSignedUrl: vi.fn().mockResolvedValue(''),
+      delete: vi.fn().mockResolvedValue(undefined),
+      deletePrefix: vi.fn().mockResolvedValue(undefined),
+      exists: vi.fn().mockResolvedValue(false),
+      list: vi.fn().mockResolvedValue([]),
     };
 
     // Setup mocks
@@ -91,6 +94,7 @@ describe('cleanupProcessor', () => {
         const processor = createCleanupProcessor({
           db: mockDb,
           logger: mockLogger,
+          storage: mockStorage,
           runTimeoutMs: 10 * 60 * 1000, // 10 minutes
         });
 
@@ -116,6 +120,7 @@ describe('cleanupProcessor', () => {
         const processor = createCleanupProcessor({
           db: mockDb,
           logger: mockLogger,
+          storage: mockStorage,
         });
 
         const result = await processor(mockJob);
@@ -139,6 +144,7 @@ describe('cleanupProcessor', () => {
         const processor = createCleanupProcessor({
           db: mockDb,
           logger: mockLogger,
+          storage: mockStorage,
         });
 
         const result = await processor(mockJob);
@@ -161,6 +167,7 @@ describe('cleanupProcessor', () => {
         const processor = createCleanupProcessor({
           db: mockDb,
           logger: mockLogger,
+          storage: mockStorage,
         });
 
         const result = await processor(mockJob);
@@ -176,13 +183,15 @@ describe('cleanupProcessor', () => {
         mockJob.data.cleanupType = 'old-videos';
       });
 
-      it('should skip if video storage path does not exist', async () => {
-        (fs.access as any).mockRejectedValue(new Error('ENOENT'));
+      it('should skip if video storage prefix has no files', async () => {
+        const error = new Error('ENOENT') as any;
+        error.code = 'ENOENT';
+        (mockStorage.list as any).mockRejectedValue(error);
 
         const processor = createCleanupProcessor({
           db: mockDb,
           logger: mockLogger,
-          videoStoragePath: '/path/to/videos',
+          storage: mockStorage,
         });
 
         const result = await processor(mockJob);
@@ -193,92 +202,77 @@ describe('cleanupProcessor', () => {
           itemsDeleted: 0,
           errors: [],
         });
-        expect(mockLogger.info).toHaveBeenCalledWith(
-          'Video storage path does not exist, skipping cleanup',
-          expect.any(Object)
-        );
+        expect(mockLogger.info).toHaveBeenCalledWith('videos storage not found, skipping cleanup');
       });
 
       it('should delete old video files', async () => {
-        (fs.access as any).mockResolvedValue(undefined);
-        (fs.readdir as any).mockResolvedValue([
-          { name: 'run-123.webm', isFile: () => true },
-          { name: 'run-456.webm', isFile: () => true },
-        ]);
-        // Make files old (31 days old)
-        (fs.stat as any).mockResolvedValue({
-          mtimeMs: Date.now() - 31 * 24 * 60 * 60 * 1000,
-        });
-        (fs.unlink as any).mockResolvedValue(undefined);
+        const oldDate = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
+        (mockStorage.list as any).mockResolvedValue([
+          { key: 'videos/run-123.webm', size: 1000, lastModified: oldDate },
+          { key: 'videos/run-456.webm', size: 2000, lastModified: oldDate },
+        ] satisfies StorageFileInfo[]);
 
         const processor = createCleanupProcessor({
           db: mockDb,
           logger: mockLogger,
-          videoStoragePath: '/path/to/videos',
+          storage: mockStorage,
           videoRetentionDays: 30,
         });
 
         const result = await processor(mockJob);
 
-        expect(fs.unlink).toHaveBeenCalledTimes(2);
+        expect(mockStorage.delete).toHaveBeenCalledTimes(2);
+        expect(mockStorage.delete).toHaveBeenCalledWith('videos/run-123.webm');
+        expect(mockStorage.delete).toHaveBeenCalledWith('videos/run-456.webm');
         expect(result.itemsProcessed).toBe(2);
         expect(result.itemsDeleted).toBe(2);
       });
 
       it('should not delete recent video files', async () => {
-        (fs.access as any).mockResolvedValue(undefined);
-        (fs.readdir as any).mockResolvedValue([{ name: 'run-123.webm', isFile: () => true }]);
-        // Make file recent (1 day old)
-        (fs.stat as any).mockResolvedValue({
-          mtimeMs: Date.now() - 1 * 24 * 60 * 60 * 1000,
-        });
+        const recentDate = new Date(Date.now() - 1 * 24 * 60 * 60 * 1000);
+        (mockStorage.list as any).mockResolvedValue([
+          { key: 'videos/run-123.webm', size: 1000, lastModified: recentDate },
+        ] satisfies StorageFileInfo[]);
 
         const processor = createCleanupProcessor({
           db: mockDb,
           logger: mockLogger,
-          videoStoragePath: '/path/to/videos',
+          storage: mockStorage,
           videoRetentionDays: 30,
         });
 
         const result = await processor(mockJob);
 
-        expect(fs.unlink).not.toHaveBeenCalled();
+        expect(mockStorage.delete).not.toHaveBeenCalled();
         expect(result.itemsDeleted).toBe(0);
       });
 
       it('should skip non-video files', async () => {
-        (fs.access as any).mockResolvedValue(undefined);
-        (fs.readdir as any).mockResolvedValue([
-          { name: 'readme.txt', isFile: () => true },
-          { name: 'logs', isFile: () => false }, // directory
-          { name: 'run-123.webm', isFile: () => true },
-        ]);
-        (fs.stat as any).mockResolvedValue({
-          mtimeMs: Date.now() - 31 * 24 * 60 * 60 * 1000,
-        });
-        (fs.unlink as any).mockResolvedValue(undefined);
+        const oldDate = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
+        (mockStorage.list as any).mockResolvedValue([
+          { key: 'videos/readme.txt', size: 100, lastModified: oldDate },
+          { key: 'videos/run-123.webm', size: 1000, lastModified: oldDate },
+        ] satisfies StorageFileInfo[]);
 
         const processor = createCleanupProcessor({
           db: mockDb,
           logger: mockLogger,
-          videoStoragePath: '/path/to/videos',
+          storage: mockStorage,
         });
 
         const result = await processor(mockJob);
 
         // Only the .webm file should be processed
         expect(result.itemsProcessed).toBe(1);
-        expect(fs.unlink).toHaveBeenCalledTimes(1);
+        expect(mockStorage.delete).toHaveBeenCalledTimes(1);
+        expect(mockStorage.delete).toHaveBeenCalledWith('videos/run-123.webm');
       });
 
       it('should not delete video if run is still active', async () => {
-        (fs.access as any).mockResolvedValue(undefined);
-        (fs.readdir as any).mockResolvedValue([
-          { name: 'run-active-123.webm', isFile: () => true },
-        ]);
-        (fs.stat as any).mockResolvedValue({
-          mtimeMs: Date.now() - 31 * 24 * 60 * 60 * 1000,
-        });
+        const oldDate = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
+        (mockStorage.list as any).mockResolvedValue([
+          { key: 'videos/run-active-123.webm', size: 1000, lastModified: oldDate },
+        ] satisfies StorageFileInfo[]);
         // Run is still active
         mockRunRepository.findById.mockResolvedValue({
           id: 'active-123',
@@ -288,50 +282,46 @@ describe('cleanupProcessor', () => {
         const processor = createCleanupProcessor({
           db: mockDb,
           logger: mockLogger,
-          videoStoragePath: '/path/to/videos',
+          storage: mockStorage,
         });
 
         const result = await processor(mockJob);
 
-        expect(fs.unlink).not.toHaveBeenCalled();
+        expect(mockStorage.delete).not.toHaveBeenCalled();
         expect(result.itemsDeleted).toBe(0);
       });
 
       it('should use maxAgeDays from job data if provided', async () => {
         mockJob.data.maxAgeDays = 7;
-        (fs.access as any).mockResolvedValue(undefined);
-        (fs.readdir as any).mockResolvedValue([{ name: 'run-123.webm', isFile: () => true }]);
-        // File is 10 days old (older than 7 days)
-        (fs.stat as any).mockResolvedValue({
-          mtimeMs: Date.now() - 10 * 24 * 60 * 60 * 1000,
-        });
-        (fs.unlink as any).mockResolvedValue(undefined);
+        const oldDate = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000); // 10 days old
+        (mockStorage.list as any).mockResolvedValue([
+          { key: 'videos/run-123.webm', size: 1000, lastModified: oldDate },
+        ] satisfies StorageFileInfo[]);
 
         const processor = createCleanupProcessor({
           db: mockDb,
           logger: mockLogger,
-          videoStoragePath: '/path/to/videos',
+          storage: mockStorage,
           videoRetentionDays: 30, // Default is 30, but job specifies 7
         });
 
         const result = await processor(mockJob);
 
-        expect(fs.unlink).toHaveBeenCalled();
+        expect(mockStorage.delete).toHaveBeenCalled();
         expect(result.itemsDeleted).toBe(1);
       });
 
       it('should handle file deletion errors', async () => {
-        (fs.access as any).mockResolvedValue(undefined);
-        (fs.readdir as any).mockResolvedValue([{ name: 'run-123.webm', isFile: () => true }]);
-        (fs.stat as any).mockResolvedValue({
-          mtimeMs: Date.now() - 31 * 24 * 60 * 60 * 1000,
-        });
-        (fs.unlink as any).mockRejectedValue(new Error('Permission denied'));
+        const oldDate = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
+        (mockStorage.list as any).mockResolvedValue([
+          { key: 'videos/run-123.webm', size: 1000, lastModified: oldDate },
+        ] satisfies StorageFileInfo[]);
+        (mockStorage.delete as any).mockRejectedValue(new Error('Permission denied'));
 
         const processor = createCleanupProcessor({
           db: mockDb,
           logger: mockLogger,
-          videoStoragePath: '/path/to/videos',
+          storage: mockStorage,
         });
 
         const result = await processor(mockJob);
@@ -347,13 +337,15 @@ describe('cleanupProcessor', () => {
         mockJob.data.cleanupType = 'old-screenshots';
       });
 
-      it('should skip if screenshot storage path does not exist', async () => {
-        (fs.access as any).mockRejectedValue(new Error('ENOENT'));
+      it('should skip if screenshot storage prefix has no files', async () => {
+        const error = new Error('ENOENT') as any;
+        error.code = 'ENOENT';
+        (mockStorage.list as any).mockRejectedValue(error);
 
         const processor = createCleanupProcessor({
           db: mockDb,
           logger: mockLogger,
-          screenshotStoragePath: '/path/to/screenshots',
+          storage: mockStorage,
         });
 
         const result = await processor(mockJob);
@@ -365,116 +357,96 @@ describe('cleanupProcessor', () => {
           errors: [],
         });
         expect(mockLogger.info).toHaveBeenCalledWith(
-          'Screenshot storage path does not exist, skipping cleanup',
-          expect.any(Object)
+          'screenshots storage not found, skipping cleanup'
         );
       });
 
       it('should delete old screenshot files (png)', async () => {
-        (fs.access as any).mockResolvedValue(undefined);
-        (fs.readdir as any).mockResolvedValue([
-          { name: 'run-123-1.png', isFile: () => true },
-          { name: 'run-456-2.png', isFile: () => true },
-        ]);
-        // Make files old (31 days old)
-        (fs.stat as any).mockResolvedValue({
-          mtimeMs: Date.now() - 31 * 24 * 60 * 60 * 1000,
-        });
-        (fs.unlink as any).mockResolvedValue(undefined);
+        const oldDate = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
+        (mockStorage.list as any).mockResolvedValue([
+          { key: 'screenshots/run-123-1.png', size: 500, lastModified: oldDate },
+          { key: 'screenshots/run-456-2.png', size: 600, lastModified: oldDate },
+        ] satisfies StorageFileInfo[]);
 
         const processor = createCleanupProcessor({
           db: mockDb,
           logger: mockLogger,
-          screenshotStoragePath: '/path/to/screenshots',
+          storage: mockStorage,
           screenshotRetentionDays: 30,
         });
 
         const result = await processor(mockJob);
 
-        expect(fs.unlink).toHaveBeenCalledTimes(2);
+        expect(mockStorage.delete).toHaveBeenCalledTimes(2);
         expect(result.itemsProcessed).toBe(2);
         expect(result.itemsDeleted).toBe(2);
       });
 
       it('should delete old screenshot files (jpg and jpeg)', async () => {
-        (fs.access as any).mockResolvedValue(undefined);
-        (fs.readdir as any).mockResolvedValue([
-          { name: 'run-123.jpg', isFile: () => true },
-          { name: 'run-456.jpeg', isFile: () => true },
-        ]);
-        (fs.stat as any).mockResolvedValue({
-          mtimeMs: Date.now() - 31 * 24 * 60 * 60 * 1000,
-        });
-        (fs.unlink as any).mockResolvedValue(undefined);
+        const oldDate = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
+        (mockStorage.list as any).mockResolvedValue([
+          { key: 'screenshots/run-123.jpg', size: 500, lastModified: oldDate },
+          { key: 'screenshots/run-456.jpeg', size: 600, lastModified: oldDate },
+        ] satisfies StorageFileInfo[]);
 
         const processor = createCleanupProcessor({
           db: mockDb,
           logger: mockLogger,
-          screenshotStoragePath: '/path/to/screenshots',
+          storage: mockStorage,
           screenshotRetentionDays: 30,
         });
 
         const result = await processor(mockJob);
 
-        expect(fs.unlink).toHaveBeenCalledTimes(2);
+        expect(mockStorage.delete).toHaveBeenCalledTimes(2);
         expect(result.itemsProcessed).toBe(2);
         expect(result.itemsDeleted).toBe(2);
       });
 
       it('should not delete recent screenshot files', async () => {
-        (fs.access as any).mockResolvedValue(undefined);
-        (fs.readdir as any).mockResolvedValue([{ name: 'run-123.png', isFile: () => true }]);
-        // Make file recent (1 day old)
-        (fs.stat as any).mockResolvedValue({
-          mtimeMs: Date.now() - 1 * 24 * 60 * 60 * 1000,
-        });
+        const recentDate = new Date(Date.now() - 1 * 24 * 60 * 60 * 1000);
+        (mockStorage.list as any).mockResolvedValue([
+          { key: 'screenshots/run-123.png', size: 500, lastModified: recentDate },
+        ] satisfies StorageFileInfo[]);
 
         const processor = createCleanupProcessor({
           db: mockDb,
           logger: mockLogger,
-          screenshotStoragePath: '/path/to/screenshots',
+          storage: mockStorage,
           screenshotRetentionDays: 30,
         });
 
         const result = await processor(mockJob);
 
-        expect(fs.unlink).not.toHaveBeenCalled();
+        expect(mockStorage.delete).not.toHaveBeenCalled();
         expect(result.itemsDeleted).toBe(0);
       });
 
       it('should skip non-screenshot files', async () => {
-        (fs.access as any).mockResolvedValue(undefined);
-        (fs.readdir as any).mockResolvedValue([
-          { name: 'readme.txt', isFile: () => true },
-          { name: 'thumbnails', isFile: () => false }, // directory
-          { name: 'run-123.png', isFile: () => true },
-        ]);
-        (fs.stat as any).mockResolvedValue({
-          mtimeMs: Date.now() - 31 * 24 * 60 * 60 * 1000,
-        });
-        (fs.unlink as any).mockResolvedValue(undefined);
+        const oldDate = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
+        (mockStorage.list as any).mockResolvedValue([
+          { key: 'screenshots/readme.txt', size: 100, lastModified: oldDate },
+          { key: 'screenshots/run-123.png', size: 500, lastModified: oldDate },
+        ] satisfies StorageFileInfo[]);
 
         const processor = createCleanupProcessor({
           db: mockDb,
           logger: mockLogger,
-          screenshotStoragePath: '/path/to/screenshots',
+          storage: mockStorage,
         });
 
         const result = await processor(mockJob);
 
         // Only the .png file should be processed
         expect(result.itemsProcessed).toBe(1);
-        expect(fs.unlink).toHaveBeenCalledTimes(1);
+        expect(mockStorage.delete).toHaveBeenCalledTimes(1);
       });
 
       it('should not delete screenshot if run is still active', async () => {
-        (fs.access as any).mockResolvedValue(undefined);
-        (fs.readdir as any).mockResolvedValue([
-          { name: 'run-active-123-1.png', isFile: () => true },
-        ]);
-        (fs.stat as any).mockResolvedValue({
-          mtimeMs: Date.now() - 31 * 24 * 60 * 60 * 1000,
-        });
+        const oldDate = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
+        (mockStorage.list as any).mockResolvedValue([
+          { key: 'screenshots/run-active-123-1.png', size: 500, lastModified: oldDate },
+        ] satisfies StorageFileInfo[]);
         // Run is still active
         mockRunRepository.findById.mockResolvedValue({
           id: 'active-123',
@@ -484,50 +456,46 @@ describe('cleanupProcessor', () => {
         const processor = createCleanupProcessor({
           db: mockDb,
           logger: mockLogger,
-          screenshotStoragePath: '/path/to/screenshots',
+          storage: mockStorage,
         });
 
         const result = await processor(mockJob);
 
-        expect(fs.unlink).not.toHaveBeenCalled();
+        expect(mockStorage.delete).not.toHaveBeenCalled();
         expect(result.itemsDeleted).toBe(0);
       });
 
       it('should use maxAgeDays from job data if provided', async () => {
         mockJob.data.maxAgeDays = 7;
-        (fs.access as any).mockResolvedValue(undefined);
-        (fs.readdir as any).mockResolvedValue([{ name: 'run-123.png', isFile: () => true }]);
-        // File is 10 days old (older than 7 days)
-        (fs.stat as any).mockResolvedValue({
-          mtimeMs: Date.now() - 10 * 24 * 60 * 60 * 1000,
-        });
-        (fs.unlink as any).mockResolvedValue(undefined);
+        const oldDate = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000); // 10 days old
+        (mockStorage.list as any).mockResolvedValue([
+          { key: 'screenshots/run-123.png', size: 500, lastModified: oldDate },
+        ] satisfies StorageFileInfo[]);
 
         const processor = createCleanupProcessor({
           db: mockDb,
           logger: mockLogger,
-          screenshotStoragePath: '/path/to/screenshots',
+          storage: mockStorage,
           screenshotRetentionDays: 30, // Default is 30, but job specifies 7
         });
 
         const result = await processor(mockJob);
 
-        expect(fs.unlink).toHaveBeenCalled();
+        expect(mockStorage.delete).toHaveBeenCalled();
         expect(result.itemsDeleted).toBe(1);
       });
 
       it('should handle file deletion errors', async () => {
-        (fs.access as any).mockResolvedValue(undefined);
-        (fs.readdir as any).mockResolvedValue([{ name: 'run-123.png', isFile: () => true }]);
-        (fs.stat as any).mockResolvedValue({
-          mtimeMs: Date.now() - 31 * 24 * 60 * 60 * 1000,
-        });
-        (fs.unlink as any).mockRejectedValue(new Error('Permission denied'));
+        const oldDate = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
+        (mockStorage.list as any).mockResolvedValue([
+          { key: 'screenshots/run-123.png', size: 500, lastModified: oldDate },
+        ] satisfies StorageFileInfo[]);
+        (mockStorage.delete as any).mockRejectedValue(new Error('Permission denied'));
 
         const processor = createCleanupProcessor({
           db: mockDb,
           logger: mockLogger,
-          screenshotStoragePath: '/path/to/screenshots',
+          storage: mockStorage,
         });
 
         const result = await processor(mockJob);
@@ -545,6 +513,7 @@ describe('cleanupProcessor', () => {
         const processor = createCleanupProcessor({
           db: mockDb,
           logger: mockLogger,
+          storage: mockStorage,
         });
 
         const result = await processor(mockJob);
@@ -569,6 +538,7 @@ describe('cleanupProcessor', () => {
         const processor = createCleanupProcessor({
           db: mockDb,
           logger: mockLogger,
+          storage: mockStorage,
         });
 
         const result = await processor(mockJob);

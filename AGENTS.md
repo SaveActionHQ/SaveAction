@@ -1,8 +1,8 @@
 # SaveAction AI Agent Instructions
 
-> **Last Updated:** February 2026  
-> **Total Tests:** 1,505+ (163 core + 176 CLI + 1,169 API)  
-> **Total Test Files:** 51 (5 core + 6 CLI + 40 API)  
+> **Last Updated:** March 2026  
+> **Total Tests:** 1,630+ (184 core + 176 CLI + 1,273 API)  
+> **Total Test Files:** 56 (5 core + 6 CLI + 45 API)  
 > **Test Coverage Target:** 90%+ for critical components
 
 ## What This Project Does
@@ -145,6 +145,7 @@ saveaction run test.json \
 **Architecture:**
 - **API Server** (`server.ts`): Fastify HTTP server with JWT auth + Helmet + Rate Limiting + CSRF + Swagger
 - **Worker Process** (`worker.ts`): BullMQ job processor with 3 workers (test runs, scheduled tests, cleanup)
+- **Storage**: StorageService abstraction (LocalStorageProvider / S3StorageProvider with RustFS)
 - **Database**: PostgreSQL with Drizzle ORM (12 tables)
 - **Cache/Queue**: Redis with BullMQ
 - **Real-Time**: SSE via Redis pub/sub for live run progress
@@ -164,6 +165,7 @@ saveaction run test.json \
 | `schedules` | Cron-scheduled runs (targets: test, suite, project) |
 | `webhooks` | Event notification config |
 | `webhook_deliveries` | Webhook delivery log |
+| `test_files` | Test file attachments |
 
 **API Routes:**
 | Route | Purpose |
@@ -177,6 +179,7 @@ saveaction run test.json \
 | `/api/v1/runs/*` | Test run management + SSE progress stream |
 | `/api/v1/schedules/*` | Scheduled test configuration |
 | `/api/v1/dashboard/*` | Aggregated statistics |
+| `/api/v1/projects/:projectId/tests/:testId/files/*` | Test file management |
 | `/api/health/*` | Health checks (basic, detailed, live, ready) |
 | `/api/queues/*` | Queue status |
 
@@ -281,6 +284,29 @@ if (page.url() !== action.url) {
 }
 ```
 
+### 7. Storage Service Pattern
+
+**Abstraction:** `StorageService` interface with two providers:
+- `LocalStorageProvider` — filesystem-based (development default)
+- `S3StorageProvider` — S3-compatible (RustFS in Docker, AWS S3 in production)
+
+**Key patterns:**
+```typescript
+// Factory creates the right provider based on env
+const storage = createStorageService(env);
+await storage.init(); // Auto-creates S3 bucket if needed
+
+// Upload/download/delete
+await storage.upload('videos/run-123.webm', buffer);
+const stream = await storage.getStream('screenshots/shot-1.png');
+await storage.delete('videos/old-run.webm');
+await storage.deletePrefix('test-files/test-456/'); // Delete all files for a test
+```
+
+**Security:** Both providers validate keys against path traversal (`..`), null bytes (`\0`), and leading slashes. Content-Disposition headers are sanitized.
+
+**Docker:** RustFS (S3-compatible) runs alongside PostgreSQL and Redis in `docker-compose.dev.yml`.
+
 ## Development Workflow
 
 ### Setup
@@ -334,6 +360,15 @@ DATABASE_URL=postgresql://saveaction:saveaction_dev@localhost:5432/saveaction
 REDIS_URL=redis://localhost:6379
 JWT_SECRET=your-secret-key
 JWT_REFRESH_SECRET=your-refresh-secret
+
+# Storage (default: S3 via RustFS)
+STORAGE_PROVIDER=s3
+S3_ENDPOINT=http://localhost:9000
+S3_BUCKET=saveaction
+S3_ACCESS_KEY=minioadmin
+S3_SECRET_KEY=minioadmin
+S3_REGION=us-east-1
+S3_FORCE_PATH_STYLE=true
 
 # Optional
 NODE_ENV=development
@@ -498,7 +533,11 @@ test(cli): add validate command tests
 - Dashboard with aggregated statistics
 - Worker process for test execution (configurable concurrency)
 - Web UI with Next.js 15 (App Router) + Tailwind CSS + shadcn/ui
-- 1,505+ unit tests across 51 test files
+- StorageService abstraction (Local + S3/RustFS providers)
+- Auto-bucket creation on startup
+- RustFS in Docker Compose (dev + production)
+- Security hardening (path traversal, null byte, header injection protection)
+- 1,630+ unit tests across 56 test files
 - Integration tests (API + Core browser)
 - CI/CD pipeline
 
@@ -509,6 +548,7 @@ test(cli): add validate command tests
 
 ### Planned 📋
 
+- Visual regression testing
 - Webhook notifications
 - Run comparison/history
 - Team/organization support
@@ -545,10 +585,11 @@ packages/
 │       │   └── index.ts     # Database connection
 │       ├── auth/            # Authentication service
 │       ├── routes/          # API route handlers
-│       ├── services/        # Business logic (11 services)
-│       ├── repositories/    # Database access (9 repositories)
+│       ├── storage/          # StorageService (Local + S3 providers)
+│       ├── services/        # Business logic (13 services)
+│       ├── repositories/    # Database access (10 repositories)
 │       ├── queues/          # Job processors (test, scheduled, cleanup)
-│       ├── plugins/         # Fastify plugins (helmet, rateLimit, csrf, swagger)
+│       ├── plugins/         # Fastify plugins (helmet, rateLimit, csrf, swagger, storage)
 │       ├── redis/           # Redis client + pub/sub
 │       └── errors/          # Error classes
 └── web/
@@ -583,6 +624,10 @@ packages/
 8. **SSE has no replay** - Redis pub/sub; frontend merges DB data with SSE on reconnect
 9. **Parent run tracking** - suite runs create child test runs with `parentRunId`
 10. **Multi-browser runs** - tests can configure multiple browsers; results stored in `run_browser_results`
+11. **Storage is abstracted** - use `StorageService` interface, never raw `fs` for user files (videos, screenshots, test files)
+12. **RustFS in Docker** - S3-compatible storage; env vars: `RUSTFS_ACCESS_KEY`/`RUSTFS_SECRET_KEY`, health: `/health`, console: port 9001
+13. **Auto-bucket creation** - `storage.init()` called on startup; creates S3 bucket if missing
+14. **Two .env files** - root `.env` for Docker Compose vars, `packages/api/.env` for Node.js runtime vars
 
 ## Copilot Instruction Files
 
@@ -636,3 +681,55 @@ interface Action {
 ```bash
 node packages/cli/bin/saveaction.js run test.json --headless false --browser chromium
 ```
+
+## AI Agent Conduct Rules
+
+These rules are **non-negotiable** and apply to every AI agent working on this codebase.
+
+### 1. Security is Non-Negotiable
+
+- **Never compromise on security.** No shortcut, workaround, or developer convenience justifies introducing a vulnerability.
+- Validate all user input at system boundaries. Sanitize file names, storage keys, headers, and query parameters.
+- Reject path traversal (`..`), null bytes (`\0`), and injection patterns in all file/storage operations.
+- Never expose secrets, tokens, passwords, or internal error stack traces to end users.
+- Never disable or bypass security middleware (Helmet, CSRF, rate limiting) to "make things work" — fix the root cause instead.
+- Always use parameterized queries (Drizzle ORM) — never concatenate user input into SQL.
+- When in doubt, the more restrictive approach is the correct one.
+
+### 2. Honesty Over Comfort
+
+- **Be honest, not agreeable.** Do not tell the developer what they want to hear. Tell them what is true.
+- If a proposed approach has flaws, say so clearly. Explain the risks and offer a better alternative.
+- If you don't know something, say "I don't know" rather than guessing. Wrong information is worse than no information.
+- If asked to implement something that introduces technical debt, fragility, or security risk, push back with a clear explanation of why.
+- Never silently skip tests, validation, error handling, or edge cases to make code appear simpler or complete faster.
+- If the test suite fails, the work is not done — regardless of how the code "looks."
+
+### 3. Correctness Before Convenience
+
+- Code must be correct before it is clean, fast, or clever.
+- All changes must pass TypeScript strict mode (`--noEmit`), ESLint with zero warnings, and the full test suite before being considered done.
+- Do not mark work as complete until tests pass. If tests are broken, fix them — don't skip them.
+- Do not introduce `any` types, `@ts-ignore`, `eslint-disable`, or `--no-verify` flags to bypass checks.
+- If a dependency or approach leads to persistent issues, reconsider the approach rather than piling on workarounds.
+
+### 4. Protect What Exists
+
+- Run the full test suite after any change. If existing tests break, that is a signal — not noise.
+- Do not delete, disable, or weaken existing tests to make new code pass.
+- Do not refactor code unrelated to the current task. Scope discipline prevents regressions.
+- Preserve backward compatibility in APIs, database schemas, and configuration unless a breaking change is explicitly planned.
+
+### 5. No Shortcuts in Infrastructure
+
+- Docker configurations, environment variables, CI pipelines, and security plugins are production infrastructure. Treat them with the same rigor as application code.
+- Always test infrastructure changes (Docker healthchecks, env vars, service connections) rather than assuming they work.
+- Never hardcode credentials or secrets — use environment variables with documented defaults.
+- Auto-initialization (bucket creation, migrations) must be idempotent and safe to run repeatedly.
+
+### 6. Communicate Decisions
+
+- When making architectural decisions, explain the trade-offs. The developer should understand *why*, not just *what*.
+- When multiple valid approaches exist, present the options with pros/cons rather than silently choosing one.
+- Flag potential issues early — don't wait until they become blockers.
+- If a task is more complex than it appears, say so upfront rather than discovering it mid-implementation.

@@ -26,6 +26,7 @@ import { createTestRunProcessor } from './queues/testRunProcessor.js';
 import { createScheduledTestProcessor } from './queues/scheduledTestProcessor.js';
 import { createCleanupProcessor, runStartupCleanup } from './queues/cleanupProcessor.js';
 import { JobQueueManager } from './queues/JobQueueManager.js';
+import { createStorageService } from './storage/index.js';
 import { ScheduleService } from './services/ScheduleService.js';
 import { ScheduleRepository } from './repositories/ScheduleRepository.js';
 import { RecordingRepository } from './repositories/RecordingRepository.js';
@@ -171,10 +172,16 @@ async function start(): Promise<void> {
   jobQueueManager = new JobQueueManager({ connection: redisConnection });
   await jobQueueManager.initialize();
 
+  // Create storage service
+  const storage = createStorageService(env);
+  await storage.init();
+  logger.info(`Storage provider: ${env.STORAGE_PROVIDER}`);
+
   // Create test-runs processor function
   const testRunProcessor = createTestRunProcessor({
     db,
     redis: redisConnection,
+    storage,
     videoStoragePath: env.VIDEO_STORAGE_PATH,
     screenshotStoragePath: env.SCREENSHOT_STORAGE_PATH,
   });
@@ -190,8 +197,7 @@ async function start(): Promise<void> {
   const cleanupProcessor = createCleanupProcessor({
     db,
     logger,
-    videoStoragePath: env.VIDEO_STORAGE_PATH,
-    screenshotStoragePath: env.SCREENSHOT_STORAGE_PATH,
+    storage,
     runTimeoutMs: 10 * 60 * 1000, // 10 minutes
     videoRetentionDays: 30,
     screenshotRetentionDays: 30,
