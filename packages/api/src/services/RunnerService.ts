@@ -116,7 +116,10 @@ export type ListRunsQuery = z.infer<typeof listRunsQuerySchema>;
 export const queueTestRunSchema = z.object({
   testId: z.string().uuid(),
   /** Override browsers from test config */
-  browsers: z.array(z.enum(['chromium', 'firefox', 'webkit'])).min(1).optional(),
+  browsers: z
+    .array(z.enum(['chromium', 'firefox', 'webkit']))
+    .min(1)
+    .optional(),
   /** Override parallel browsers setting */
   parallelBrowsers: z.boolean().optional(),
   /** Override headless from test config */
@@ -133,7 +136,10 @@ export const queueTestRunSchema = z.object({
 export const queueSuiteRunSchema = z.object({
   suiteId: z.string().uuid(),
   /** Override browsers for all tests */
-  browsers: z.array(z.enum(['chromium', 'firefox', 'webkit'])).min(1).optional(),
+  browsers: z
+    .array(z.enum(['chromium', 'firefox', 'webkit']))
+    .min(1)
+    .optional(),
   /** Override parallel browsers setting */
   parallelBrowsers: z.boolean().optional(),
   /** Override headless for all tests */
@@ -209,7 +215,7 @@ export class RunnerService {
     _options: RunnerServiceOptions = {},
     private readonly testRepository?: TestRepository,
     private readonly testSuiteRepository?: TestSuiteRepository,
-    private readonly browserResultRepository?: RunBrowserResultRepository,
+    private readonly browserResultRepository?: RunBrowserResultRepository
   ) {
     // Options will be used in future for building run configuration
   }
@@ -301,7 +307,12 @@ export class RunnerService {
    * Creates a run record, creates browser result rows for each browser,
    * and queues a job for the worker to execute.
    */
-  async queueTestRun(userId: string, projectId: string, request: QueueTestRunRequest, options?: { parentRunId?: string }): Promise<SafeRun> {
+  async queueTestRun(
+    userId: string,
+    projectId: string,
+    request: QueueTestRunRequest,
+    options?: { parentRunId?: string }
+  ): Promise<SafeRun> {
     const validated = queueTestRunSchema.parse(request);
 
     if (!this.testRepository) {
@@ -330,14 +341,24 @@ export class RunnerService {
     }
 
     // Determine browsers and config
-    const browsers = validated.browsers ?? (test.browsers as Array<'chromium' | 'firefox' | 'webkit'>);
-    const testConfig = test.config as { headless?: boolean; timeout?: number; video?: boolean; screenshot?: string; parallelBrowsers?: boolean } | null;
+    const browsers =
+      validated.browsers ?? (test.browsers as Array<'chromium' | 'firefox' | 'webkit'>);
+    const testConfig = test.config as {
+      headless?: boolean;
+      timeout?: number;
+      video?: boolean;
+      screenshot?: string;
+      parallelBrowsers?: boolean;
+      retries?: number;
+    } | null;
     const headless = validated.headless ?? testConfig?.headless ?? true;
     const timeout = validated.timeout ?? testConfig?.timeout ?? 30000;
     const parallelBrowsers = validated.parallelBrowsers ?? testConfig?.parallelBrowsers ?? true;
     const videoEnabled = testConfig?.video ?? false;
     const screenshotEnabled = testConfig?.screenshot !== 'off';
-    const screenshotMode = testConfig?.screenshot === 'on' ? 'always' as const : 'on-failure' as const;
+    const screenshotMode =
+      testConfig?.screenshot === 'on' ? ('always' as const) : ('on-failure' as const);
+    const maxRetries = testConfig?.retries ?? 0;
 
     // Create run record
     const runData: RunCreateData = {
@@ -357,13 +378,14 @@ export class RunnerService {
       screenshotEnabled,
       timeout,
       triggeredBy: validated.triggeredBy ?? 'manual',
+      maxRetries,
     };
 
     const run = await this.runRepository.create(runData);
 
     // Create browser result rows for each browser
     if (this.browserResultRepository) {
-      const browserResultData = browsers.map(browser => ({
+      const browserResultData = browsers.map((browser) => ({
         userId,
         runId: run.id,
         testId: test.id,
@@ -421,7 +443,11 @@ export class RunnerService {
    * Creates a parent run for the suite, then queues individual test runs
    * for each test in the suite.
    */
-  async queueSuiteRun(userId: string, projectId: string, request: QueueSuiteRunRequest): Promise<{ suiteRun: SafeRun; testRuns: SafeRun[] }> {
+  async queueSuiteRun(
+    userId: string,
+    projectId: string,
+    request: QueueSuiteRunRequest
+  ): Promise<{ suiteRun: SafeRun; testRuns: SafeRun[] }> {
     const validated = queueSuiteRunSchema.parse(request);
 
     if (!this.testRepository || !this.testSuiteRepository) {
@@ -470,14 +496,19 @@ export class RunnerService {
     const testRuns: SafeRun[] = [];
     for (const test of tests) {
       try {
-        const testRun = await this.queueTestRun(userId, projectId, {
-          testId: test.id,
-          browsers: validated.browsers,
-          parallelBrowsers: validated.parallelBrowsers,
-          headless: validated.headless,
-          timeout: validated.timeout,
-          triggeredBy: validated.triggeredBy,
-        }, { parentRunId: suiteRun.id });
+        const testRun = await this.queueTestRun(
+          userId,
+          projectId,
+          {
+            testId: test.id,
+            browsers: validated.browsers,
+            parallelBrowsers: validated.parallelBrowsers,
+            headless: validated.headless,
+            timeout: validated.timeout,
+            triggeredBy: validated.triggeredBy,
+          },
+          { parentRunId: suiteRun.id }
+        );
         testRuns.push(testRun);
       } catch {
         // If individual test queueing fails, continue with others
@@ -557,7 +588,10 @@ export class RunnerService {
   /**
    * Get browser results for a run (matrix view)
    */
-  async getBrowserResults(userId: string, runId: string): Promise<import('../repositories/RunBrowserResultRepository.js').SafeBrowserResult[]> {
+  async getBrowserResults(
+    userId: string,
+    runId: string
+  ): Promise<import('../repositories/RunBrowserResultRepository.js').SafeBrowserResult[]> {
     await this.getRunById(userId, runId);
     if (!this.browserResultRepository) {
       return [];

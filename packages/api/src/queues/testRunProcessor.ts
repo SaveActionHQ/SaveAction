@@ -429,6 +429,42 @@ export function createTestRunProcessor(
   const progressPublisher = redis ? new RunProgressPublisher(redis) : undefined;
 
   /**
+   * Compute flaky status for a test based on recent run history.
+   * A test is considered flaky if its pass rate is between 20% and 80%
+   * over its last 10 completed runs.
+   */
+  async function computeFlakyStatus(testId: string): Promise<void> {
+    try {
+      const recentRuns = await runRepository.findRecentByTestId(testId, 10);
+
+      if (recentRuns.length < 3) {
+        // Not enough data to determine flakiness
+        await testRepository.updateFlakyStatus(testId, false, 0);
+        return;
+      }
+
+      const passed = recentRuns.filter((r) => r.status === 'passed').length;
+      const total = recentRuns.length;
+      const passRate = (passed / total) * 100;
+
+      // Flaky = inconsistent results (20-80% pass rate)
+      const isFlaky = passRate >= 20 && passRate <= 80;
+      const flakyRate = Math.round(passRate * 10) / 10;
+
+      await testRepository.updateFlakyStatus(testId, isFlaky, flakyRate);
+
+      if (isFlaky) {
+        console.log(
+          `[Worker] Test ${testId} marked as flaky (pass rate: ${flakyRate}% over ${total} runs)`
+        );
+      }
+    } catch (error) {
+      // Non-critical: don't fail the run if flaky detection errors
+      console.error(`[Worker] Error computing flaky status for test ${testId}:`, error);
+    }
+  }
+
+  /**
    * Check if all child runs of a parent suite run are complete,
    * and if so, update the parent suite run's status accordingly.
    */
@@ -949,194 +985,279 @@ export function createTestRunProcessor(
       const recordingData = testRecord.recordingData as unknown as Recording;
       const actionCount = testRecord.actionCount ?? recordingData.actions?.length ?? 0;
       const testVariables = (testRecord.variables as Record<string, string> | null) ?? {};
+      const testConfig = testRecord.config as { retries?: number } | null;
+      const maxRetries = testConfig?.retries ?? 0;
+
+      // Store max retries on the run record
+      if (maxRetries > 0) {
+        await runRepository.update(runId, { maxRetries });
+      }
 
       await job.updateProgress(10);
 
       // Get existing browser result rows (created by RunnerService.queueTestRun)
-      const browserResults = await browserResultRepository.findByRunId(runId);
+      let browserResults = await browserResultRepository.findByRunId(runId);
 
       // Execute on each browser
       const browsersToRun = browsers as Array<'chromium' | 'firefox' | 'webkit'>;
-      const browserRunResults: BrowserRunResult[] = [];
 
-      // Track action results per browser for saving to DB
-      const allBrowserActionResults: Map<
-        string,
-        Array<{
-          actionId: string;
-          actionType: string;
-          actionIndex: number;
-          status: 'success' | 'failed' | 'skipped';
-          durationMs: number;
-          startedAt: Date;
-          completedAt: Date;
-          selectorUsed?: string;
-          selectorValue?: string;
-          errorMessage?: string;
-          errorStack?: string;
-          screenshotPath?: string;
-        }>
-      > = new Map();
+      /**
+       * Execute all browsers for one attempt.
+       * Returns aggregate results.
+       */
+      const executeAttempt = async (
+        _attempt: number
+      ): Promise<{
+        overallStatus: 'passed' | 'failed' | 'cancelled';
+        totalDuration: number;
+        totalActionsExecuted: number;
+        totalActionsFailed: number;
+        totalAssertionsTotal: number;
+        totalAssertionsPassed: number;
+        totalAssertionsFailed: number;
+        firstError?: { errorMessage?: string };
+        browserRunResults: BrowserRunResult[];
+        allBrowserActionResults: Map<
+          string,
+          Array<{
+            actionId: string;
+            screenshotPath?: string;
+          }>
+        >;
+      }> => {
+        const attemptStartTime = Date.now();
+        const browserRunResults: BrowserRunResult[] = [];
+        const allBrowserActionResults: Map<
+          string,
+          Array<{
+            actionId: string;
+            screenshotPath?: string;
+          }>
+        > = new Map();
 
-      const executeBrowser = async (
-        browser: 'chromium' | 'firefox' | 'webkit'
-      ): Promise<BrowserRunResult> => {
-        // Find the browser result row
-        const browserResult = browserResults.find((br) => br.browser === browser);
+        // Refresh browser results for this attempt
+        browserResults = await browserResultRepository.findByRunId(runId);
 
-        // Mark browser result as running
-        if (browserResult) {
-          await browserResultRepository.markStarted(browserResult.id);
-        }
+        const executeBrowser = async (
+          browser: 'chromium' | 'firefox' | 'webkit'
+        ): Promise<BrowserRunResult> => {
+          const browserResult = browserResults.find((br) => br.browser === browser);
 
-        try {
-          // Resolve test files directory (for file-upload actions)
-          const testFilesDir = testId ? `./storage/test-files/${testId}` : undefined;
-
-          const result = await executeSingleBrowserRun({
-            runId,
-            browser,
-            recordingData,
-            actionCount,
-            recordingUrl: testRecord.recordingUrl ?? recordingData.url,
-            headless: headless ?? true,
-            timeout: timeout ?? 30000,
-            recordVideo: recordVideo ?? false,
-            recordScreenshots: recordScreenshots ?? false,
-            screenshotMode: screenshotMode ?? 'on-failure',
-            abortSignal: abortController.signal,
-            recordingName: testRecord.name,
-            variables: testVariables,
-            testFilesDir,
-          });
-
-          // Track action results for this browser
-          if (result.actionResults.length > 0) {
-            allBrowserActionResults.set(browser, result.actionResults);
+          if (browserResult) {
+            await browserResultRepository.markStarted(browserResult.id);
           }
 
-          // First screenshot path for browser result summary
-          const firstScreenshot = result.screenshotPaths?.[0];
+          try {
+            const testFilesDir = testId ? `./storage/test-files/${testId}` : undefined;
 
-          // Update browser result row
-          if (browserResult) {
-            if (result.status === 'passed') {
-              await browserResultRepository.markPassed(browserResult.id, {
-                durationMs: result.duration,
-                actionsTotal: actionCount,
-                actionsExecuted: result.actionsExecuted,
-                videoPath: result.videoPath,
-                screenshotPath: firstScreenshot,
-              });
-            } else if (result.status === 'failed') {
+            const result = await executeSingleBrowserRun({
+              runId,
+              browser,
+              recordingData,
+              actionCount,
+              recordingUrl: testRecord.recordingUrl ?? recordingData.url,
+              headless: headless ?? true,
+              timeout: timeout ?? 30000,
+              recordVideo: recordVideo ?? false,
+              recordScreenshots: recordScreenshots ?? false,
+              screenshotMode: screenshotMode ?? 'on-failure',
+              abortSignal: abortController.signal,
+              recordingName: testRecord.name,
+              variables: testVariables,
+              testFilesDir,
+            });
+
+            if (result.actionResults.length > 0) {
+              allBrowserActionResults.set(browser, result.actionResults);
+            }
+
+            const firstScreenshot = result.screenshotPaths?.[0];
+
+            if (browserResult) {
+              if (result.status === 'passed') {
+                await browserResultRepository.markPassed(browserResult.id, {
+                  durationMs: result.duration,
+                  actionsTotal: actionCount,
+                  actionsExecuted: result.actionsExecuted,
+                  videoPath: result.videoPath,
+                  screenshotPath: firstScreenshot,
+                });
+              } else if (result.status === 'failed') {
+                await browserResultRepository.markFailed(browserResult.id, {
+                  durationMs: result.duration,
+                  actionsTotal: actionCount,
+                  actionsExecuted: result.actionsExecuted,
+                  actionsFailed: result.actionsFailed,
+                  actionsSkipped: result.actionsSkipped,
+                  errorMessage: result.errorMessage ?? 'Unknown error',
+                  errorActionId: result.errorActionId,
+                  videoPath: result.videoPath,
+                  screenshotPath: firstScreenshot,
+                });
+              } else {
+                await browserResultRepository.update(browserResult.id, {
+                  status: 'cancelled',
+                  completedAt: new Date(),
+                  durationMs: result.duration,
+                });
+              }
+            }
+
+            return {
+              browser,
+              browserResultId: browserResult?.id ?? '',
+              status: result.status,
+              duration: result.duration,
+              actionsExecuted: result.actionsExecuted,
+              actionsFailed: result.actionsFailed,
+              assertionsTotal: result.assertionsTotal,
+              assertionsPassed: result.assertionsPassed,
+              assertionsFailed: result.assertionsFailed,
+              errorMessage: result.errorMessage,
+              videoPath: result.videoPath,
+              screenshotPaths: result.screenshotPaths,
+            };
+          } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+            if (browserResult) {
               await browserResultRepository.markFailed(browserResult.id, {
-                durationMs: result.duration,
+                durationMs: Date.now() - attemptStartTime,
                 actionsTotal: actionCount,
-                actionsExecuted: result.actionsExecuted,
-                actionsFailed: result.actionsFailed,
-                actionsSkipped: result.actionsSkipped,
-                errorMessage: result.errorMessage ?? 'Unknown error',
-                errorActionId: result.errorActionId,
-                videoPath: result.videoPath,
-                screenshotPath: firstScreenshot,
-              });
-            } else {
-              // cancelled
-              await browserResultRepository.update(browserResult.id, {
-                status: 'cancelled',
-                completedAt: new Date(),
-                durationMs: result.duration,
+                actionsExecuted: 0,
+                actionsFailed: 0,
+                errorMessage,
               });
             }
-          }
 
-          return {
-            browser,
-            browserResultId: browserResult?.id ?? '',
-            status: result.status,
-            duration: result.duration,
-            actionsExecuted: result.actionsExecuted,
-            actionsFailed: result.actionsFailed,
-            assertionsTotal: result.assertionsTotal,
-            assertionsPassed: result.assertionsPassed,
-            assertionsFailed: result.assertionsFailed,
-            errorMessage: result.errorMessage,
-            videoPath: result.videoPath,
-            screenshotPaths: result.screenshotPaths,
-          };
-        } catch (error) {
-          const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-
-          if (browserResult) {
-            await browserResultRepository.markFailed(browserResult.id, {
-              durationMs: Date.now() - startTime,
-              actionsTotal: actionCount,
+            return {
+              browser,
+              browserResultId: browserResult?.id ?? '',
+              status: 'error' as const,
+              duration: Date.now() - attemptStartTime,
               actionsExecuted: 0,
               actionsFailed: 0,
               errorMessage,
-            });
+            };
           }
+        };
 
-          return {
-            browser,
-            browserResultId: browserResult?.id ?? '',
-            status: 'error' as const,
-            duration: Date.now() - startTime,
-            actionsExecuted: 0,
-            actionsFailed: 0,
-            errorMessage,
-          };
+        // Execute browsers in parallel or sequential
+        if (parallelBrowsers && browsersToRun.length > 1) {
+          const results = await Promise.all(browsersToRun.map(executeBrowser));
+          browserRunResults.push(...results);
+        } else {
+          for (const browser of browsersToRun) {
+            const result = await executeBrowser(browser);
+            browserRunResults.push(result);
+          }
         }
+
+        const totalDuration = Date.now() - attemptStartTime;
+        const allPassed = browserRunResults.every((r) => r.status === 'passed');
+        const anyCancelled = browserRunResults.some((r) => r.status === 'cancelled');
+        const totalActionsExecuted = browserRunResults.reduce(
+          (sum, r) => sum + r.actionsExecuted,
+          0
+        );
+        const totalActionsFailed = browserRunResults.reduce((sum, r) => sum + r.actionsFailed, 0);
+        const totalAssertionsTotal = browserRunResults.reduce(
+          (sum, r) => sum + (r.assertionsTotal ?? 0),
+          0
+        );
+        const totalAssertionsPassed = browserRunResults.reduce(
+          (sum, r) => sum + (r.assertionsPassed ?? 0),
+          0
+        );
+        const totalAssertionsFailed = browserRunResults.reduce(
+          (sum, r) => sum + (r.assertionsFailed ?? 0),
+          0
+        );
+
+        let overallStatus: 'passed' | 'failed' | 'cancelled';
+        if (anyCancelled) {
+          overallStatus = 'cancelled';
+        } else if (allPassed) {
+          overallStatus = 'passed';
+        } else {
+          overallStatus = 'failed';
+        }
+
+        return {
+          overallStatus,
+          totalDuration,
+          totalActionsExecuted,
+          totalActionsFailed,
+          totalAssertionsTotal,
+          totalAssertionsPassed,
+          totalAssertionsFailed,
+          firstError: browserRunResults.find((r) => r.errorMessage),
+          browserRunResults,
+          allBrowserActionResults,
+        };
       };
 
-      // Execute browsers in parallel or sequential
-      if (parallelBrowsers && browsersToRun.length > 1) {
-        const results = await Promise.all(browsersToRun.map(executeBrowser));
-        browserRunResults.push(...results);
-      } else {
-        for (const browser of browsersToRun) {
-          const result = await executeBrowser(browser);
-          browserRunResults.push(result);
-        }
+      // ── Retry loop ──────────────────────────────────────────────
+      let currentAttempt = 0;
+      let lastResult = await executeAttempt(currentAttempt);
+
+      while (
+        lastResult.overallStatus === 'failed' &&
+        currentAttempt < maxRetries &&
+        !abortController.signal.aborted
+      ) {
+        currentAttempt++;
+        console.log(
+          `[Worker] Run ${runId} failed, retrying (attempt ${currentAttempt + 1}/${maxRetries + 1})...`
+        );
+
+        // Publish retry event
+        await progressPublisher?.publishRunRetrying({
+          runId,
+          attempt: currentAttempt,
+          maxRetries,
+          previousStatus: 'failed',
+        });
+
+        // Update run with current retry attempt
+        await runRepository.update(runId, {
+          retryAttempt: currentAttempt,
+          status: 'running',
+        });
+
+        // Clear previous attempt's action results and reset browser results
+        await runRepository.deleteActionsByRunId(runId);
+        await browserResultRepository.resetByRunId(runId, currentAttempt);
+
+        // Brief pause before retry (2 seconds)
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+
+        // Re-execute
+        lastResult = await executeAttempt(currentAttempt);
       }
+      // ── End retry loop ──────────────────────────────────────────
 
       clearInterval(cancellationCheckInterval);
 
-      // Calculate aggregate stats
       const totalDuration = Date.now() - startTime;
-      const allPassed = browserRunResults.every((r) => r.status === 'passed');
-      const anyCancelled = browserRunResults.some((r) => r.status === 'cancelled');
-      const totalActionsExecuted = browserRunResults.reduce((sum, r) => sum + r.actionsExecuted, 0);
-      const totalActionsFailed = browserRunResults.reduce((sum, r) => sum + r.actionsFailed, 0);
-      const totalAssertionsTotal = browserRunResults.reduce(
-        (sum, r) => sum + (r.assertionsTotal ?? 0),
-        0
-      );
-      const totalAssertionsPassed = browserRunResults.reduce(
-        (sum, r) => sum + (r.assertionsPassed ?? 0),
-        0
-      );
-      const totalAssertionsFailed = browserRunResults.reduce(
-        (sum, r) => sum + (r.assertionsFailed ?? 0),
-        0
-      );
+      const {
+        overallStatus,
+        totalActionsExecuted,
+        totalActionsFailed,
+        totalAssertionsTotal,
+        totalAssertionsPassed,
+        totalAssertionsFailed,
+        firstError,
+        browserRunResults,
+        allBrowserActionResults,
+      } = lastResult;
 
-      let overallStatus: 'passed' | 'failed' | 'cancelled';
-      if (anyCancelled) {
-        overallStatus = 'cancelled';
-      } else if (allPassed) {
-        overallStatus = 'passed';
-      } else {
-        overallStatus = 'failed';
-      }
-
-      const firstError = browserRunResults.find((r) => r.errorMessage);
-
-      // Update parent run
+      // Update parent run with final results
       await runRepository.update(runId, {
         status: overallStatus,
         completedAt: new Date(),
         durationMs: totalDuration,
+        retryAttempt: currentAttempt,
         actionsTotal: actionCount * browsersToRun.length,
         actionsExecuted: totalActionsExecuted,
         actionsFailed: totalActionsFailed,
@@ -1171,6 +1292,9 @@ export function createTestRunProcessor(
         lastRunAt: new Date(),
         lastRunStatus: overallStatus,
       });
+
+      // Compute flaky status for this test
+      await computeFlakyStatus(testId!);
 
       // Publish run completed event
       await progressPublisher?.publishRunCompleted({

@@ -44,6 +44,7 @@ vi.mock('../repositories/TestRepository.js', () => ({
   TestRepository: vi.fn().mockImplementation(() => ({
     findById: vi.fn(),
     updateLastRun: vi.fn().mockResolvedValue(undefined),
+    updateFlakyStatus: vi.fn().mockResolvedValue(undefined),
   })),
 }));
 
@@ -90,6 +91,8 @@ describe('testRunProcessor', () => {
       findById: vi.fn().mockResolvedValue({ id: 'run-123', status: 'queued' }),
       update: vi.fn().mockResolvedValue(undefined),
       createActions: vi.fn().mockResolvedValue(undefined),
+      deleteActionsByRunId: vi.fn().mockResolvedValue(0),
+      findRecentByTestId: vi.fn().mockResolvedValue([]),
     };
 
     mockRecordingRepository = {
@@ -103,11 +106,13 @@ describe('testRunProcessor', () => {
       markFailed: vi.fn().mockResolvedValue(null),
       update: vi.fn().mockResolvedValue(null),
       cancelByRunId: vi.fn().mockResolvedValue(0),
+      resetByRunId: vi.fn().mockResolvedValue(0),
     };
 
     mockTestRepository = {
       findById: vi.fn().mockResolvedValue(null),
       updateLastRun: vi.fn().mockResolvedValue(undefined),
+      updateFlakyStatus: vi.fn().mockResolvedValue(undefined),
     };
 
     mockRunner = {
@@ -395,9 +400,7 @@ describe('testRunProcessor', () => {
         startTime: new Date().toISOString(),
         userAgent: 'Mozilla/5.0',
         viewport: { width: 1920, height: 1080 },
-        actions: [
-          { id: 'act_001', type: 'click', timestamp: 1000, url: 'https://example.com' },
-        ],
+        actions: [{ id: 'act_001', type: 'click', timestamp: 1000, url: 'https://example.com' }],
         version: '1.0.0',
       },
       recordingUrl: 'https://example.com',
@@ -449,7 +452,7 @@ describe('testRunProcessor', () => {
         execute: vi.fn().mockImplementation(async () => {
           executionOrder.push(`start-${options.browser}`);
           // Very brief delay
-          await new Promise(resolve => setTimeout(resolve, 10));
+          await new Promise((resolve) => setTimeout(resolve, 10));
           executionOrder.push(`end-${options.browser}`);
           return { status: 'success', duration: 1000, errors: [] };
         }),
@@ -471,7 +474,7 @@ describe('testRunProcessor', () => {
       (PlaywrightRunner as any).mockImplementation((options: any) => ({
         execute: vi.fn().mockImplementation(async () => {
           executionOrder.push(`start-${options.browser}`);
-          await new Promise(resolve => setTimeout(resolve, 10));
+          await new Promise((resolve) => setTimeout(resolve, 10));
           executionOrder.push(`end-${options.browser}`);
           return { status: 'success', duration: 1000, errors: [] };
         }),
@@ -615,6 +618,338 @@ describe('testRunProcessor', () => {
       expect(result.status).toBe('passed');
       expect(result.browserResults).toHaveLength(1);
       expect(result.browserResults![0].browser).toBe('chromium');
+    });
+  });
+
+  describe('auto-retry on failure', () => {
+    const mockTestWithRetries = {
+      id: 'test-retry-123',
+      userId: 'user-123',
+      name: 'Flaky Test',
+      recordingData: {
+        id: 'rec-123',
+        testName: 'Test',
+        url: 'https://example.com',
+        startTime: new Date().toISOString(),
+        userAgent: 'Mozilla/5.0',
+        viewport: { width: 1920, height: 1080 },
+        actions: [{ id: 'act_001', type: 'click', timestamp: 1000, url: 'https://example.com' }],
+        version: '1.0.0',
+      },
+      recordingUrl: 'https://example.com',
+      actionCount: 1,
+      config: { retries: 2 },
+    };
+
+    let retryJob: Job<TestRunJobData>;
+
+    beforeEach(() => {
+      mockTestRepository.findById.mockResolvedValue(mockTestWithRetries);
+
+      retryJob = {
+        id: 'job-retry-123',
+        data: {
+          runId: 'run-retry-123',
+          runType: 'test',
+          testId: 'test-retry-123',
+          userId: 'user-123',
+          projectId: 'project-123',
+          browsers: ['chromium'],
+          parallelBrowsers: false,
+          createdAt: new Date().toISOString(),
+        },
+        updateProgress: vi.fn().mockResolvedValue(undefined),
+      } as unknown as Job<TestRunJobData>;
+
+      mockBrowserResultRepository.findByRunId.mockResolvedValue([
+        { id: 'br-1', browser: 'chromium' },
+      ]);
+    });
+
+    it('should retry on failure when retries are configured', async () => {
+      let callCount = 0;
+      (PlaywrightRunner as any).mockImplementation(() => ({
+        execute: vi.fn().mockImplementation(async () => {
+          callCount++;
+          if (callCount === 1) {
+            return {
+              status: 'failure',
+              duration: 1000,
+              errors: [{ actionId: 'act_001', error: 'Element not found' }],
+            };
+          }
+          return { status: 'success', duration: 1000, errors: [] };
+        }),
+      }));
+
+      const processor = createTestRunProcessor({ db: mockDb });
+      const result = await processor(retryJob);
+
+      // Should pass on retry
+      expect(result.status).toBe('passed');
+      // Runner should have been called twice (1 failure + 1 success)
+      expect(callCount).toBe(2);
+    });
+
+    it('should fail after exhausting all retries', async () => {
+      (PlaywrightRunner as any).mockImplementation(() => ({
+        execute: vi.fn().mockResolvedValue({
+          status: 'failure',
+          duration: 1000,
+          errors: [{ actionId: 'act_001', error: 'Element not found' }],
+        }),
+      }));
+
+      const processor = createTestRunProcessor({ db: mockDb });
+      const result = await processor(retryJob);
+
+      // Should fail after 3 attempts (1 initial + 2 retries)
+      expect(result.status).toBe('failed');
+    });
+
+    it('should clear action results between retries', async () => {
+      let callCount = 0;
+      (PlaywrightRunner as any).mockImplementation(() => ({
+        execute: vi.fn().mockImplementation(async () => {
+          callCount++;
+          if (callCount <= 2) {
+            return {
+              status: 'failure',
+              duration: 1000,
+              errors: [{ actionId: 'act_001', error: 'Element not found' }],
+            };
+          }
+          return { status: 'success', duration: 1000, errors: [] };
+        }),
+      }));
+
+      const processor = createTestRunProcessor({ db: mockDb });
+      await processor(retryJob);
+
+      // deleteActionsByRunId should have been called for each retry
+      expect(mockRunRepository.deleteActionsByRunId).toHaveBeenCalledWith('run-retry-123');
+      expect(mockRunRepository.deleteActionsByRunId).toHaveBeenCalledTimes(2);
+    });
+
+    it('should reset browser results between retries', async () => {
+      let callCount = 0;
+      (PlaywrightRunner as any).mockImplementation(() => ({
+        execute: vi.fn().mockImplementation(async () => {
+          callCount++;
+          if (callCount === 1) {
+            return {
+              status: 'failure',
+              duration: 1000,
+              errors: [{ actionId: 'act_001', error: 'Element not found' }],
+            };
+          }
+          return { status: 'success', duration: 1000, errors: [] };
+        }),
+      }));
+
+      const processor = createTestRunProcessor({ db: mockDb });
+      await processor(retryJob);
+
+      expect(mockBrowserResultRepository.resetByRunId).toHaveBeenCalledWith('run-retry-123', 1);
+    });
+
+    it('should update retryAttempt on the run record', async () => {
+      let callCount = 0;
+      (PlaywrightRunner as any).mockImplementation(() => ({
+        execute: vi.fn().mockImplementation(async () => {
+          callCount++;
+          if (callCount === 1) {
+            return {
+              status: 'failure',
+              duration: 1000,
+              errors: [{ actionId: 'act_001', error: 'Element not found' }],
+            };
+          }
+          return { status: 'success', duration: 1000, errors: [] };
+        }),
+      }));
+
+      const processor = createTestRunProcessor({ db: mockDb });
+      await processor(retryJob);
+
+      // Should have updated retryAttempt to 1 during retry
+      expect(mockRunRepository.update).toHaveBeenCalledWith(
+        'run-retry-123',
+        expect.objectContaining({ retryAttempt: 1 })
+      );
+    });
+
+    it('should not retry when retries is 0', async () => {
+      mockTestRepository.findById.mockResolvedValue({
+        ...mockTestWithRetries,
+        config: { retries: 0 },
+      });
+
+      (PlaywrightRunner as any).mockImplementation(() => ({
+        execute: vi.fn().mockResolvedValue({
+          status: 'failure',
+          duration: 1000,
+          errors: [{ actionId: 'act_001', error: 'Element not found' }],
+        }),
+      }));
+
+      const processor = createTestRunProcessor({ db: mockDb });
+      const result = await processor(retryJob);
+
+      expect(result.status).toBe('failed');
+      // Should not clear actions (no retries)
+      expect(mockRunRepository.deleteActionsByRunId).not.toHaveBeenCalled();
+    });
+
+    it('should not retry on cancellation', async () => {
+      (PlaywrightRunner as any).mockImplementation(() => ({
+        execute: vi.fn().mockResolvedValue({
+          status: 'cancelled',
+          duration: 1000,
+          errors: [],
+        }),
+      }));
+
+      const processor = createTestRunProcessor({ db: mockDb });
+      const result = await processor(retryJob);
+
+      expect(result.status).toBe('cancelled');
+      expect(mockRunRepository.deleteActionsByRunId).not.toHaveBeenCalled();
+    });
+
+    it('should store maxRetries on the run record', async () => {
+      (PlaywrightRunner as any).mockImplementation(() => ({
+        execute: vi.fn().mockResolvedValue({ status: 'success', duration: 1000, errors: [] }),
+      }));
+
+      const processor = createTestRunProcessor({ db: mockDb });
+      await processor(retryJob);
+
+      expect(mockRunRepository.update).toHaveBeenCalledWith(
+        'run-retry-123',
+        expect.objectContaining({ maxRetries: 2 })
+      );
+    });
+  });
+
+  describe('flaky detection', () => {
+    const mockTestForFlaky = {
+      id: 'test-flaky-123',
+      userId: 'user-123',
+      name: 'Maybe Flaky',
+      recordingData: {
+        id: 'rec-123',
+        testName: 'Test',
+        url: 'https://example.com',
+        startTime: new Date().toISOString(),
+        userAgent: 'Mozilla/5.0',
+        viewport: { width: 1920, height: 1080 },
+        actions: [{ id: 'act_001', type: 'click', timestamp: 1000, url: 'https://example.com' }],
+        version: '1.0.0',
+      },
+      recordingUrl: 'https://example.com',
+      actionCount: 1,
+      config: { retries: 0 },
+    };
+
+    let flakyJob: Job<TestRunJobData>;
+
+    beforeEach(() => {
+      mockTestRepository.findById.mockResolvedValue(mockTestForFlaky);
+
+      flakyJob = {
+        id: 'job-flaky-123',
+        data: {
+          runId: 'run-flaky-123',
+          runType: 'test',
+          testId: 'test-flaky-123',
+          userId: 'user-123',
+          projectId: 'project-123',
+          browsers: ['chromium'],
+          parallelBrowsers: false,
+          createdAt: new Date().toISOString(),
+        },
+        updateProgress: vi.fn().mockResolvedValue(undefined),
+      } as unknown as Job<TestRunJobData>;
+
+      mockBrowserResultRepository.findByRunId.mockResolvedValue([
+        { id: 'br-1', browser: 'chromium' },
+      ]);
+    });
+
+    it('should compute flaky status after test run', async () => {
+      mockRunRepository.findRecentByTestId.mockResolvedValue([
+        { status: 'passed' },
+        { status: 'failed' },
+        { status: 'passed' },
+        { status: 'failed' },
+        { status: 'passed' },
+      ]);
+
+      const processor = createTestRunProcessor({ db: mockDb });
+      await processor(flakyJob);
+
+      // 3/5 passed = 60% → flaky
+      expect(mockTestRepository.updateFlakyStatus).toHaveBeenCalledWith('test-flaky-123', true, 60);
+    });
+
+    it('should not mark as flaky with consistent passes', async () => {
+      mockRunRepository.findRecentByTestId.mockResolvedValue([
+        { status: 'passed' },
+        { status: 'passed' },
+        { status: 'passed' },
+        { status: 'passed' },
+        { status: 'passed' },
+      ]);
+
+      const processor = createTestRunProcessor({ db: mockDb });
+      await processor(flakyJob);
+
+      // 100% pass → not flaky
+      expect(mockTestRepository.updateFlakyStatus).toHaveBeenCalledWith(
+        'test-flaky-123',
+        false,
+        100
+      );
+    });
+
+    it('should not mark as flaky with consistent failures', async () => {
+      mockRunRepository.findRecentByTestId.mockResolvedValue([
+        { status: 'failed' },
+        { status: 'failed' },
+        { status: 'failed' },
+        { status: 'failed' },
+        { status: 'failed' },
+      ]);
+
+      const processor = createTestRunProcessor({ db: mockDb });
+      await processor(flakyJob);
+
+      // 0% pass → not flaky (consistently broken)
+      expect(mockTestRepository.updateFlakyStatus).toHaveBeenCalledWith('test-flaky-123', false, 0);
+    });
+
+    it('should not compute flaky with fewer than 3 runs', async () => {
+      mockRunRepository.findRecentByTestId.mockResolvedValue([
+        { status: 'passed' },
+        { status: 'failed' },
+      ]);
+
+      const processor = createTestRunProcessor({ db: mockDb });
+      await processor(flakyJob);
+
+      // Not enough data → not flaky, rate 0
+      expect(mockTestRepository.updateFlakyStatus).toHaveBeenCalledWith('test-flaky-123', false, 0);
+    });
+
+    it('should handle flaky computation errors gracefully', async () => {
+      mockRunRepository.findRecentByTestId.mockRejectedValue(new Error('DB error'));
+
+      const processor = createTestRunProcessor({ db: mockDb });
+      const result = await processor(flakyJob);
+
+      // Run should still complete despite flaky computation error
+      expect(result.status).toBe('passed');
     });
   });
 });

@@ -43,6 +43,13 @@
       "when": 1773168300000,
       "tag": "0005_test_files",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1773565338188,
+      "tag": "0006_bitter_the_hood",
+      "breakpoints": true
     }
   ]
 }

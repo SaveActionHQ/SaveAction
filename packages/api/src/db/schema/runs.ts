@@ -5,6 +5,7 @@ import {
   timestamp,
   text,
   boolean,
+  integer,
   index,
   pgEnum,
 } from 'drizzle-orm/pg-core';
@@ -99,6 +100,14 @@ export const runs = pgTable(
 
     // Parent run reference (for child runs of a suite run)
     parentRunId: uuid('parent_run_id'),
+
+    // Retry tracking
+    /** Current retry attempt (0 = initial run, 1+ = retry) */
+    retryAttempt: integer('retry_attempt').notNull().default(0),
+    /** Maximum retries configured for this run */
+    maxRetries: integer('max_retries').notNull().default(0),
+    /** ID of the original run that this is a retry of */
+    originalRunId: uuid('original_run_id'),
 
     // Test snapshot (name at time of run, for deleted tests)
     testName: varchar('test_name', { length: 255 }),

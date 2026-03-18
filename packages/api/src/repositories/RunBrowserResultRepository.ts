@@ -125,9 +125,7 @@ function toSafeBrowserResult(result: RunBrowserResult): SafeBrowserResult {
 /**
  * Convert raw DB result to BrowserResultSummary
  */
-function toBrowserResultSummary(
-  result: Partial<RunBrowserResult>
-): BrowserResultSummary {
+function toBrowserResultSummary(result: Partial<RunBrowserResult>): BrowserResultSummary {
   return {
     id: result.id!,
     runId: result.runId!,
@@ -159,10 +157,7 @@ export class RunBrowserResultRepository {
       status: data.status ?? 'pending',
     };
 
-    const result = await this.db
-      .insert(runBrowserResults)
-      .values(newResult)
-      .returning();
+    const result = await this.db.insert(runBrowserResults).values(newResult).returning();
 
     return toSafeBrowserResult(result[0]);
   }
@@ -170,9 +165,7 @@ export class RunBrowserResultRepository {
   /**
    * Create multiple browser results at once (for multi-browser runs)
    */
-  async createMany(
-    dataList: BrowserResultCreateData[]
-  ): Promise<SafeBrowserResult[]> {
+  async createMany(dataList: BrowserResultCreateData[]): Promise<SafeBrowserResult[]> {
     if (dataList.length === 0) return [];
 
     const values: NewRunBrowserResult[] = dataList.map((data) => ({
@@ -183,10 +176,7 @@ export class RunBrowserResultRepository {
       status: data.status ?? 'pending',
     }));
 
-    const result = await this.db
-      .insert(runBrowserResults)
-      .values(values)
-      .returning();
+    const result = await this.db.insert(runBrowserResults).values(values).returning();
 
     return result.map(toSafeBrowserResult);
   }
@@ -207,19 +197,11 @@ export class RunBrowserResultRepository {
   /**
    * Find a browser result by ID and verify ownership
    */
-  async findByIdAndUser(
-    id: string,
-    userId: string
-  ): Promise<SafeBrowserResult | null> {
+  async findByIdAndUser(id: string, userId: string): Promise<SafeBrowserResult | null> {
     const result = await this.db
       .select()
       .from(runBrowserResults)
-      .where(
-        and(
-          eq(runBrowserResults.id, id),
-          eq(runBrowserResults.userId, userId)
-        )
-      )
+      .where(and(eq(runBrowserResults.id, id), eq(runBrowserResults.userId, userId)))
       .limit(1);
 
     return result[0] ? toSafeBrowserResult(result[0]) : null;
@@ -264,10 +246,7 @@ export class RunBrowserResultRepository {
   /**
    * Get all browser results for a test (history across runs)
    */
-  async findByTestId(
-    testId: string,
-    limit = 50
-  ): Promise<SafeBrowserResult[]> {
+  async findByTestId(testId: string, limit = 50): Promise<SafeBrowserResult[]> {
     const result = await this.db
       .select()
       .from(runBrowserResults)
@@ -304,10 +283,7 @@ export class RunBrowserResultRepository {
   /**
    * Update a browser result
    */
-  async update(
-    id: string,
-    data: BrowserResultUpdateData
-  ): Promise<SafeBrowserResult | null> {
+  async update(id: string, data: BrowserResultUpdateData): Promise<SafeBrowserResult | null> {
     const updateData: Record<string, unknown> = {};
 
     if (data.status !== undefined) updateData.status = data.status;
@@ -315,13 +291,15 @@ export class RunBrowserResultRepository {
     if (data.completedAt !== undefined) updateData.completedAt = data.completedAt;
     if (data.durationMs !== undefined) updateData.durationMs = String(data.durationMs);
     if (data.actionsTotal !== undefined) updateData.actionsTotal = String(data.actionsTotal);
-    if (data.actionsExecuted !== undefined) updateData.actionsExecuted = String(data.actionsExecuted);
+    if (data.actionsExecuted !== undefined)
+      updateData.actionsExecuted = String(data.actionsExecuted);
     if (data.actionsFailed !== undefined) updateData.actionsFailed = String(data.actionsFailed);
     if (data.actionsSkipped !== undefined) updateData.actionsSkipped = String(data.actionsSkipped);
     if (data.errorMessage !== undefined) updateData.errorMessage = data.errorMessage;
     if (data.errorStack !== undefined) updateData.errorStack = data.errorStack;
     if (data.errorActionId !== undefined) updateData.errorActionId = data.errorActionId;
-    if (data.errorActionIndex !== undefined) updateData.errorActionIndex = String(data.errorActionIndex);
+    if (data.errorActionIndex !== undefined)
+      updateData.errorActionIndex = String(data.errorActionIndex);
     if (data.videoPath !== undefined) updateData.videoPath = data.videoPath;
     if (data.screenshotPath !== undefined) updateData.screenshotPath = data.screenshotPath;
     if (data.tracePath !== undefined) updateData.tracePath = data.tracePath;
@@ -434,6 +412,35 @@ export class RunBrowserResultRepository {
   }
 
   /**
+   * Reset all browser results for a run to pending state (for retries)
+   */
+  async resetByRunId(runId: string, attempt: number): Promise<number> {
+    const result = await this.db
+      .update(runBrowserResults)
+      .set({
+        status: 'pending',
+        attempt,
+        durationMs: null,
+        startedAt: null,
+        completedAt: null,
+        actionsTotal: null,
+        actionsExecuted: null,
+        actionsFailed: null,
+        actionsSkipped: null,
+        errorMessage: null,
+        errorStack: null,
+        errorActionId: null,
+        errorActionIndex: null,
+        videoPath: null,
+        screenshotPath: null,
+      })
+      .where(eq(runBrowserResults.runId, runId))
+      .returning();
+
+    return result.length;
+  }
+
+  /**
    * Get distinct browsers for multiple runs (batch query).
    * Returns a map of runId → sorted browser names.
    */
@@ -494,14 +501,16 @@ export class RunBrowserResultRepository {
       .from(runBrowserResults)
       .where(eq(runBrowserResults.runId, runId));
 
-    return result[0] ?? {
-      total: 0,
-      passed: 0,
-      failed: 0,
-      running: 0,
-      pending: 0,
-      cancelled: 0,
-      skipped: 0,
-    };
+    return (
+      result[0] ?? {
+        total: 0,
+        passed: 0,
+        failed: 0,
+        running: 0,
+        pending: 0,
+        cancelled: 0,
+        skipped: 0,
+      }
+    );
   }
 }

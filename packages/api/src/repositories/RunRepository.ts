@@ -48,6 +48,12 @@ export interface RunCreateData {
   triggeredBy?: string;
   scheduleId?: string;
   ciMetadata?: Record<string, unknown>;
+  /** Current retry attempt (0 = initial run, 1+ = retry) */
+  retryAttempt?: number;
+  /** Maximum retries configured for this run */
+  maxRetries?: number;
+  /** ID of the original run that this is a retry of */
+  originalRunId?: string | null;
 }
 
 /**
@@ -72,6 +78,9 @@ export interface RunUpdateData {
   errorMessage?: string;
   errorStack?: string;
   errorActionId?: string;
+  retryAttempt?: number;
+  maxRetries?: number;
+  originalRunId?: string | null;
 }
 
 /**
@@ -164,6 +173,9 @@ export interface SafeRun {
   scheduleId: string | null;
   scheduleName: string | null;
   ciMetadata: Record<string, unknown> | null;
+  retryAttempt: number;
+  maxRetries: number;
+  originalRunId: string | null;
   deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -299,9 +311,15 @@ function toSafeRun(run: Run, scheduleName?: string | null): SafeRun {
     actionsExecuted: run.actionsExecuted ? parseInt(run.actionsExecuted, 10) : null,
     actionsFailed: run.actionsFailed ? parseInt(run.actionsFailed, 10) : null,
     actionsSkipped: run.actionsSkipped ? parseInt(run.actionsSkipped, 10) : null,
-    assertionsTotal: (run as any).assertionsTotal ? parseInt((run as any).assertionsTotal, 10) : null,
-    assertionsPassed: (run as any).assertionsPassed ? parseInt((run as any).assertionsPassed, 10) : null,
-    assertionsFailed: (run as any).assertionsFailed ? parseInt((run as any).assertionsFailed, 10) : null,
+    assertionsTotal: (run as any).assertionsTotal
+      ? parseInt((run as any).assertionsTotal, 10)
+      : null,
+    assertionsPassed: (run as any).assertionsPassed
+      ? parseInt((run as any).assertionsPassed, 10)
+      : null,
+    assertionsFailed: (run as any).assertionsFailed
+      ? parseInt((run as any).assertionsFailed, 10)
+      : null,
     durationMs: run.durationMs ? parseInt(run.durationMs, 10) : null,
     startedAt: run.startedAt,
     completedAt: run.completedAt,
@@ -314,6 +332,9 @@ function toSafeRun(run: Run, scheduleName?: string | null): SafeRun {
     scheduleId: run.scheduleId,
     scheduleName: scheduleName ?? null,
     ciMetadata: run.ciMetadata ? JSON.parse(run.ciMetadata) : null,
+    retryAttempt: run.retryAttempt ?? 0,
+    maxRetries: run.maxRetries ?? 0,
+    originalRunId: run.originalRunId ?? null,
     deletedAt: run.deletedAt,
     createdAt: run.createdAt,
     updatedAt: run.updatedAt,
@@ -432,6 +453,9 @@ export class RunRepository {
         triggeredBy: data.triggeredBy ?? 'manual',
         scheduleId: data.scheduleId,
         ciMetadata: data.ciMetadata ? JSON.stringify(data.ciMetadata) : null,
+        retryAttempt: data.retryAttempt ?? 0,
+        maxRetries: data.maxRetries ?? 0,
+        originalRunId: data.originalRunId ?? null,
       })
       .returning();
 
@@ -637,6 +661,9 @@ export class RunRepository {
     if (data.errorMessage !== undefined) updateValues.errorMessage = data.errorMessage;
     if (data.errorStack !== undefined) updateValues.errorStack = data.errorStack;
     if (data.errorActionId !== undefined) updateValues.errorActionId = data.errorActionId;
+    if (data.retryAttempt !== undefined) updateValues.retryAttempt = data.retryAttempt;
+    if (data.maxRetries !== undefined) updateValues.maxRetries = data.maxRetries;
+    if (data.originalRunId !== undefined) updateValues.originalRunId = data.originalRunId;
 
     const result = await this.db
       .update(runs)
@@ -755,6 +782,32 @@ export class RunRepository {
       .limit(limit);
 
     return result.map(toRunSummary);
+  }
+
+  /**
+   * Get recent completed runs for a test (for flaky detection)
+   * Only returns runs with terminal status (passed/failed), excludes retries
+   */
+  async findRecentByTestId(testId: string, limit = 10): Promise<Array<{ status: string }>> {
+    const result = await this.db
+      .select({
+        status: runs.status,
+      })
+      .from(runs)
+      .where(
+        and(
+          eq(runs.testId, testId),
+          eq(runs.runType, 'test'),
+          isNull(runs.deletedAt),
+          isNull(runs.parentRunId), // exclude child runs of suite runs
+          sql`${runs.status} IN ('passed', 'failed')`,
+          eq(runs.retryAttempt, 0) // only count original runs (not retries)
+        )
+      )
+      .orderBy(desc(runs.createdAt))
+      .limit(limit);
+
+    return result;
   }
 
   // ========================================
@@ -903,9 +956,7 @@ export class RunRepository {
    * Find all child run statuses for a parent run.
    * Used to determine when a suite run is complete.
    */
-  async findChildrenStatuses(
-    parentRunId: string
-  ): Promise<
+  async findChildrenStatuses(parentRunId: string): Promise<
     Array<{
       id: string;
       status: RunStatus;

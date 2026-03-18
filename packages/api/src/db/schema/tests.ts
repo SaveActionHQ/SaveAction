@@ -6,6 +6,8 @@ import {
   text,
   integer,
   jsonb,
+  boolean,
+  real,
   index,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
@@ -124,6 +126,12 @@ export const tests = pgTable(
     lastRunId: uuid('last_run_id'),
     lastRunAt: timestamp('last_run_at', { withTimezone: true }),
     lastRunStatus: varchar('last_run_status', { length: 50 }),
+
+    // Flaky detection
+    /** Whether this test has been detected as flaky */
+    isFlaky: boolean('is_flaky').notNull().default(false),
+    /** Flaky rate: percentage of inconsistent results over last N runs (0-100) */
+    flakyRate: real('flaky_rate').notNull().default(0),
 
     // Soft delete
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
