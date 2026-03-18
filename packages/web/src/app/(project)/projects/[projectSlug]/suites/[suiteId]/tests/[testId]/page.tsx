@@ -216,6 +216,12 @@ export default function TestDetailPage() {
                 <div className="flex items-center gap-3">
                   <h1 className="text-2xl font-bold tracking-tight">{test?.name}</h1>
                   {statusBadge(test?.lastRunStatus)}
+                  {test?.isFlaky && (
+                    <Badge variant="warning-soft" className="gap-1">
+                      <AlertTriangle className="h-3 w-3" />
+                      Flaky ({Math.round(test.flakyRate ?? 0)}%)
+                    </Badge>
+                  )}
                 </div>
                 <p className="text-muted-foreground">
                   {test?.description || `${test?.actionCount || 0} actions`}

@@ -10,6 +10,7 @@ import {
   Globe,
   Settings2,
   FileText,
+  AlertTriangle,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -127,6 +128,12 @@ export function TestCard({
           </div>
 
           <div className="flex items-center gap-1 z-10 shrink-0">
+            {test.isFlaky && (
+              <Badge variant="warning-soft" className="gap-1">
+                <AlertTriangle className="h-3 w-3" />
+                Flaky
+              </Badge>
+            )}
             {statusBadge()}
 
             <div className="relative" ref={menuRef}>

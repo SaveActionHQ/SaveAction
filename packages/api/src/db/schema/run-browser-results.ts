@@ -4,6 +4,7 @@ import {
   varchar,
   timestamp,
   text,
+  integer,
   index,
   pgEnum,
 } from 'drizzle-orm/pg-core';
@@ -63,6 +64,10 @@ export const runBrowserResults = pgTable(
 
     // Browser for this result
     browser: varchar('browser', { length: 50 }).notNull(), // chromium, firefox, webkit
+
+    // Retry tracking
+    /** Retry attempt number (0 = initial, 1+ = retry) */
+    attempt: integer('attempt').notNull().default(0),
 
     // Execution status
     status: browserResultStatusEnum('status').notNull().default('pending'),

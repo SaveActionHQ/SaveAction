@@ -602,7 +602,7 @@ During replay, the runner registers a `page.on('dialog')` handler **before** exe
 | **P0**   | Step 6: Variables & Test Data      | 🔴 Critical | 3-4 days | ✅ DONE (Core + API + editor; remaining items deferred) |
 | **P1**   | Step 3: Visual Regression          | 🟠 High     | 3 days   | ⏳ TODO                                                 |
 | **P1**   | Step 9: Browser Dialog Handling    | 🟠 High     | 1-2 days | ✅ DONE                                                 |
-| **P1**   | Step 10: Flaky Test Detection      | 🟡 Medium   | 2 days   | ⏳ TODO                                                 |
+| **P1**   | Step 10: Flaky Test Detection      | 🟡 Medium   | 2 days   | ✅ DONE                                                 |
 | **P2**   | Step 4: iframe Support             | 🟡 Medium   | 1 day    | ✅ DONE                                                 |
 | **P2**   | Step 5: File Upload                | 🟡 Medium   | 2 days   | ✅ DONE                                                |
 | **P2**   | Step 7: Multi-Tab                  | 🟡 Medium   | 2 days   | ⏳ TODO                                                 |
@@ -650,6 +650,6 @@ During replay, the runner registers a `page.on('dialog')` handler **before** exe
 | Step 9: Browser Dialog Handling — Extension (9a–9c) | ✅ DONE     | March 9-10, 2026 |
 | Step 9: Browser Dialog Handling — Core (9d–9i)      | ✅ DONE     | March 10, 2026   |
 | Step 9: Browser Dialog Handling — Web UI (9j)       | ✅ DONE     | March 10, 2026   |
-| Step 10: Flaky Test Detection                       | ⏳ TODO     | —                |
+| Step 10: Flaky Test Detection                       | ✅ DONE     | March 15–19, 2026 |
 | Step 11: Webhooks                                   | ⏳ TODO     | —                |
 | Step 12: Team Support                               | ⏳ TODO     | —                |

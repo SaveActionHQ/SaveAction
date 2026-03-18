@@ -191,6 +191,8 @@ export interface TestResponse {
   lastRunId: string | null;
   lastRunAt: Date | null;
   lastRunStatus: string | null;
+  isFlaky: boolean;
+  flakyRate: number;
   variables: Record<string, string>;
   createdAt: Date;
   updatedAt: Date;
@@ -214,6 +216,8 @@ export interface TestSummaryResponse {
   lastRunId: string | null;
   lastRunAt: Date | null;
   lastRunStatus: string | null;
+  isFlaky: boolean;
+  flakyRate: number;
   createdAt: Date;
 }
 
@@ -238,6 +242,8 @@ function toResponse(test: SafeTest): TestResponse {
     lastRunId: test.lastRunId,
     lastRunAt: test.lastRunAt,
     lastRunStatus: test.lastRunStatus,
+    isFlaky: test.isFlaky,
+    flakyRate: test.flakyRate,
     variables: test.variables,
     createdAt: test.createdAt,
     updatedAt: test.updatedAt,
@@ -263,6 +269,8 @@ function toSummaryResponse(test: TestSummary): TestSummaryResponse {
     lastRunId: test.lastRunId,
     lastRunAt: test.lastRunAt,
     lastRunStatus: test.lastRunStatus,
+    isFlaky: test.isFlaky,
+    flakyRate: test.flakyRate,
     createdAt: test.createdAt,
   };
 }
@@ -529,7 +537,8 @@ export class TestService {
     if (validatedData.variables !== undefined) updateData.variables = validatedData.variables;
 
     // Validate that all variables have non-empty values
-    const effectiveVariables = updateData.variables ?? (existing.variables as Record<string, string> | null);
+    const effectiveVariables =
+      updateData.variables ?? (existing.variables as Record<string, string> | null);
     if (effectiveVariables && Object.keys(effectiveVariables).length > 0) {
       const hasEmpty = Object.values(effectiveVariables).some((v) => !v || !v.trim());
       if (hasEmpty) {

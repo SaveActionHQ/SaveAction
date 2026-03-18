@@ -124,6 +124,16 @@ export interface RunErrorEvent extends BaseProgressEvent {
 }
 
 /**
+ * Run retrying event - published when a failed run is being retried
+ */
+export interface RunRetryingEvent extends BaseProgressEvent {
+  type: 'run:retrying';
+  attempt: number;
+  maxRetries: number;
+  previousStatus: 'failed';
+}
+
+/**
  * Union of all progress event types
  */
 export type RunProgressEvent =
@@ -133,7 +143,8 @@ export type RunProgressEvent =
   | ActionFailedEvent
   | ActionSkippedEvent
   | RunCompletedEvent
-  | RunErrorEvent;
+  | RunErrorEvent
+  | RunRetryingEvent;
 
 /**
  * Run Progress Publisher
@@ -228,6 +239,17 @@ export class RunProgressPublisher {
   async publishRunError(data: Omit<RunErrorEvent, 'type' | 'timestamp'>): Promise<void> {
     await this.publish({
       type: 'run:error',
+      timestamp: new Date().toISOString(),
+      ...data,
+    });
+  }
+
+  /**
+   * Publish run retrying event
+   */
+  async publishRunRetrying(data: Omit<RunRetryingEvent, 'type' | 'timestamp'>): Promise<void> {
+    await this.publish({
+      type: 'run:retrying',
       timestamp: new Date().toISOString(),
       ...data,
     });

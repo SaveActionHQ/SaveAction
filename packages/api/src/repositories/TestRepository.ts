@@ -126,6 +126,8 @@ export interface SafeTest {
   lastRunId: string | null;
   lastRunAt: Date | null;
   lastRunStatus: string | null;
+  isFlaky: boolean;
+  flakyRate: number;
   deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -150,6 +152,8 @@ export interface TestSummary {
   lastRunId: string | null;
   lastRunAt: Date | null;
   lastRunStatus: string | null;
+  isFlaky: boolean;
+  flakyRate: number;
   createdAt: Date;
 }
 
@@ -190,6 +194,8 @@ function toSafeTest(test: Test): SafeTest {
     lastRunId: test.lastRunId,
     lastRunAt: test.lastRunAt,
     lastRunStatus: test.lastRunStatus,
+    isFlaky: test.isFlaky ?? false,
+    flakyRate: test.flakyRate ?? 0,
     deletedAt: test.deletedAt,
     createdAt: test.createdAt,
     updatedAt: test.updatedAt,
@@ -216,6 +222,8 @@ function toTestSummary(test: Partial<Test> & { suiteName?: string | null }): Tes
     lastRunId: test.lastRunId ?? null,
     lastRunAt: test.lastRunAt ?? null,
     lastRunStatus: test.lastRunStatus ?? null,
+    isFlaky: (test as any).isFlaky ?? false,
+    flakyRate: (test as any).flakyRate ?? 0,
     createdAt: test.createdAt!,
   };
 }
@@ -378,6 +386,8 @@ export class TestRepository {
         lastRunId: tests.lastRunId,
         lastRunAt: tests.lastRunAt,
         lastRunStatus: tests.lastRunStatus,
+        isFlaky: tests.isFlaky,
+        flakyRate: tests.flakyRate,
         createdAt: tests.createdAt,
       })
       .from(tests)
@@ -492,6 +502,19 @@ export class TestRepository {
         lastRunId: data.lastRunId,
         lastRunAt: data.lastRunAt,
         lastRunStatus: data.lastRunStatus,
+      })
+      .where(eq(tests.id, id));
+  }
+
+  /**
+   * Update flaky detection fields for a test
+   */
+  async updateFlakyStatus(id: string, isFlaky: boolean, flakyRate: number): Promise<void> {
+    await this.db
+      .update(tests)
+      .set({
+        isFlaky,
+        flakyRate,
       })
       .where(eq(tests.id, id));
   }

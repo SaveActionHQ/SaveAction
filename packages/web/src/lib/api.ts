@@ -120,6 +120,9 @@ export interface Run {
   triggeredBy?: string;
   scheduleId?: string;
   scheduleName?: string;
+  retryAttempt?: number;
+  maxRetries?: number;
+  originalRunId?: string;
   startedAt?: string;
   completedAt?: string;
   createdAt: string;
@@ -291,6 +294,8 @@ export interface Test {
   displayOrder: number;
   lastRunAt?: string | null;
   lastRunStatus?: string | null;
+  isFlaky?: boolean;
+  flakyRate?: number;
   createdAt: string;
   updatedAt: string;
   deletedAt?: string | null;
@@ -1045,39 +1050,27 @@ class ApiClient {
   ): Promise<TestFile> {
     const formData = new FormData();
     formData.append('file', file);
-    const query = targetFilename
-      ? `?targetFilename=${encodeURIComponent(targetFilename)}`
-      : '';
-    return this.request<TestFile>(
-      `/api/v1/projects/${projectId}/tests/${testId}/files${query}`,
-      {
-        method: 'POST',
-        body: formData,
-      }
-    );
+    const query = targetFilename ? `?targetFilename=${encodeURIComponent(targetFilename)}` : '';
+    return this.request<TestFile>(`/api/v1/projects/${projectId}/tests/${testId}/files${query}`, {
+      method: 'POST',
+      body: formData,
+    });
   }
 
   /**
    * List files for a test
    */
   async listTestFiles(projectId: string, testId: string): Promise<TestFile[]> {
-    return this.request<TestFile[]>(
-      `/api/v1/projects/${projectId}/tests/${testId}/files`
-    );
+    return this.request<TestFile[]>(`/api/v1/projects/${projectId}/tests/${testId}/files`);
   }
 
   /**
    * Delete a test file
    */
-  async deleteTestFile(
-    projectId: string,
-    testId: string,
-    fileId: string
-  ): Promise<void> {
-    return this.request<void>(
-      `/api/v1/projects/${projectId}/tests/${testId}/files/${fileId}`,
-      { method: 'DELETE' }
-    );
+  async deleteTestFile(projectId: string, testId: string, fileId: string): Promise<void> {
+    return this.request<void>(`/api/v1/projects/${projectId}/tests/${testId}/files/${fileId}`, {
+      method: 'DELETE',
+    });
   }
 
   // =====================

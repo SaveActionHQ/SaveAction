@@ -30,6 +30,7 @@ import {
   ExternalLink,
   Hash,
   User,
+  RotateCw,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -37,6 +38,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { RunStatusBadge } from '@/components/runs/run-status-badge';
+import { Badge } from '@/components/ui/badge';
 import { RunMatrix, RunMatrixSkeleton } from '@/components/runs/run-matrix';
 import { BrowserIcon, browserLabel } from '@/components/runs/browser-result-cell';
 import { RunActionsTable, type RunAction } from '@/components/runs/run-actions-table';
@@ -467,6 +469,10 @@ export default function RunDetailPage() {
                 fetchRun();
                 fetchActions();
                 fetchBrowserResults();
+              } else if (eventType === 'run:retrying') {
+                // Worker is retrying — clear actions and refresh run
+                setActions([]);
+                fetchRun();
               }
             } catch {
               // Ignore individual event parse errors
@@ -643,6 +649,12 @@ export default function RunDetailPage() {
             <div className="flex items-center gap-3 mb-1 flex-wrap">
               <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
               <RunStatusBadge status={run.status} />
+              {(run.retryAttempt ?? 0) > 0 && (
+                <Badge variant="warning-soft" className="gap-1">
+                  <RotateCw className="h-3 w-3" />
+                  Attempt {(run.retryAttempt ?? 0) + 1}/{(run.maxRetries ?? 0) + 1}
+                </Badge>
+              )}
             </div>
             <p className="text-muted-foreground text-sm">
               Run ID: {run.id.slice(0, 8)}...
