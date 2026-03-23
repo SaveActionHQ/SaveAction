@@ -34,6 +34,7 @@ export type {
   DialogAction,
   FileUploadAction,
   FileUploadFileInfo,
+  TabAction,
   SelectorStrategy,
 } from './types/index.js';
 
@@ -42,6 +43,7 @@ export {
   isDialogAction,
   isFileUploadAction,
   isNavigationAction,
+  isTabAction,
 } from './types/index.js';
 
 export type { RunResult, RunOptions, Reporter } from './types/runner.js';

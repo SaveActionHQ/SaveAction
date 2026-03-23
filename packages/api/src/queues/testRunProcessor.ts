@@ -165,6 +165,10 @@ class ProgressTrackingReporter implements Reporter {
       actionPageUrl = navigation.to;
       // Update current pageUrl for subsequent actions
       this.pageUrl = navigation.to;
+    } else if (action.url) {
+      // Use the action's own URL (captures correct tab context for multi-tab recordings)
+      actionPageUrl = action.url;
+      this.pageUrl = action.url;
     }
 
     this.actionResults.push({

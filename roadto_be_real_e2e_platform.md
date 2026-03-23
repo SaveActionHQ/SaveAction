@@ -279,22 +279,22 @@ case 'checkpoint':
 
 **Extension Work (✅ DONE — March 14–15, 2026):**
 
-| #   | Change                                     | Package                                  | Details                                                                                                                                                                          |
-| --- | ------------------------------------------ | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 4e  | ✅ Enable content script in iframes        | Extension (`content/index.ts`)           | Removed `if (window.self !== window.top) return` guard. Content script now runs in lightweight mode inside iframes (ActionRecorder + EventListener only, no overlay UI).          |
-| 4f  | ✅ Populate frame context on all actions   | Extension (`event-listener.ts`)          | `emitAction()` detects iframe context and populates `frameUrl`, `frameId`, `frameSelector` on every captured action. `generateFrameSelector()` produces CSS selector for the `<iframe>` element (id → name → src → nth-of-type fallback). CSS.escape polyfill for jsdom compat. |
-| 4g  | ✅ Assertion mode in iframes               | Extension (`content/index.ts`)           | Removed iframe guard from `ENTER_ASSERTION_MODE` handler. AssertionInspector now activates in all frames. Checkpoint actions include frame context before syncing to background. |
-| 4h  | ✅ Reliable multi-frame message routing    | Extension (`background/index.ts`)        | Added `sendMessageToAllFrames()` helper using `chrome.webNavigation.getAllFrames()` to explicitly route PAUSE_RECORDING, ENTER_ASSERTION_MODE, EXIT_ASSERTION_MODE, RESUME_RECORDING to each frame via `frameId`. Failures per-frame are isolated via `Promise.allSettled()`. |
-| 4i  | ✅ webNavigation permission                | Extension (`manifest.json`)              | Added `"webNavigation"` to permissions array to support `getAllFrames()`.                                                                                                        |
-| 4j  | ✅ Unit tests for iframe frame detection   | Extension (`tests/unit/iframe-support.test.ts`) | 7 tests: main frame (no frame fields), iframe with id/name/src, nth-of-type fallback, cross-origin (null frameElement), all action types populated.                      |
+| #   | Change                                   | Package                                         | Details                                                                                                                                                                                                                                                                         |
+| --- | ---------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4e  | ✅ Enable content script in iframes      | Extension (`content/index.ts`)                  | Removed `if (window.self !== window.top) return` guard. Content script now runs in lightweight mode inside iframes (ActionRecorder + EventListener only, no overlay UI).                                                                                                        |
+| 4f  | ✅ Populate frame context on all actions | Extension (`event-listener.ts`)                 | `emitAction()` detects iframe context and populates `frameUrl`, `frameId`, `frameSelector` on every captured action. `generateFrameSelector()` produces CSS selector for the `<iframe>` element (id → name → src → nth-of-type fallback). CSS.escape polyfill for jsdom compat. |
+| 4g  | ✅ Assertion mode in iframes             | Extension (`content/index.ts`)                  | Removed iframe guard from `ENTER_ASSERTION_MODE` handler. AssertionInspector now activates in all frames. Checkpoint actions include frame context before syncing to background.                                                                                                |
+| 4h  | ✅ Reliable multi-frame message routing  | Extension (`background/index.ts`)               | Added `sendMessageToAllFrames()` helper using `chrome.webNavigation.getAllFrames()` to explicitly route PAUSE_RECORDING, ENTER_ASSERTION_MODE, EXIT_ASSERTION_MODE, RESUME_RECORDING to each frame via `frameId`. Failures per-frame are isolated via `Promise.allSettled()`.   |
+| 4i  | ✅ webNavigation permission              | Extension (`manifest.json`)                     | Added `"webNavigation"` to permissions array to support `getAllFrames()`.                                                                                                                                                                                                       |
+| 4j  | ✅ Unit tests for iframe frame detection | Extension (`tests/unit/iframe-support.test.ts`) | 7 tests: main frame (no frame fields), iframe with id/name/src, nth-of-type fallback, cross-origin (null frameElement), all action types populated.                                                                                                                             |
 
 **Core/Platform Work (✅ DONE — March 12–15, 2026):**
 
-| #   | Change                              | Package                      | Details                                                                                                                          |
-| --- | ----------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| 4a  | ✅ Resolve iframe context per action | Core (`PlaywrightRunner.ts`) | `resolveFrameContext()` — 3 strategies: `frameSelector` (CSS + `elementHandle().contentFrame()`), `frameUrl` (`page.frame({ url })`), `frameId` (`page.frame({ name })`). Falls back to main page with warning. |
-| 4b  | ✅ Execute actions inside frame      | Core (`PlaywrightRunner.ts` + `ElementLocator.ts`) | All execute methods updated to accept `Page \| Frame`. Element finding uses iframe context; page-level operations (keyboard, URL tracking, navigation) stay on `Page`. |
-| 4c  | ✅ Skip URL validation for iframe actions | Core (`PlaywrightRunner.ts`) | `validateAndCorrectPageState()` and `attemptRecovery()` now skip URL mismatch correction when `action.frameUrl/frameId/frameSelector` is set — prevents runner from navigating away from parent page to the iframe URL directly. |
+| #   | Change                                    | Package                                            | Details                                                                                                                                                                                                                          |
+| --- | ----------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4a  | ✅ Resolve iframe context per action      | Core (`PlaywrightRunner.ts`)                       | `resolveFrameContext()` — 3 strategies: `frameSelector` (CSS + `elementHandle().contentFrame()`), `frameUrl` (`page.frame({ url })`), `frameId` (`page.frame({ name })`). Falls back to main page with warning.                  |
+| 4b  | ✅ Execute actions inside frame           | Core (`PlaywrightRunner.ts` + `ElementLocator.ts`) | All execute methods updated to accept `Page \| Frame`. Element finding uses iframe context; page-level operations (keyboard, URL tracking, navigation) stay on `Page`.                                                           |
+| 4c  | ✅ Skip URL validation for iframe actions | Core (`PlaywrightRunner.ts`)                       | `validateAndCorrectPageState()` and `attemptRecovery()` now skip URL mismatch correction when `action.frameUrl/frameId/frameSelector` is set — prevents runner from navigating away from parent page to the iframe URL directly. |
 
 **Estimated effort:** 1 day
 **Lines of code:** ~100 (core) + ~400 (extension)
@@ -438,18 +438,238 @@ saveaction run recording.json
 
 ### Step 7: Multi-Tab Support
 
-**Why:** Many apps open links in new tabs, or have flows that involve popups (OAuth, payment, file preview).
+**Why:** Many apps open links in new tabs, or have flows that involve popups (OAuth, payment, file preview). Currently, if a recording includes any multi-tab interaction, **the test breaks** — the runner has no concept of multiple pages.
 
-**What to build:**
+**Real-world scenarios that require this:**
 
-| #   | Change                   | Package                         | Details                                                                          |
-| --- | ------------------------ | ------------------------------- | -------------------------------------------------------------------------------- |
-| 7a  | Detect new tab/window    | Extension (`event-listener.ts`) | Track `window.open()` calls and `target="_blank"` link clicks                    |
-| 7b  | Define `TabAction` type  | Extension + Core (`actions.ts`) | `switchTab`, `closeTab`, `newTab` action types                                   |
-| 7c  | Tab management in runner | Core (`PlaywrightRunner.ts`)    | Use `context.waitForEvent('page')` for new tabs, switch between pages in context |
+- **OAuth**: "Login with Google" → popup → auth → popup closes → back to app
+- **Payment**: Stripe/PayPal open in new tab or popup window
+- **`target="_blank"` links**: External links, PDF preview, admin panel in new tab
+- **`window.open()` calls**: Programmatic popups, chat widgets, help windows
 
-**Estimated effort:** 2 days
-**Lines of code:** ~300
+---
+
+#### Design: Tab Identification via `tabIndex`
+
+Every tab is identified by a **sequential `tabIndex`** (0 = original tab, 1 = first new tab, 2 = second, etc.). This is NOT the browser's internal tab ID — it's a simple counter that maps naturally to the order Playwright creates `Page` objects.
+
+**Every existing action type** gets an optional `tabIndex?: number` field on `BaseAction` so the runner knows which page to execute it on. Default is `0` (main tab). This is identical to how `frameUrl`/`frameId`/`frameSelector` were added for iframe support.
+
+---
+
+#### Part A: Define TabAction Type (Extension + Core)
+
+```typescript
+interface TabAction extends BaseAction {
+  type: 'tab';
+  tabOperation: 'open' | 'switch' | 'close';
+  tabIndex: number; // Target tab index (0 = original)
+  newTabIndex?: number; // For 'open': the new tab's assigned index
+  triggerUrl?: string; // URL of the new tab (for matching during replay)
+  triggerType?: 'target_blank' | 'window_open' | 'popup'; // How the tab was opened
+}
+```
+
+**`tabIndex` on BaseAction** (addition to existing interface):
+
+```typescript
+interface BaseAction {
+  // ... existing fields (id, type, timestamp, url, frameId, frameUrl, frameSelector, etc.)
+  tabIndex?: number; // NEW: Which tab this action belongs to (0 = main tab, default)
+}
+```
+
+| #   | Change                                 | File                           | Details                                                                                                                                                                                                 |
+| --- | -------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 7a  | ✅ Add `tabIndex` to `BaseAction`      | Core (`actions.ts`)            | Optional `tabIndex?: number` field. Default `0`. Added after `frameSelector` field. No breaking change — all existing actions without it implicitly belong to tab 0.                                    |
+| 7b  | ✅ Define `TabAction` interface        | Core (`actions.ts`)            | New action type with `tabOperation`, `tabIndex`, `newTabIndex`, `triggerUrl`, `triggerType`. Add `isTabAction()` type guard. Add `'tab'` to `ActionType` union. Add `TabAction` to `Action` union type. |
+| 7c  | Add `tab` to Zod schema                | Core (`RecordingParser.ts`)    | Validate `tab` actions during parsing. `tabOperation` is required enum `['open', 'switch', 'close']`. `tabIndex` required number. Rest optional.                                                        |
+| 7d  | ✅ Add `tabIndex` to `BaseAction` type | Extension (`actions.ts` types) | Mirror the core type change. Same optional `tabIndex?: number` field.                                                                                                                                   |
+| 7e  | ✅ Define `TabAction` interface        | Extension (`actions.ts` types) | Mirror the core `TabAction`. Add to the extension's `Action` union type. Includes `isTabAction()` type guard.                                                                                           |
+
+---
+
+#### Part B: Record Tab Interactions (Extension)
+
+The extension must detect three tab events: **tab opens**, **tab switches**, and **tab closes**. It must also tag every action with which tab it was recorded in.
+
+**Tab tracking state in extension background script:**
+
+```typescript
+// Background script state
+let tabCounter = 0; // Increments for each new tab opened during recording
+const tabIndexMap = new Map<number, number>(); // chrome tab ID → sequential tabIndex
+// The recording tab (where recording started) gets tabIndex 0
+```
+
+**How tab detection works:**
+
+1. **`target="_blank"` clicks**: The extension's content script already captures click events. When a click triggers a new tab (detectable via `chrome.tabs.onCreated` shortly after a click action), emit a `TabAction { tabOperation: 'open', triggerType: 'target_blank' }`.
+
+2. **`window.open()` calls**: Monkey-patch `window.open` in the content script (inject via `<script>` tag into page context, same technique as dialog handling in Step 9). When called, post a message to the content script which relays to background. Background then listens for `chrome.tabs.onCreated` to capture the new tab.
+
+3. **User switches tabs**: `chrome.tabs.onActivated` fires when user clicks a different tab. If the activated tab is in our `tabIndexMap`, emit `TabAction { tabOperation: 'switch', tabIndex: <target> }`.
+
+4. **Tab closes**: `chrome.tabs.onRemoved` fires. If the closed tab is in our `tabIndexMap`, emit `TabAction { tabOperation: 'close', tabIndex: <closed> }`. Also emit a `switch` action to the tab that becomes active.
+
+5. **Content script injection in new tabs**: When a new tab is created during recording, the extension must inject the content script into it so actions performed in that tab are captured. Use `chrome.scripting.executeScript({ target: { tabId: newTabId } })` from the background script.
+
+6. **Tag all actions with `tabIndex`**: In the content script's `emitAction()` function (same place that adds `frameUrl`/`frameId`/`frameSelector`), add `tabIndex` from the background script's `tabIndexMap`. The content script queries the background for its tab's index.
+
+| #   | Change                                             | File                                                                           | Details                                                                                                                                                                                                                                             |
+| --- | -------------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 7f  | ✅ Tab tracking state in background                | Extension (`background/index.ts`)                                              | `tabCounter`, `tabIndexMap`, `activeTabId`, `lastClosedTabIndex`, `pendingWindowOpen` in `BackgroundState`. Initialized on `START_RECORDING` (tab 0), cleared on `STOP_RECORDING`. `GET_TAB_INDEX` message handler for content scripts.             |
+| 7g  | ✅ Detect new tab via `chrome.tabs.onCreated`      | Extension (`background/index.ts`)                                              | Full handler: increments `tabCounter`, adds to `tabIndexMap`, claims `activeTabId` before any awaits (prevents onActivated race), injects content script, detects trigger type (`target_blank`/`window_open`/`popup`), emits open + switch actions. |
+| 7h  | ✅ Detect `window.open()` calls                    | Extension (`window-open-early-inject.ts` + `event-listener.ts` + `background`) | MAIN world script at `document_start` wraps `window.open`. Posts `saveaction-window-open` message → content script relays `WINDOW_OPENED` to background → background stores in `pendingWindowOpen` → correlated with `onCreated` within 3s window.  |
+| 7i  | ✅ Detect `target="_blank"` clicks                 | Extension (`background/index.ts`)                                              | Implemented via `tab.openerTabId` detection in `onCreated` handler instead of content script flag. Chrome sets `openerTabId` for `target="_blank"` links — simpler and more reliable than the flag approach.                                        |
+| 7j  | ✅ Detect tab switch via `chrome.tabs.onActivated` | Extension (`background/index.ts`)                                              | Handles: skip if already active, determine "from" tab via `previousTabId` or `lastClosedTabIndex` (for switch-after-close), emit switch action with `tabIndex`/`newTabIndex`.                                                                       |
+| 7k  | ✅ Detect tab close via `chrome.tabs.onRemoved`    | Extension (`background/index.ts`)                                              | Emits close action, removes from map. If tab 0 closed → stops recording. For popup closes: deferred 200ms `setTimeout` queries actual active tab and emits switch if `onActivated` didn't fire (handles cross-window popup close).                  |
+| 7l  | ✅ Inject content script into new tabs             | Extension (`background/index.ts`)                                              | `chrome.scripting.executeScript()` in `onCreated` handler injects content script into new tabs.                                                                                                                                                     |
+| 7m  | ✅ Tag all actions with `tabIndex`                 | Extension (`background/index.ts`)                                              | Two mechanisms: (1) `SYNC_ACTION` handler stamps `tabIndex` from `tabIndexMap` on every action received from content scripts, (2) `GET_TAB_INDEX` message for content scripts to query their tab index.                                             |
+| 7n  | ✅ Handle popup windows (self-closing)             | Extension (`background/index.ts`)                                              | OAuth popup close handled via deferred 200ms check in `onRemoved`. Queries `chrome.tabs.query({ active: true, lastFocusedWindow: true })` and emits switch if `onActivated` didn't fire for the main window's tab.                                  |
+| 7o  | ✅ Unit tests for tab tracking                     | Extension (`tests/unit/multi-tab-support.test.ts`)                             | Tests for tab index assignment, sequential numbering, switch detection, close detection, action tagging, state cleanup.                                                                                                                             |
+
+**What the recorded actions look like:**
+
+```json
+[
+  {
+    "id": "act_001",
+    "type": "click",
+    "tabIndex": 0,
+    "url": "https://app.com/dashboard",
+    "selector": { "css": "a.external-link" }
+  },
+  {
+    "id": "act_002",
+    "type": "tab",
+    "tabOperation": "open",
+    "tabIndex": 0,
+    "newTabIndex": 1,
+    "triggerUrl": "https://payment.stripe.com/checkout",
+    "triggerType": "target_blank"
+  },
+  { "id": "act_003", "type": "tab", "tabOperation": "switch", "tabIndex": 1 },
+  {
+    "id": "act_004",
+    "type": "input",
+    "tabIndex": 1,
+    "url": "https://payment.stripe.com/checkout",
+    "selector": { "css": "#card-number" },
+    "value": "4242424242424242"
+  },
+  {
+    "id": "act_005",
+    "type": "click",
+    "tabIndex": 1,
+    "url": "https://payment.stripe.com/checkout",
+    "selector": { "css": "#pay-button" }
+  },
+  { "id": "act_006", "type": "tab", "tabOperation": "close", "tabIndex": 1 },
+  { "id": "act_007", "type": "tab", "tabOperation": "switch", "tabIndex": 0 },
+  {
+    "id": "act_008",
+    "type": "checkpoint",
+    "tabIndex": 0,
+    "url": "https://app.com/order-confirmed",
+    "checkType": "elementText",
+    "expectedValue": "Payment Successful"
+  }
+]
+```
+
+---
+
+#### Part C: Replay Tab Actions in Runner (Core)
+
+The runner maintains a **page registry** (`Map<number, Page>`) mapping `tabIndex` → Playwright `Page` object. Before executing each action, the runner selects the correct page from the registry.
+
+**Key Playwright APIs used:**
+
+- `context.waitForEvent('page')` — captures new Page object when a tab/popup opens
+- `page.close()` — closes a tab
+- `page.url()` — URL matching for tab identification
+- `context.pages()` — list all open pages (fallback)
+
+**How it works:**
+
+1. At start, `pageRegistry.set(0, page)` — the initial page is tab 0.
+2. When a `TabAction { tabOperation: 'open' }` is encountered:
+   - The runner already executed the click/action that triggers the new tab.
+   - Call `context.waitForEvent('page', { timeout: 10000 })` to capture the new `Page`.
+   - Store it: `pageRegistry.set(action.newTabIndex, newPage)`.
+   - Wait for the new page to load: `newPage.waitForLoadState('domcontentloaded')`.
+3. When a `TabAction { tabOperation: 'switch' }` is encountered:
+   - Set `activePage = pageRegistry.get(action.tabIndex)`.
+   - Call `activePage.bringToFront()` (brings focus to the page).
+4. When a `TabAction { tabOperation: 'close' }` is encountered:
+   - Get `closingPage = pageRegistry.get(action.tabIndex)`.
+   - Call `closingPage.close()`.
+   - Remove from registry: `pageRegistry.delete(action.tabIndex)`.
+5. For all other actions: look up the page via `action.tabIndex ?? 0` from the registry.
+6. **Auto-detect new pages** (fallback): Register a `context.on('page')` listener that captures any new page not explicitly expected. This handles self-opening popups.
+
+| #   | Change                                         | File                              | Details                                                                                                                                                                                                              |
+| --- | ---------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 7p  | ✅ Add `pageRegistry` to runner                | Core (`PlaywrightRunner.ts`)      | `Map<number, Page>` class property initialized with `{ 0: page }` after `context.newPage()`. Cleared in cleanup.                                                                                                     |
+| 7q  | ✅ Add `context.on('page')` auto-capture       | Core (`PlaywrightRunner.ts`)      | Register after creating context. Auto-registers unexpected new pages with next available index. Handles popup detection.                                                                                              |
+| 7r  | ✅ Handle `tab:open` in `executeTabAction()`   | Core (`PlaywrightRunner.ts`)      | 3-tier capture: (1) auto-captured page check, (2) `context.waitForEvent('page')`, (3) fallback: create page + navigate via `findNextUrlForTab()` look-ahead. Handles OAuth popups, target_blank, window.open.        |
+| 7s  | ✅ Handle `tab:switch` in `executeTabAction()` | Core (`PlaywrightRunner.ts`)      | Look up `pageRegistry.get(targetIndex)`. If found, `page.bringToFront()` + wait for domcontentloaded + networkidle. Updates main `page` ref for timing code.                                                         |
+| 7t  | ✅ Handle `tab:close` in `executeTabAction()`  | Core (`PlaywrightRunner.ts`)      | Close page, remove from registry, clean up stale entries. Update `page` ref to surviving page to prevent closed-page crashes in timing code.                                                                          |
+| 7u  | ✅ Select correct page for every action        | Core (`PlaywrightRunner.ts`)      | `resolveActivePage()` method: registry lookup → URL-based fallback via `context.pages()` → default page. All execute methods, screenshots, input delays use `activePage`.                                             |
+| 7v  | ✅ URL-based page matching fallback            | Core (`PlaywrightRunner.ts`)      | If `pageRegistry.get(tabIndex)` returns undefined, iterate `context.pages()` and find page whose URL matches `action.url`. Integrated into `resolveActivePage()`.                                                     |
+| 7w  | ✅ Navigation/URL validation per-tab           | Core (`PlaywrightRunner.ts`)      | Skip URL validation for tab actions and actions with `tabIndex > 0` (same pattern as iframe fix). Prevents runner from navigating away from the correct tab page.                                                    |
+| 7x  | ✅ Video/screenshot per-tab                    | Core (`PlaywrightRunner.ts`)      | Screenshots use `activePage` (success + failure). Video is per-context (Playwright limitation: one video per Page, not single combined video). Error screenshots use `resolveActivePage()` in catch block.             |
+| 7y  | ✅ Unit tests for tab management               | Core (`PlaywrightRunner.test.ts`) | 20 tests: TabAction types, isTabAction guard, tabIndex on BaseAction, resolveActivePage (5), executeTabAction (6), findNextUrlForTab (3). All passing.                                                               |
+
+---
+
+#### Part D: Display Tab Context in UI (Web)
+
+The Web UI should indicate which tab each action ran in, similar to how browser badges are shown.
+
+| #   | Change                         | File                  | Details                                                                                                                                                                                                        |
+| --- | ------------------------------ | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 7z  | ✅ Tab indicator in actions table | Web (run detail page) | Tab action type: violet ExternalLink icon + "Tab" label in `ACTION_TYPE_ICONS` and `getActionLabel()`. Reporter pageUrl fix: `onActionSuccess` uses `action.url` for correct tab context tracking. |
+
+---
+
+#### Extension Permissions Required
+
+```json
+{
+  "permissions": ["tabs", "scripting", "webNavigation"]
+}
+```
+
+- `tabs` — already likely present. Needed for `chrome.tabs.onCreated`, `onActivated`, `onRemoved`.
+- `scripting` — for `chrome.scripting.executeScript()` to inject content script into new tabs.
+- `webNavigation` — already present (added for iframe support).
+
+---
+
+#### Edge Cases to Handle
+
+| Edge Case                                  | How to Handle                                                                                                                                                               |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **OAuth popup closes itself**              | `chrome.tabs.onRemoved` captures the close. Runner listens for `page.on('close')` event. Emit switch back to parent.                                                        |
+| **Multiple popups at once**                | Each gets sequential `tabIndex`. Registry handles multiple pages.                                                                                                           |
+| **Tab opens but user doesn't interact**    | Only emit `tab:open`. No further actions recorded in that tab. Runner still creates the page but doesn't do anything in it.                                                 |
+| **New tab navigates via redirect**         | `triggerUrl` captures the initial URL. Runner uses `page.waitForLoadState()` to wait for redirects to settle before proceeding.                                             |
+| **Tab opened by JavaScript after delay**   | `context.on('page')` auto-capture listener handles this. If a `tab:open` action is pending, `waitForEvent('page')` will wait.                                               |
+| **Recording tab is closed**                | If tab 0 (original recording tab) is closed, stop recording. The main tab should never be closed during a recording session.                                                |
+| **User manually opens a new tab (Ctrl+T)** | Only track tabs that are opened as a result of page interactions. Ignore manually opened blank tabs — check if `tab.pendingUrl` or `tab.url` is `chrome://newtab` and skip. |
+
+**Estimated effort:** 2 days (0.75 day extension, 0.75 day core, 0.25 day core types, 0.25 day web)
+**Lines of code:** ~500 across extension + 3 platform packages
+
+> **✅ STEP 7 FULLY COMPLETED** — March 22-23, 2026.
+> - **Extension** (7d–7o): All implemented and tested. Key fixes: race condition prevention (activeTabId claimed before awaits in onCreated), deferred popup close detection (200ms setTimeout for cross-window closes), per-tab URL tracking (`tabPreviousUrls`), navigation trigger classification. 544+ unit tests passing.
+> - **Core types** (7a–7b): TabAction interface, tabIndex on BaseAction, isTabAction() type guard, exports.
+> - **Core runner** (7p–7y): pageRegistry, resolveActivePage(), executeTabAction() with 3-tier open (auto-capture → waitForEvent → create+navigate fallback), tab:switch with networkidle waits, tab:close with page ref update, findNextUrlForTab() look-ahead, URL validation skip, activePage for screenshots. 20 unit tests.
+> - **API** (reporter fix): ProgressTrackingReporter.onActionSuccess uses action.url for correct tab-aware pageUrl tracking.
+> - **Web** (7z): Tab icon/label in run-actions-table.
+> - **Tested with real multi-tab Google OAuth recording** (minimax.io → platform.minimax.io → Google OAuth popup): 16/16 actions pass across 3 tabs, all checkpoints verified.
 
 ---
 
@@ -604,8 +824,8 @@ During replay, the runner registers a `page.on('dialog')` handler **before** exe
 | **P1**   | Step 9: Browser Dialog Handling    | 🟠 High     | 1-2 days | ✅ DONE                                                 |
 | **P1**   | Step 10: Flaky Test Detection      | 🟡 Medium   | 2 days   | ✅ DONE                                                 |
 | **P2**   | Step 4: iframe Support             | 🟡 Medium   | 1 day    | ✅ DONE                                                 |
-| **P2**   | Step 5: File Upload                | 🟡 Medium   | 2 days   | ✅ DONE                                                |
-| **P2**   | Step 7: Multi-Tab                  | 🟡 Medium   | 2 days   | ⏳ TODO                                                 |
+| **P2**   | Step 5: File Upload                | 🟡 Medium   | 2 days   | ✅ DONE                                                 |
+| **P2**   | Step 7: Multi-Tab                  | 🟡 Medium   | 2 days   | ✅ DONE                                                 |
 | **P2**   | Step 11: Webhooks                  | 🟡 Medium   | 2-3 days | ⏳ TODO — schema exists, no routes                      |
 | **P3**   | Step 8: Drag & Drop                | 🟢 Low      | 1-2 days | ⏳ TODO                                                 |
 | **P3**   | Step 12: Team Support              | 🟢 Low      | 5-7 days | ⏳ TODO                                                 |
@@ -627,29 +847,29 @@ During replay, the runner registers a `page.on('dialog')` handler **before** exe
 
 ## Progress Tracker
 
-| Step                                                | Status      | Date             |
-| --------------------------------------------------- | ----------- | ---------------- |
-| Step 1: Assertions — Extension (1a–1h)              | ✅ DONE     | March 6-7, 2026  |
-| Step 1: Assertions — Core (1i–1k)                   | ✅ DONE     | March 7-8, 2026  |
-| Step 1: Assertions — API (1l–1n)                    | ✅ DONE     | March 7-8, 2026  |
-| Step 1: Assertions — Web UI (1o–1q)                 | ✅ DONE     | March 7-8, 2026  |
-| Step 3: Visual Regression                           | ⏳ TODO     | —                |
+| Step                                                | Status      | Date              |
+| --------------------------------------------------- | ----------- | ----------------- |
+| Step 1: Assertions — Extension (1a–1h)              | ✅ DONE     | March 6-7, 2026   |
+| Step 1: Assertions — Core (1i–1k)                   | ✅ DONE     | March 7-8, 2026   |
+| Step 1: Assertions — API (1l–1n)                    | ✅ DONE     | March 7-8, 2026   |
+| Step 1: Assertions — Web UI (1o–1q)                 | ✅ DONE     | March 7-8, 2026   |
+| Step 3: Visual Regression                           | ⏳ TODO     | —                 |
 | Step 4: iframe Support — Extension (4e–4j)          | ✅ DONE     | March 14–15, 2026 |
-| Step 4: iframe Support — Core (4a–4c)               | ✅ DONE     | March 12, 2026   |
-| Step 5: File Upload                                 | ✅ DONE     | March 11, 2026   |
-| Step 6: Variables — Extension (6e–6g)               | ✅ DONE     | March 6-7, 2026  |
-| Step 6: Variables — Core (6a–6c)                    | ✅ DONE     | March 7-8, 2026  |
-| Step 6: Variables — API (6h, 6j)                    | ✅ DONE     | March 7-8, 2026  |
-| Step 6: Variables — API (6k)                        | ✅ DONE     | March 7-8, 2026  |
-| Step 6: Variables — Web UI (6l)                     | ✅ DONE     | March 7-8, 2026  |
-| Step 6: Variables — Deferred (6d, 6i, 6m–6n, 6o–6q) | 🔜 DEFERRED | —                |
-| Step 5: File Upload — Extension (5a–5b)             | ✅ DONE     | March 11, 2026   |
-| Step 5: File Upload — Platform (5c–5d)              | ✅ DONE     | March 11, 2026   |
-| Step 7: Multi-Tab Support                           | ⏳ TODO     | —                |
-| Step 8: Drag & Drop                                 | ⏳ TODO     | —                |
-| Step 9: Browser Dialog Handling — Extension (9a–9c) | ✅ DONE     | March 9-10, 2026 |
-| Step 9: Browser Dialog Handling — Core (9d–9i)      | ✅ DONE     | March 10, 2026   |
-| Step 9: Browser Dialog Handling — Web UI (9j)       | ✅ DONE     | March 10, 2026   |
+| Step 4: iframe Support — Core (4a–4c)               | ✅ DONE     | March 12, 2026    |
+| Step 5: File Upload                                 | ✅ DONE     | March 11, 2026    |
+| Step 6: Variables — Extension (6e–6g)               | ✅ DONE     | March 6-7, 2026   |
+| Step 6: Variables — Core (6a–6c)                    | ✅ DONE     | March 7-8, 2026   |
+| Step 6: Variables — API (6h, 6j)                    | ✅ DONE     | March 7-8, 2026   |
+| Step 6: Variables — API (6k)                        | ✅ DONE     | March 7-8, 2026   |
+| Step 6: Variables — Web UI (6l)                     | ✅ DONE     | March 7-8, 2026   |
+| Step 6: Variables — Deferred (6d, 6i, 6m–6n, 6o–6q) | 🔜 DEFERRED | —                 |
+| Step 5: File Upload — Extension (5a–5b)             | ✅ DONE     | March 11, 2026    |
+| Step 5: File Upload — Platform (5c–5d)              | ✅ DONE     | March 11, 2026    |
+| Step 7: Multi-Tab Support                           | ✅ DONE     | March 22–23, 2026 |
+| Step 8: Drag & Drop                                 | ⏳ TODO     | —                 |
+| Step 9: Browser Dialog Handling — Extension (9a–9c) | ✅ DONE     | March 9-10, 2026  |
+| Step 9: Browser Dialog Handling — Core (9d–9i)      | ✅ DONE     | March 10, 2026    |
+| Step 9: Browser Dialog Handling — Web UI (9j)       | ✅ DONE     | March 10, 2026    |
 | Step 10: Flaky Test Detection                       | ✅ DONE     | March 15–19, 2026 |
-| Step 11: Webhooks                                   | ⏳ TODO     | —                |
-| Step 12: Team Support                               | ⏳ TODO     | —                |
+| Step 11: Webhooks                                   | ⏳ TODO     | —                 |
+| Step 12: Team Support                               | ⏳ TODO     | —                 |

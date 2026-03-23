@@ -6,7 +6,9 @@ import type {
   InputAction,
   ScrollAction,
   NavigationAction,
+  TabAction,
 } from '../types/index.js';
+import { isTabAction } from '../types/index.js';
 import type { Browser, BrowserContext, Page, Locator } from 'playwright';
 
 describe('PlaywrightRunner', () => {
@@ -1113,6 +1115,461 @@ describe('PlaywrightRunner', () => {
         expect(action.frameSelector).toBeUndefined();
         expect(action.frameUrl).toBeUndefined();
         expect(action.frameId).toBeUndefined();
+      });
+    });
+  });
+
+  describe('multi-tab support', () => {
+    describe('TabAction type', () => {
+      it('should accept tab open action', () => {
+        const action: TabAction = {
+          id: 'act_002',
+          type: 'tab',
+          timestamp: Date.now(),
+          url: '',
+          tabIndex: 0,
+          tabOperation: 'open',
+          newTabIndex: 1,
+          triggerUrl: 'https://example.com',
+          triggerType: 'target_blank',
+        };
+
+        expect(action.type).toBe('tab');
+        expect(action.tabOperation).toBe('open');
+        expect(action.newTabIndex).toBe(1);
+        expect(action.triggerType).toBe('target_blank');
+      });
+
+      it('should accept tab switch action', () => {
+        const action: TabAction = {
+          id: 'act_003',
+          type: 'tab',
+          timestamp: Date.now(),
+          url: '',
+          tabIndex: 0,
+          tabOperation: 'switch',
+          newTabIndex: 1,
+        };
+
+        expect(action.type).toBe('tab');
+        expect(action.tabOperation).toBe('switch');
+        expect(action.newTabIndex).toBe(1);
+      });
+
+      it('should accept tab close action', () => {
+        const action: TabAction = {
+          id: 'act_014',
+          type: 'tab',
+          timestamp: Date.now(),
+          url: '',
+          tabIndex: 2,
+          tabOperation: 'close',
+        };
+
+        expect(action.type).toBe('tab');
+        expect(action.tabOperation).toBe('close');
+        expect(action.newTabIndex).toBeUndefined();
+      });
+
+      it('should be identified by isTabAction type guard', () => {
+        const tabAction: TabAction = {
+          id: 'act_002',
+          type: 'tab',
+          timestamp: Date.now(),
+          url: '',
+          tabIndex: 0,
+          tabOperation: 'open',
+          newTabIndex: 1,
+        };
+
+        const clickAction: ClickAction = {
+          id: 'act_001',
+          type: 'click',
+          timestamp: Date.now(),
+          url: 'https://example.com',
+          tagName: 'a',
+          selector: { css: 'a.link', priority: ['css'] },
+          coordinates: { x: 100, y: 200 },
+          coordinatesRelativeTo: 'element',
+          button: 'left',
+          clickCount: 1,
+          modifiers: [],
+        };
+
+        expect(isTabAction(tabAction)).toBe(true);
+        expect(isTabAction(clickAction)).toBe(false);
+      });
+    });
+
+    describe('tabIndex on BaseAction', () => {
+      it('should accept tabIndex on click actions', () => {
+        const action: ClickAction = {
+          id: 'act_001',
+          type: 'click',
+          timestamp: Date.now(),
+          url: 'https://example.com',
+          tagName: 'button',
+          selector: { id: 'submit', priority: ['id'] },
+          coordinates: { x: 100, y: 200 },
+          coordinatesRelativeTo: 'element',
+          button: 'left',
+          clickCount: 1,
+          modifiers: [],
+          tabIndex: 1,
+        };
+
+        expect(action.tabIndex).toBe(1);
+      });
+
+      it('should default tabIndex to undefined for existing actions', () => {
+        const action: ClickAction = {
+          id: 'act_001',
+          type: 'click',
+          timestamp: Date.now(),
+          url: 'https://example.com',
+          tagName: 'button',
+          selector: { id: 'submit', priority: ['id'] },
+          coordinates: { x: 100, y: 200 },
+          coordinatesRelativeTo: 'element',
+          button: 'left',
+          clickCount: 1,
+          modifiers: [],
+        };
+
+        expect(action.tabIndex).toBeUndefined();
+      });
+    });
+
+    describe('resolveActivePage', () => {
+      let mockDefaultPage: any;
+      let mockContext: any;
+
+      beforeEach(() => {
+        mockDefaultPage = {
+          url: vi.fn().mockReturnValue('https://example.com'),
+          isClosed: vi.fn().mockReturnValue(false),
+        };
+        mockContext = {
+          pages: vi.fn().mockReturnValue([mockDefaultPage]),
+        };
+        // Initialize runner's pageRegistry
+        (runner as any).pageRegistry = new Map();
+        (runner as any).pageRegistry.set(0, mockDefaultPage);
+      });
+
+      it('should return default page for tabIndex 0', () => {
+        const action = {
+          id: 'act_001',
+          type: 'click' as const,
+          timestamp: Date.now(),
+          url: 'https://example.com',
+          tabIndex: 0,
+        };
+
+        const result = (runner as any).resolveActivePage(action, mockDefaultPage, mockContext);
+        expect(result).toBe(mockDefaultPage);
+      });
+
+      it('should return registered page for tabIndex 1', () => {
+        const mockTab1Page = {
+          url: vi.fn().mockReturnValue('https://other.com'),
+          isClosed: vi.fn().mockReturnValue(false),
+        };
+        (runner as any).pageRegistry.set(1, mockTab1Page);
+
+        const action = {
+          id: 'act_004',
+          type: 'click' as const,
+          timestamp: Date.now(),
+          url: 'https://other.com',
+          tabIndex: 1,
+        };
+
+        const result = (runner as any).resolveActivePage(action, mockDefaultPage, mockContext);
+        expect(result).toBe(mockTab1Page);
+      });
+
+      it('should fall back to default page for unknown tabIndex', () => {
+        const action = {
+          id: 'act_004',
+          type: 'click' as const,
+          timestamp: Date.now(),
+          url: 'https://unknown.com',
+          tabIndex: 5,
+        };
+
+        mockContext.pages.mockReturnValue([mockDefaultPage]);
+
+        const result = (runner as any).resolveActivePage(action, mockDefaultPage, mockContext);
+        expect(result).toBe(mockDefaultPage);
+      });
+
+      it('should default to tabIndex 0 when tabIndex is undefined', () => {
+        const action = {
+          id: 'act_001',
+          type: 'click' as const,
+          timestamp: Date.now(),
+          url: 'https://example.com',
+        };
+
+        const result = (runner as any).resolveActivePage(action, mockDefaultPage, mockContext);
+        expect(result).toBe(mockDefaultPage);
+      });
+
+      it('should find page by URL match when not in registry', () => {
+        const mockTab1Page = {
+          url: vi.fn().mockReturnValue('https://platform.minimax.io/login'),
+          isClosed: vi.fn().mockReturnValue(false),
+        };
+        mockContext.pages.mockReturnValue([mockDefaultPage, mockTab1Page]);
+
+        const action = {
+          id: 'act_004',
+          type: 'click' as const,
+          timestamp: Date.now(),
+          url: 'https://platform.minimax.io/login',
+          tabIndex: 1,
+        };
+
+        const result = (runner as any).resolveActivePage(action, mockDefaultPage, mockContext);
+        expect(result).toBe(mockTab1Page);
+        // Should also register it for future lookups
+        expect((runner as any).pageRegistry.get(1)).toBe(mockTab1Page);
+      });
+    });
+
+    describe('executeTabAction', () => {
+      let mockPage: any;
+      let mockContext: any;
+      let mockNewPage: any;
+
+      beforeEach(() => {
+        mockPage = {
+          url: vi.fn().mockReturnValue('https://example.com'),
+          isClosed: vi.fn().mockReturnValue(false),
+          close: vi.fn().mockResolvedValue(undefined),
+          setDefaultTimeout: vi.fn(),
+          on: vi.fn(),
+          context: vi.fn(),
+          bringToFront: vi.fn().mockResolvedValue(undefined),
+          waitForLoadState: vi.fn().mockResolvedValue(undefined),
+        };
+        mockNewPage = {
+          url: vi.fn().mockReturnValue('https://new-tab.com'),
+          isClosed: vi.fn().mockReturnValue(false),
+          close: vi.fn().mockResolvedValue(undefined),
+          setDefaultTimeout: vi.fn(),
+          on: vi.fn(),
+          bringToFront: vi.fn().mockResolvedValue(undefined),
+          waitForLoadState: vi.fn().mockResolvedValue(undefined),
+        };
+        mockContext = {
+          waitForEvent: vi.fn().mockResolvedValue(mockNewPage),
+          pages: vi.fn().mockReturnValue([mockPage]),
+        };
+        mockPage.context.mockReturnValue(mockContext);
+
+        // Initialize runner's pageRegistry and processedRecording
+        (runner as any).pageRegistry = new Map();
+        (runner as any).pageRegistry.set(0, mockPage);
+        (runner as any).processedRecording = { actions: [] };
+        (runner as any).options = { timeout: 30000 };
+      });
+
+      it('should handle tab:open by waiting for new page', async () => {
+        const action: TabAction = {
+          id: 'act_002',
+          type: 'tab',
+          timestamp: Date.now(),
+          url: '',
+          tabIndex: 0,
+          tabOperation: 'open',
+          newTabIndex: 1,
+          triggerType: 'target_blank',
+        };
+
+        await (runner as any).executeTabAction(mockPage, action);
+
+        expect(mockContext.waitForEvent).toHaveBeenCalledWith('page', { timeout: 10000 });
+        expect((runner as any).pageRegistry.get(1)).toBe(mockNewPage);
+        expect(mockNewPage.waitForLoadState).toHaveBeenCalled();
+        expect(mockNewPage.setDefaultTimeout).toHaveBeenCalledWith(30000);
+      });
+
+      it('should handle tab:open when page already auto-captured', async () => {
+        // Pre-register the page (simulating auto-capture)
+        (runner as any).pageRegistry.set(1, mockNewPage);
+
+        const action: TabAction = {
+          id: 'act_002',
+          type: 'tab',
+          timestamp: Date.now(),
+          url: '',
+          tabIndex: 0,
+          tabOperation: 'open',
+          newTabIndex: 1,
+        };
+
+        await (runner as any).executeTabAction(mockPage, action);
+
+        // Should NOT call waitForEvent since page already exists
+        expect(mockContext.waitForEvent).not.toHaveBeenCalled();
+        // Should still wait for load
+        expect(mockNewPage.waitForLoadState).toHaveBeenCalled();
+      });
+
+      it('should handle tab:switch by bringing page to front', async () => {
+        (runner as any).pageRegistry.set(1, mockNewPage);
+
+        const action: TabAction = {
+          id: 'act_003',
+          type: 'tab',
+          timestamp: Date.now(),
+          url: '',
+          tabIndex: 0,
+          tabOperation: 'switch',
+          newTabIndex: 1,
+        };
+
+        await (runner as any).executeTabAction(mockPage, action);
+
+        expect(mockNewPage.bringToFront).toHaveBeenCalled();
+      });
+
+      it('should handle tab:close by closing the page', async () => {
+        (runner as any).pageRegistry.set(1, mockNewPage);
+
+        const action: TabAction = {
+          id: 'act_014',
+          type: 'tab',
+          timestamp: Date.now(),
+          url: '',
+          tabIndex: 1,
+          tabOperation: 'close',
+        };
+
+        await (runner as any).executeTabAction(mockPage, action);
+
+        expect(mockNewPage.close).toHaveBeenCalled();
+        expect((runner as any).pageRegistry.has(1)).toBe(false);
+      });
+
+      it('should handle tab:close when page already closed', async () => {
+        mockNewPage.isClosed.mockReturnValue(true);
+        (runner as any).pageRegistry.set(1, mockNewPage);
+
+        const action: TabAction = {
+          id: 'act_014',
+          type: 'tab',
+          timestamp: Date.now(),
+          url: '',
+          tabIndex: 1,
+          tabOperation: 'close',
+        };
+
+        await (runner as any).executeTabAction(mockPage, action);
+
+        // Should NOT call close since already closed
+        expect(mockNewPage.close).not.toHaveBeenCalled();
+        // But should remove from registry
+        expect((runner as any).pageRegistry.has(1)).toBe(false);
+      });
+
+      it('should clean up closed pages on tab:close with unknown index', async () => {
+        const closedPage = {
+          url: vi.fn().mockReturnValue('about:blank'),
+          isClosed: vi.fn().mockReturnValue(true),
+          close: vi.fn().mockResolvedValue(undefined),
+        };
+        (runner as any).pageRegistry.set(3, closedPage);
+
+        const action: TabAction = {
+          id: 'act_014',
+          type: 'tab',
+          timestamp: Date.now(),
+          url: '',
+          tabIndex: 99, // Not in registry
+          tabOperation: 'close',
+        };
+
+        await (runner as any).executeTabAction(mockPage, action);
+
+        // Should clean up the closed page at index 3
+        expect((runner as any).pageRegistry.has(3)).toBe(false);
+      });
+    });
+
+    describe('findNextUrlForTab', () => {
+      it('should find first URL for a given tab index', () => {
+        const runner = new PlaywrightRunner({ headless: true });
+        (runner as any).processedRecording = {
+          actions: [
+            {
+              id: 'act_001',
+              type: 'tab',
+              tabIndex: 0,
+              tabOperation: 'open',
+              newTabIndex: 1,
+              url: '',
+              timestamp: 0,
+            },
+            {
+              id: 'act_002',
+              type: 'checkpoint',
+              tabIndex: 1,
+              url: 'https://example.com/login',
+              timestamp: 100,
+            },
+            {
+              id: 'act_003',
+              type: 'click',
+              tabIndex: 1,
+              url: 'https://example.com/login',
+              timestamp: 200,
+            },
+          ],
+        };
+
+        const url = (runner as any).findNextUrlForTab(1);
+        expect(url).toBe('https://example.com/login');
+      });
+
+      it('should skip tab actions when looking for URL', () => {
+        const runner = new PlaywrightRunner({ headless: true });
+        (runner as any).processedRecording = {
+          actions: [
+            {
+              id: 'act_001',
+              type: 'tab',
+              tabIndex: 1,
+              tabOperation: 'switch',
+              url: '',
+              timestamp: 0,
+            },
+            {
+              id: 'act_002',
+              type: 'navigation',
+              tabIndex: 1,
+              url: 'https://example.com/page',
+              timestamp: 100,
+            },
+          ],
+        };
+
+        const url = (runner as any).findNextUrlForTab(1);
+        expect(url).toBe('https://example.com/page');
+      });
+
+      it('should return undefined when no URL found for tab', () => {
+        const runner = new PlaywrightRunner({ headless: true });
+        (runner as any).processedRecording = {
+          actions: [
+            { id: 'act_001', type: 'click', tabIndex: 0, url: 'https://example.com', timestamp: 0 },
+          ],
+        };
+
+        const url = (runner as any).findNextUrlForTab(5);
+        expect(url).toBeUndefined();
       });
     });
   });
