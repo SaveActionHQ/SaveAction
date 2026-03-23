@@ -15,6 +15,7 @@ import {
   Circle,
   MessageSquare,
   Upload,
+  ExternalLink,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -76,6 +77,7 @@ function getActionLabel(type: string): string {
     case 'dialog': return 'Dialog';
     case 'file-upload': return 'File Upload';
     case 'modal-lifecycle': return 'Modal';
+    case 'tab': return 'Tab';
     default: return type.charAt(0).toUpperCase() + type.slice(1);
   }
 }
@@ -373,6 +375,7 @@ const ACTION_TYPE_ICONS: Record<string, { icon: React.ComponentType<{ className?
   'modal-lifecycle': { icon: Layout, color: 'text-slate-500' },
   dialog: { icon: MessageSquare, color: 'text-amber-500' },
   'file-upload': { icon: Upload, color: 'text-cyan-500' },
+  tab: { icon: ExternalLink, color: 'text-violet-500' },
 };
 
 function ActionTypeIcon({ type }: { type: string }) {

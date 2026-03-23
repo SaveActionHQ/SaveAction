@@ -80,6 +80,7 @@ export interface BaseAction {
   frameId?: string; // iFrame identifier if in frame
   frameUrl?: string; // iFrame URL if in frame
   frameSelector?: string; // Selector to target frame
+  tabIndex?: number; // Tab index (0 = original tab, 1+ = new tabs)
   context?: NavigationIntentMetadata; // Navigation intent metadata from recorder
 
   // Phase 2: Optional action flags
@@ -265,6 +266,19 @@ export interface FileUploadFileInfo {
 }
 
 /**
+ * Tab action for multi-tab support
+ * Recorded when new tabs open, user switches tabs, or tabs close
+ */
+export interface TabAction extends BaseAction {
+  type: 'tab';
+  tabOperation: 'open' | 'switch' | 'close';
+  tabIndex: number; // Source tab index (which tab the event originated from)
+  newTabIndex?: number; // For 'open'/'switch': the target tab index
+  triggerUrl?: string; // URL of the page that triggered the new tab
+  triggerType?: 'target_blank' | 'window_open' | 'popup'; // How the tab was opened
+}
+
+/**
  * File upload action
  * Recorded when user selects files via <input type="file">
  */
@@ -297,7 +311,8 @@ export type ActionType =
   | 'checkpoint'
   | 'modal-lifecycle'
   | 'dialog'
-  | 'file-upload';
+  | 'file-upload'
+  | 'tab';
 
 /**
  * Union type of all actions
@@ -314,7 +329,8 @@ export type Action =
   | CheckpointAction
   | ModalLifecycleAction
   | DialogAction
-  | FileUploadAction;
+  | FileUploadAction
+  | TabAction;
 
 /**
  * Type guard for ClickAction
@@ -384,4 +400,11 @@ export function isDialogAction(action: Action): action is DialogAction {
  */
 export function isFileUploadAction(action: Action): action is FileUploadAction {
   return action.type === 'file-upload';
+}
+
+/**
+ * Type guard for TabAction
+ */
+export function isTabAction(action: Action): action is TabAction {
+  return action.type === 'tab';
 }

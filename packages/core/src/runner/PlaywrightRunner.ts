@@ -22,6 +22,7 @@ import type {
   ModalLifecycleAction,
   DialogAction,
   FileUploadAction,
+  TabAction,
 } from '../types/index.js';
 import type { RunOptions, RunResult, Reporter } from '../types/runner.js';
 import { ElementLocator } from './ElementLocator.js';
@@ -38,6 +39,7 @@ import {
   isCheckpointAction,
   isDialogAction,
   isFileUploadAction,
+  isTabAction,
 } from '../types/index.js';
 
 /**
@@ -85,6 +87,9 @@ export class PlaywrightRunner {
   // Dialog handling: queue of expected dialog responses from recording
   private dialogQueue: DialogAction[] = [];
   private dialogHandlerRegistered = false;
+
+  // Multi-tab support: registry of open pages by tab index
+  private pageRegistry: Map<number, Page> = new Map();
 
   constructor(options: RunOptions = {}, reporter?: Reporter) {
     this.options = {
@@ -455,6 +460,22 @@ export class PlaywrightRunner {
       // Create page
       page = await context.newPage();
 
+      // Initialize multi-tab page registry
+      this.pageRegistry.clear();
+      this.pageRegistry.set(0, page);
+
+      // Auto-capture listener for unexpected new pages (e.g., self-opening popups)
+      context.on('page', (newPage) => {
+        // Only auto-register if not already in registry (explicit tab:open handles its own registration)
+        const existingPages = new Set(this.pageRegistry.values());
+        if (!existingPages.has(newPage)) {
+          const nextIndex =
+            this.pageRegistry.size > 0 ? Math.max(...this.pageRegistry.keys()) + 1 : 1;
+          this.pageRegistry.set(nextIndex, newPage);
+          console.log(`🔖 Auto-captured new page at tabIndex ${nextIndex}: ${newPage.url()}`);
+        }
+      });
+
       // Set default timeout
       page.setDefaultTimeout(this.options.timeout);
 
@@ -583,10 +604,15 @@ export class PlaywrightRunner {
           // 3. We just completed a navigation (< 3 seconds ago) - give website time to stabilize
           // 4. Skip flag is set (just after navigation)
           // 5. Action targets an iframe (action.url is the iframe's URL, not the parent page)
+          // 6. Action is a tab action (meta-action, url is empty)
+          // 7. Action targets a different tab (URL validation uses main page, not the target tab)
           const timeSinceNavigation = Date.now() - this.lastNavigationTimestamp;
           const isIframeAction = !!(action.frameSelector || action.frameUrl || action.frameId);
+          const isMultiTabAction =
+            isTabAction(action) || (action.tabIndex !== undefined && action.tabIndex > 0);
           const skipValidation =
             isIframeAction ||
+            isMultiTabAction ||
             (nextAction && nextAction.type === 'navigation') ||
             (prevAction &&
               Math.abs(action.timestamp - prevAction.timestamp) < 1000 &&
@@ -674,16 +700,43 @@ export class PlaywrightRunner {
 
           this.reporter?.onActionStart(action, i + 1);
 
-          const urlBeforeAction = page.url();
+          // Multi-tab: resolve the active page from registry based on action's tabIndex
+          const activePage = this.resolveActivePage(action, page, context!);
+
+          const urlBeforeAction = activePage.url();
           const actionStartTime = Date.now();
-          await this.executeAction(page, action);
+          await this.executeAction(activePage, action);
           const actionDuration = Date.now() - actionStartTime;
 
-          const urlAfterAction = page.url();
-          if (urlBeforeAction !== urlAfterAction) {
-            console.log(`\n🔄 [DEBUG] URL changed during action execution:`);
-            console.log(`   Before: ${urlBeforeAction}`);
-            console.log(`   After: ${urlAfterAction}`);
+          // After tab:switch, update the main page reference to the new active tab
+          if (isTabAction(action) && action.tabOperation === 'switch') {
+            const targetTabIndex = action.newTabIndex ?? action.tabIndex;
+            const switchedPage = this.pageRegistry.get(targetTabIndex);
+            if (switchedPage) {
+              page = switchedPage;
+            }
+          }
+
+          // After tab:close, update page to a surviving page so timing code doesn't crash
+          if (isTabAction(action) && action.tabOperation === 'close') {
+            if (page.isClosed()) {
+              const survivingPage = Array.from(this.pageRegistry.values()).find(
+                (p) => !p.isClosed()
+              );
+              if (survivingPage) {
+                page = survivingPage;
+              }
+            }
+          }
+
+          // Guard against accessing closed pages (e.g., after tab:close)
+          if (!activePage.isClosed()) {
+            const urlAfterAction = activePage.url();
+            if (urlBeforeAction !== urlAfterAction) {
+              console.log(`\n🔄 [DEBUG] URL changed during action execution:`);
+              console.log(`   Before: ${urlBeforeAction}`);
+              console.log(`   After: ${urlAfterAction}`);
+            }
           }
 
           result.actionsExecuted++;
@@ -697,16 +750,20 @@ export class PlaywrightRunner {
 
           // Capture screenshot if 'always' mode is enabled
           if (this.shouldCaptureScreenshot(false)) {
-            await this.captureScreenshot(page, action, i + 1, 'always');
+            await this.captureScreenshot(activePage, action, i + 1, 'always');
           }
 
           // Add delay buffer after input actions for JavaScript validation
           if (action.type === 'input') {
-            await page.waitForTimeout(150);
+            await activePage.waitForTimeout(150);
           }
 
           // Check for success navigation (checkout complete, form submit success, etc.)
-          const isSuccess = await this.checkForSuccessNavigation(page, action, urlBeforeAction);
+          const isSuccess = await this.checkForSuccessNavigation(
+            activePage,
+            action,
+            urlBeforeAction
+          );
           if (isSuccess) {
             console.log(`🎉 TEST PASSED: Successfully completed flow`);
             result.status = 'success';
@@ -754,7 +811,8 @@ export class PlaywrightRunner {
           // Capture screenshot on failure
           let screenshotPath: string | undefined;
           if (this.shouldCaptureScreenshot(true)) {
-            screenshotPath = await this.captureScreenshot(page, action, i + 1, 'failure');
+            const failurePage = this.resolveActivePage(action, page, context!);
+            screenshotPath = await this.captureScreenshot(failurePage, action, i + 1, 'failure');
           }
 
           result.actionsFailed++;
@@ -802,8 +860,18 @@ export class PlaywrightRunner {
       // Add timing info to result
       result.timingEnabled = this.options.enableTiming;
     } finally {
-      // Cleanup
-      if (page) await page.close();
+      // Cleanup: close all registered pages, then context and browser
+      for (const [, registeredPage] of this.pageRegistry.entries()) {
+        if (!registeredPage.isClosed()) {
+          try {
+            await registeredPage.close();
+          } catch {
+            // Page may already be closed
+          }
+        }
+      }
+      this.pageRegistry.clear();
+
       if (context) await context.close();
       if (browser) await browser.close();
 
@@ -1244,6 +1312,218 @@ export class PlaywrightRunner {
   }
 
   /**
+   * Resolve the active page for an action based on its tabIndex.
+   * Returns the page from the registry matching the action's tab, or falls back to the default page.
+   */
+  private resolveActivePage(action: Action, defaultPage: Page, context: BrowserContext): Page {
+    // Tab actions: for 'open', use the source tab; for 'switch'/'close', use the target tab
+    if (isTabAction(action)) {
+      // Tab open: the action executes on the source tab (the click already happened)
+      // Tab switch/close: the action targets a specific tab
+      const targetIndex = action.tabIndex ?? 0;
+      return this.pageRegistry.get(targetIndex) ?? defaultPage;
+    }
+
+    const tabIndex = action.tabIndex ?? 0;
+    const registryPage = this.pageRegistry.get(tabIndex);
+
+    if (registryPage) {
+      return registryPage;
+    }
+
+    // Fallback: try to find the page by URL matching
+    if (action.url) {
+      const allPages = context.pages();
+      const matchingPage = allPages.find((p) => {
+        try {
+          const pageUrl = new URL(p.url());
+          const actionUrl = new URL(action.url);
+          return pageUrl.origin === actionUrl.origin && pageUrl.pathname === actionUrl.pathname;
+        } catch {
+          return p.url().includes(action.url) || action.url.includes(p.url());
+        }
+      });
+      if (matchingPage) {
+        // Register for future lookups
+        this.pageRegistry.set(tabIndex, matchingPage);
+        console.log(`🔖 Found page for tabIndex ${tabIndex} via URL match: ${matchingPage.url()}`);
+        return matchingPage;
+      }
+    }
+
+    console.warn(`⚠️ No page found for tabIndex ${tabIndex}, using default page`);
+    return defaultPage;
+  }
+
+  /**
+   * Look ahead in the recording to find the first URL for a given tab index.
+   * Used as a fallback when tab:open can't auto-capture the new page.
+   */
+  private findNextUrlForTab(tabIndex: number): string | undefined {
+    if (!this.processedRecording) return undefined;
+    for (const action of this.processedRecording.actions) {
+      if (action.tabIndex === tabIndex && action.url && action.type !== 'tab') {
+        return action.url;
+      }
+    }
+    return undefined;
+  }
+
+  /**
+   * Execute a tab action: open, switch, or close a tab.
+   */
+  private async executeTabAction(page: Page, action: TabAction): Promise<void> {
+    switch (action.tabOperation) {
+      case 'open': {
+        const newTabIndex = action.newTabIndex ?? Math.max(...this.pageRegistry.keys()) + 1;
+        console.log(
+          `🔖 Tab open: expecting new tab at index ${newTabIndex} (trigger: ${action.triggerType ?? 'unknown'})`
+        );
+
+        // Check if the page was already auto-captured by context.on('page')
+        const existingPage = this.pageRegistry.get(newTabIndex);
+        if (existingPage) {
+          console.log(
+            `   ✓ Tab ${newTabIndex} already captured (auto-detect): ${existingPage.url()}`
+          );
+          // Wait for the page to finish loading (domcontentloaded first, then try networkidle for SPAs)
+          try {
+            await existingPage.waitForLoadState('domcontentloaded', { timeout: 10000 });
+            await existingPage.waitForLoadState('networkidle', { timeout: 10000 });
+            console.log(`   ✓ Tab ${newTabIndex} fully loaded: ${existingPage.url()}`);
+          } catch {
+            console.warn(`   ⚠️ Tab ${newTabIndex} did not finish loading, proceeding anyway`);
+          }
+          // Set up dialog handler for the new page
+          existingPage.setDefaultTimeout(this.options.timeout);
+          this.setupDialogHandler(existingPage, this.processedRecording?.actions ?? []);
+          break;
+        }
+
+        // Wait for the new page to appear (triggered by the preceding click action)
+        try {
+          const browserContext = page.context();
+          const newPage = await browserContext.waitForEvent('page', { timeout: 10000 });
+          this.pageRegistry.set(newTabIndex, newPage);
+          console.log(`   ✓ New tab ${newTabIndex} captured: ${newPage.url()}`);
+
+          // Wait for the new page to load (domcontentloaded first, then try networkidle for SPAs)
+          try {
+            await newPage.waitForLoadState('domcontentloaded', { timeout: 15000 });
+            await newPage.waitForLoadState('networkidle', { timeout: 10000 });
+            console.log(`   ✓ Tab ${newTabIndex} fully loaded: ${newPage.url()}`);
+          } catch {
+            console.warn(`   ⚠️ Tab ${newTabIndex} still loading, proceeding anyway`);
+          }
+
+          // Set default timeout and dialog handler on new page
+          newPage.setDefaultTimeout(this.options.timeout);
+          this.setupDialogHandler(newPage, this.processedRecording?.actions ?? []);
+        } catch (error) {
+          // Timeout waiting for new page — check if context has extra pages
+          const browserContext = page.context();
+          const allPages = browserContext.pages();
+          if (allPages.length > this.pageRegistry.size) {
+            // Found an unregistered page
+            const unregistered = allPages.find((p) => {
+              const registeredPages = new Set(this.pageRegistry.values());
+              return !registeredPages.has(p);
+            });
+            if (unregistered) {
+              this.pageRegistry.set(newTabIndex, unregistered);
+              console.log(`   ✓ Found unregistered tab ${newTabIndex}: ${unregistered.url()}`);
+              unregistered.setDefaultTimeout(this.options.timeout);
+              this.setupDialogHandler(unregistered, this.processedRecording?.actions ?? []);
+              break;
+            }
+          }
+
+          // Fallback: Explicitly create a new page and navigate to the target URL
+          // This handles cases where Playwright doesn't fire 'page' events
+          // (e.g., target="_blank" links, OAuth popups, window.open)
+          const targetUrl = this.findNextUrlForTab(newTabIndex);
+          if (targetUrl) {
+            const ctx = page.context();
+            const createdPage = await ctx.newPage();
+            this.pageRegistry.set(newTabIndex, createdPage);
+            console.log(`   🔧 Created tab ${newTabIndex} manually, navigating to: ${targetUrl}`);
+
+            try {
+              await createdPage.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
+              await createdPage.waitForLoadState('networkidle', { timeout: 10000 });
+              console.log(`   ✓ Tab ${newTabIndex} loaded: ${createdPage.url()}`);
+            } catch {
+              console.warn(`   ⚠️ Tab ${newTabIndex} navigation incomplete, proceeding`);
+            }
+
+            createdPage.setDefaultTimeout(this.options.timeout);
+            this.setupDialogHandler(createdPage, this.processedRecording?.actions ?? []);
+            break;
+          }
+
+          console.warn(
+            `⚠️ Could not capture new tab ${newTabIndex}: ${error instanceof Error ? error.message : String(error)}`
+          );
+        }
+        break;
+      }
+
+      case 'switch': {
+        const targetIndex = action.newTabIndex ?? action.tabIndex;
+        const targetPage = this.pageRegistry.get(targetIndex);
+
+        if (targetPage) {
+          await targetPage.bringToFront();
+          console.log(`🔖 Tab switch: → tab ${targetIndex} (${targetPage.url()})`);
+
+          // Wait for the page to be ready after switching
+          // SPAs may still be rendering content after domcontentloaded
+          try {
+            await targetPage.waitForLoadState('domcontentloaded', { timeout: 5000 });
+            await targetPage.waitForLoadState('networkidle', { timeout: 5000 });
+          } catch {
+            // Page may already be loaded or network may not settle
+          }
+        } else {
+          console.warn(
+            `⚠️ Tab switch: tab ${targetIndex} not found in registry (${this.pageRegistry.size} tabs registered)`
+          );
+        }
+        break;
+      }
+
+      case 'close': {
+        const closingIndex = action.tabIndex;
+        const closingPage = this.pageRegistry.get(closingIndex);
+
+        if (closingPage) {
+          // Check if the page is already closed
+          if (!closingPage.isClosed()) {
+            console.log(`🔖 Tab close: closing tab ${closingIndex} (${closingPage.url()})`);
+            await closingPage.close();
+          } else {
+            console.log(`🔖 Tab close: tab ${closingIndex} already closed`);
+          }
+          this.pageRegistry.delete(closingIndex);
+        } else {
+          console.warn(`⚠️ Tab close: tab ${closingIndex} not found in registry`);
+          // Try to find and remove by scanning registry for closed pages
+          for (const [idx, p] of this.pageRegistry.entries()) {
+            if (p.isClosed()) {
+              this.pageRegistry.delete(idx);
+              console.log(`   🧹 Cleaned up closed tab ${idx}`);
+            }
+          }
+        }
+        break;
+      }
+
+      default:
+        console.warn(`⚠️ Unknown tab operation: ${(action as TabAction).tabOperation}`);
+    }
+  }
+
+  /**
    * Resolve the execution context (Page or Frame) for an action.
    * If the action has iframe fields (frameSelector, frameUrl, frameId), returns the
    * matching Frame. Otherwise returns the page itself.
@@ -1370,6 +1650,12 @@ export class PlaywrightRunner {
    * Execute individual action
    */
   private async executeAction(page: Page, action: Action): Promise<void> {
+    // Multi-tab: handle tab actions before resolving frame context
+    if (isTabAction(action)) {
+      await this.executeTabAction(page, action);
+      return;
+    }
+
     // Resolve execution context: main page or iframe
     const context = await this.resolveFrameContext(page, action);
 
