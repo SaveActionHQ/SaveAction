@@ -292,6 +292,21 @@ export interface FileUploadAction extends BaseAction {
 }
 
 /**
+ * Drag and drop action
+ * Recorded when user drags an element to a target (native HTML5 drag or pointer-based)
+ */
+export interface DragDropAction extends BaseAction {
+  type: 'drag-drop';
+  sourceSelector: SelectorStrategy; // Element being dragged
+  targetSelector: SelectorStrategy; // Drop target element
+  sourceCoordinates: { x: number; y: number }; // Viewport-relative start coordinates
+  targetCoordinates: { x: number; y: number }; // Viewport-relative end coordinates
+  dragType: 'native' | 'pointer'; // Detection method (native HTML5 drag or pointer events)
+  sourceTagName: string;
+  targetTagName: string;
+}
+
+/**
  * Modifier keys (Ctrl, Shift, Alt, Meta/Cmd)
  */
 export type ModifierKey = 'ctrl' | 'shift' | 'alt' | 'meta';
@@ -312,7 +327,8 @@ export type ActionType =
   | 'modal-lifecycle'
   | 'dialog'
   | 'file-upload'
-  | 'tab';
+  | 'tab'
+  | 'drag-drop';
 
 /**
  * Union type of all actions
@@ -330,7 +346,8 @@ export type Action =
   | ModalLifecycleAction
   | DialogAction
   | FileUploadAction
-  | TabAction;
+  | TabAction
+  | DragDropAction;
 
 /**
  * Type guard for ClickAction
@@ -407,4 +424,11 @@ export function isFileUploadAction(action: Action): action is FileUploadAction {
  */
 export function isTabAction(action: Action): action is TabAction {
   return action.type === 'tab';
+}
+
+/**
+ * Type guard for DragDropAction
+ */
+export function isDragDropAction(action: Action): action is DragDropAction {
+  return action.type === 'drag-drop';
 }

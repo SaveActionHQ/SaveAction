@@ -7,8 +7,9 @@ import type {
   ScrollAction,
   NavigationAction,
   TabAction,
+  DragDropAction,
 } from '../types/index.js';
-import { isTabAction } from '../types/index.js';
+import { isTabAction, isDragDropAction } from '../types/index.js';
 import type { Browser, BrowserContext, Page, Locator } from 'playwright';
 
 describe('PlaywrightRunner', () => {
@@ -1571,6 +1572,292 @@ describe('PlaywrightRunner', () => {
         const url = (runner as any).findNextUrlForTab(5);
         expect(url).toBeUndefined();
       });
+    });
+  });
+
+  // ─── Step 8: Drag & Drop ──────────────────────────────────────────────────
+
+  describe('DragDropAction type', () => {
+    it('should conform to DragDropAction interface with native dragType', () => {
+      const action: DragDropAction = {
+        id: 'act_drag_001',
+        type: 'drag-drop',
+        timestamp: Date.now(),
+        url: 'https://example.com',
+        sourceSelector: { id: 'card-1', priority: ['id'] },
+        targetSelector: { id: 'column-2', priority: ['id'] },
+        sourceCoordinates: { x: 120, y: 200 },
+        targetCoordinates: { x: 400, y: 200 },
+        dragType: 'native',
+        sourceTagName: 'div',
+        targetTagName: 'ul',
+      };
+
+      expect(action.type).toBe('drag-drop');
+      expect(action.dragType).toBe('native');
+      expect(action.sourceSelector.id).toBe('card-1');
+      expect(action.targetSelector.id).toBe('column-2');
+    });
+
+    it('should conform to DragDropAction interface with pointer dragType', () => {
+      const action: DragDropAction = {
+        id: 'act_drag_002',
+        type: 'drag-drop',
+        timestamp: Date.now(),
+        url: 'https://example.com',
+        sourceSelector: { css: '.draggable-item', priority: ['css'] },
+        targetSelector: { css: '.drop-zone', priority: ['css'] },
+        sourceCoordinates: { x: 50, y: 80 },
+        targetCoordinates: { x: 300, y: 80 },
+        dragType: 'pointer',
+        sourceTagName: 'li',
+        targetTagName: 'section',
+      };
+
+      expect(action.type).toBe('drag-drop');
+      expect(action.dragType).toBe('pointer');
+    });
+
+    it('should be identified by isDragDropAction type guard', () => {
+      const dragAction: DragDropAction = {
+        id: 'act_drag_001',
+        type: 'drag-drop',
+        timestamp: Date.now(),
+        url: 'https://example.com',
+        sourceSelector: { id: 'src', priority: ['id'] },
+        targetSelector: { id: 'tgt', priority: ['id'] },
+        sourceCoordinates: { x: 10, y: 20 },
+        targetCoordinates: { x: 100, y: 20 },
+        dragType: 'native',
+        sourceTagName: 'div',
+        targetTagName: 'div',
+      };
+
+      const clickAction: ClickAction = {
+        id: 'act_001',
+        type: 'click',
+        timestamp: Date.now(),
+        url: 'https://example.com',
+        tagName: 'button',
+        selector: { id: 'btn', priority: ['id'] },
+        coordinates: { x: 10, y: 20 },
+        coordinatesRelativeTo: 'element',
+        button: 'left',
+        clickCount: 1,
+        modifiers: [],
+      };
+
+      expect(isDragDropAction(dragAction)).toBe(true);
+      expect(isDragDropAction(clickAction)).toBe(false);
+      // Discriminant: other types should not be matched
+      expect(isTabAction(dragAction)).toBe(false);
+    });
+
+    it('should allow tabIndex on DragDropAction (from BaseAction)', () => {
+      const action: DragDropAction = {
+        id: 'act_drag_002',
+        type: 'drag-drop',
+        timestamp: Date.now(),
+        url: 'https://example.com/iframe',
+        sourceSelector: { css: '.src', priority: ['css'] },
+        targetSelector: { css: '.tgt', priority: ['css'] },
+        sourceCoordinates: { x: 10, y: 10 },
+        targetCoordinates: { x: 10, y: 10 },
+        dragType: 'pointer',
+        sourceTagName: 'span',
+        targetTagName: 'div',
+        tabIndex: 0,
+        frameUrl: 'https://widget.example.com',
+        frameSelector: 'iframe#widget',
+      };
+
+      expect(action.tabIndex).toBe(0);
+      expect(action.frameUrl).toBe('https://widget.example.com');
+      expect(action.frameSelector).toBe('iframe#widget');
+    });
+  });
+
+  describe('buildCssSelector', () => {
+    it('should build attribute selector from id', () => {
+      const selector = (runner as any).buildCssSelector({ id: 'card-1', priority: ['id'] });
+      expect(selector).toBe('[id="card-1"]');
+    });
+
+    it('should use css selector when id is absent', () => {
+      const selector = (runner as any).buildCssSelector({ css: '.drag-item', priority: ['css'] });
+      expect(selector).toBe('.drag-item');
+    });
+
+    it('should use xpath selector with xpath= prefix', () => {
+      const selector = (runner as any).buildCssSelector({
+        xpath: '//div[@data-drag]',
+        priority: ['xpath'],
+      });
+      expect(selector).toBe('xpath=//div[@data-drag]');
+    });
+
+    it('should return null when no usable selector available', () => {
+      const selector = (runner as any).buildCssSelector({ priority: [] });
+      expect(selector).toBeNull();
+    });
+
+    it('should prefer id over css when both are present', () => {
+      const selector = (runner as any).buildCssSelector({
+        id: 'my-card',
+        css: '.some-class',
+        priority: ['id', 'css'],
+      });
+      expect(selector).toBe('[id="my-card"]');
+    });
+  });
+
+  describe('executeDragDrop', () => {
+    let mockPage: any;
+    let mockContext: any;
+
+    beforeEach(() => {
+      mockPage = {
+        mouse: {
+          move: vi.fn().mockResolvedValue(undefined),
+          down: vi.fn().mockResolvedValue(undefined),
+          up: vi.fn().mockResolvedValue(undefined),
+        },
+        waitForTimeout: vi.fn().mockResolvedValue(undefined),
+        dragAndDrop: vi.fn().mockResolvedValue(undefined),
+      };
+
+      // context can be Page or Frame — use same mock
+      mockContext = {
+        ...mockPage,
+        dragAndDrop: vi.fn().mockResolvedValue(undefined),
+        waitForTimeout: vi.fn().mockResolvedValue(undefined),
+      };
+
+      (runner as any).options = { timeout: 30000 };
+    });
+
+    it('should call context.dragAndDrop for native drag with id selector', async () => {
+      const action: DragDropAction = {
+        id: 'act_drag_001',
+        type: 'drag-drop',
+        timestamp: Date.now(),
+        url: 'https://example.com',
+        sourceSelector: { id: 'card-1', priority: ['id'] },
+        targetSelector: { id: 'column-2', priority: ['id'] },
+        sourceCoordinates: { x: 120, y: 200 },
+        targetCoordinates: { x: 400, y: 200 },
+        dragType: 'native',
+        sourceTagName: 'div',
+        targetTagName: 'ul',
+      };
+
+      await (runner as any).executeDragDrop(mockPage, mockContext, action);
+
+      expect(mockContext.dragAndDrop).toHaveBeenCalledWith('[id="card-1"]', '[id="column-2"]', {
+        timeout: 30000,
+      });
+      // Should settle with 300ms wait
+      expect(mockContext.waitForTimeout).toHaveBeenCalledWith(300);
+    });
+
+    it('should call context.dragAndDrop for native drag with css selector', async () => {
+      const action: DragDropAction = {
+        id: 'act_drag_002',
+        type: 'drag-drop',
+        timestamp: Date.now(),
+        url: 'https://example.com',
+        sourceSelector: { css: '.kanban-card', priority: ['css'] },
+        targetSelector: { css: '.kanban-column', priority: ['css'] },
+        sourceCoordinates: { x: 50, y: 100 },
+        targetCoordinates: { x: 350, y: 100 },
+        dragType: 'native',
+        sourceTagName: 'div',
+        targetTagName: 'div',
+      };
+
+      await (runner as any).executeDragDrop(mockPage, mockContext, action);
+
+      expect(mockContext.dragAndDrop).toHaveBeenCalledWith('.kanban-card', '.kanban-column', {
+        timeout: 30000,
+      });
+    });
+
+    it('should use mouse API for pointer-based drag', async () => {
+      const action: DragDropAction = {
+        id: 'act_drag_003',
+        type: 'drag-drop',
+        timestamp: Date.now(),
+        url: 'https://example.com',
+        sourceSelector: { css: '.sortable-item', priority: ['css'] },
+        targetSelector: { css: '.sortable-list', priority: ['css'] },
+        sourceCoordinates: { x: 100, y: 150 },
+        targetCoordinates: { x: 100, y: 350 },
+        dragType: 'pointer',
+        sourceTagName: 'li',
+        targetTagName: 'ul',
+      };
+
+      await (runner as any).executeDragDrop(mockPage, mockContext, action);
+
+      expect(mockPage.mouse.move).toHaveBeenCalledWith(100, 150);
+      expect(mockPage.mouse.down).toHaveBeenCalled();
+      expect(mockPage.mouse.move).toHaveBeenCalledWith(100, 350, { steps: 10 });
+      expect(mockPage.mouse.up).toHaveBeenCalled();
+      // Should NOT call dragAndDrop for pointer mode
+      expect(mockContext.dragAndDrop).not.toHaveBeenCalled();
+      // Should still settle
+      expect(mockContext.waitForTimeout).toHaveBeenCalledWith(300);
+    });
+
+    it('should fall back to coordinate drag for native drag with no usable selectors', async () => {
+      const action: DragDropAction = {
+        id: 'act_drag_004',
+        type: 'drag-drop',
+        timestamp: Date.now(),
+        url: 'https://example.com',
+        // No id, css or xpath — only ariaLabel which buildCssSelector ignores
+        sourceSelector: { ariaLabel: 'Drag me', priority: ['aria-label'] },
+        targetSelector: { ariaLabel: 'Drop here', priority: ['aria-label'] },
+        sourceCoordinates: { x: 80, y: 90 },
+        targetCoordinates: { x: 200, y: 90 },
+        dragType: 'native',
+        sourceTagName: 'button',
+        targetTagName: 'section',
+      };
+
+      await (runner as any).executeDragDrop(mockPage, mockContext, action);
+
+      // dragAndDrop not called since selectors are null
+      expect(mockContext.dragAndDrop).not.toHaveBeenCalled();
+      // Falls back to coordinates via mouse API
+      expect(mockPage.mouse.move).toHaveBeenCalledWith(80, 90);
+      expect(mockPage.mouse.down).toHaveBeenCalled();
+      expect(mockPage.mouse.move).toHaveBeenCalledWith(200, 90, { steps: 10 });
+      expect(mockPage.mouse.up).toHaveBeenCalled();
+    });
+
+    it('should use xpath= prefix for xpath-only selectors', async () => {
+      const action: DragDropAction = {
+        id: 'act_drag_005',
+        type: 'drag-drop',
+        timestamp: Date.now(),
+        url: 'https://example.com',
+        sourceSelector: { xpath: '//li[1]', priority: ['xpath'] },
+        targetSelector: { xpath: '//ul[@id="target"]', priority: ['xpath'] },
+        sourceCoordinates: { x: 10, y: 10 },
+        targetCoordinates: { x: 200, y: 10 },
+        dragType: 'native',
+        sourceTagName: 'li',
+        targetTagName: 'ul',
+      };
+
+      await (runner as any).executeDragDrop(mockPage, mockContext, action);
+
+      expect(mockContext.dragAndDrop).toHaveBeenCalledWith(
+        'xpath=//li[1]',
+        'xpath=//ul[@id="target"]',
+        { timeout: 30000 }
+      );
     });
   });
 });

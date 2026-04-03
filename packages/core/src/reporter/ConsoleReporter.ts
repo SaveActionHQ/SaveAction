@@ -1,5 +1,5 @@
 import type { Action } from '../types/index.js';
-import { isDialogAction, isFileUploadAction } from '../types/index.js';
+import { isDialogAction, isDragDropAction, isFileUploadAction } from '../types/index.js';
 import type { Reporter, RunResult } from '../types/runner.js';
 
 /**
@@ -33,6 +33,14 @@ export class ConsoleReporter implements Reporter {
       return;
     }
 
+    if (isDragDropAction(action)) {
+      const dragLabel = action.dragType === 'native' ? 'Native drag' : 'Pointer drag';
+      console.log(
+        `⏳ [${index}] ${dragLabel} <${action.sourceTagName}> → <${action.targetTagName}>${timing}...`
+      );
+      return;
+    }
+
     console.log(`⏳ [${index}] Executing ${action.type}${timing}...`);
   }
 
@@ -60,6 +68,14 @@ export class ConsoleReporter implements Reporter {
       const preview = fileNames.length > 40 ? fileNames.substring(0, 40) + '...' : fileNames;
       console.log(
         `✅ [${index}] file-upload → ${fileCount} file${fileCount !== 1 ? 's' : ''}: ${preview} (${duration}ms)`
+      );
+      return;
+    }
+
+    if (isDragDropAction(action)) {
+      const dragLabel = action.dragType === 'native' ? 'native drag' : 'pointer drag';
+      console.log(
+        `✅ [${index}] drag-drop [${dragLabel}] <${action.sourceTagName}> → <${action.targetTagName}> (${duration}ms)`
       );
       return;
     }
