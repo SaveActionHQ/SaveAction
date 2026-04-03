@@ -13,6 +13,11 @@ vi.mock('@saveaction/core', () => ({
   PlaywrightRunner: vi.fn().mockImplementation(() => ({
     execute: vi.fn(),
   })),
+  isCheckpointAction: vi.fn().mockReturnValue(false),
+  isDialogAction: vi.fn().mockReturnValue(false),
+  isFileUploadAction: vi.fn().mockReturnValue(false),
+  isDragDropAction: vi.fn().mockImplementation((action: any) => action?.type === 'drag-drop'),
+  isNavigationAction: vi.fn().mockReturnValue(false),
 }));
 
 vi.mock('../repositories/RunRepository.js', () => ({
@@ -91,6 +96,7 @@ describe('testRunProcessor', () => {
       findById: vi.fn().mockResolvedValue({ id: 'run-123', status: 'queued' }),
       update: vi.fn().mockResolvedValue(undefined),
       createActions: vi.fn().mockResolvedValue(undefined),
+      createAction: vi.fn().mockResolvedValue(undefined),
       deleteActionsByRunId: vi.fn().mockResolvedValue(0),
       findRecentByTestId: vi.fn().mockResolvedValue([]),
     };
@@ -950,6 +956,215 @@ describe('testRunProcessor', () => {
 
       // Run should still complete despite flaky computation error
       expect(result.status).toBe('passed');
+    });
+  });
+
+  // ─── Step 8: Drag & Drop ─────────────────────────────────────────────────
+
+  describe('drag-drop actions in processor', () => {
+    const makeDragDropRecording = (dragType: 'native' | 'pointer') => ({
+      id: 'rec-drag',
+      userId: 'user-123',
+      name: 'Drag & Drop Recording',
+      url: 'https://example.com',
+      actionCount: 1,
+      data: {
+        id: 'rec-drag',
+        testName: 'Drag Test',
+        url: 'https://example.com',
+        startTime: new Date().toISOString(),
+        userAgent: 'Mozilla/5.0',
+        viewport: { width: 1920, height: 1080 },
+        actions: [
+          {
+            id: 'act_001',
+            type: 'drag-drop',
+            timestamp: Date.now(),
+            url: 'https://example.com',
+            sourceSelector: { id: 'card-1', priority: ['id'] },
+            targetSelector: { css: '.column-done', priority: ['css'] },
+            sourceCoordinates: { x: 100, y: 200 },
+            targetCoordinates: { x: 500, y: 200 },
+            dragType,
+            sourceTagName: 'div',
+            targetTagName: 'ul',
+          },
+        ],
+        version: '1.0.0',
+      },
+    });
+
+    it('should process a native drag-drop action successfully', async () => {
+      mockRecordingRepository.findById.mockResolvedValue(makeDragDropRecording('native'));
+
+      const processor = createTestRunProcessor({ db: mockDb });
+      const result = await processor(mockJob);
+
+      expect(result.status).toBe('passed');
+      expect(mockRunner.execute).toHaveBeenCalled();
+    });
+
+    it('should process a pointer drag-drop action successfully', async () => {
+      mockRecordingRepository.findById.mockResolvedValue(makeDragDropRecording('pointer'));
+
+      const processor = createTestRunProcessor({ db: mockDb });
+      const result = await processor(mockJob);
+
+      expect(result.status).toBe('passed');
+      expect(mockRunner.execute).toHaveBeenCalled();
+    });
+
+    it('should persist native drag-drop with source→target tag in selectorValue', async () => {
+      mockRecordingRepository.findById.mockResolvedValue(makeDragDropRecording('native'));
+
+      (PlaywrightRunner as any).mockImplementation((_opts: any, reporter: any) => {
+        return {
+          execute: vi.fn().mockImplementation(async () => {
+            reporter.onStart({ testName: 'Drag Test', actionsTotal: 1 });
+            reporter.onActionSuccess(
+              {
+                id: 'act_001',
+                type: 'drag-drop',
+                timestamp: Date.now(),
+                url: 'https://example.com',
+                sourceSelector: { id: 'card-1', priority: ['id'] },
+                targetSelector: { css: '.column-done', priority: ['css'] },
+                sourceCoordinates: { x: 100, y: 200 },
+                targetCoordinates: { x: 500, y: 200 },
+                dragType: 'native',
+                sourceTagName: 'div',
+                targetTagName: 'ul',
+              },
+              1,
+              120
+            );
+            return {
+              status: 'success',
+              duration: 200,
+              actionsTotal: 1,
+              actionsExecuted: 1,
+              errors: [],
+            };
+          }),
+        };
+      });
+
+      const processor = createTestRunProcessor({ db: mockDb });
+      await processor(mockJob);
+
+      expect(mockRunRepository.createAction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          actionType: 'drag-drop',
+          selectorUsed: 'native',
+          selectorValue: '<div> \u2192 <ul>',
+          status: 'success',
+        })
+      );
+    });
+
+    it('should persist pointer drag-drop with pointer selectorUsed', async () => {
+      mockRecordingRepository.findById.mockResolvedValue(makeDragDropRecording('pointer'));
+
+      (PlaywrightRunner as any).mockImplementation((_opts: any, reporter: any) => {
+        return {
+          execute: vi.fn().mockImplementation(async () => {
+            reporter.onStart({ testName: 'Drag Test', actionsTotal: 1 });
+            reporter.onActionSuccess(
+              {
+                id: 'act_001',
+                type: 'drag-drop',
+                timestamp: Date.now(),
+                url: 'https://example.com',
+                sourceSelector: { css: '.src-item', priority: ['css'] },
+                targetSelector: { css: '.tgt-zone', priority: ['css'] },
+                sourceCoordinates: { x: 50, y: 80 },
+                targetCoordinates: { x: 300, y: 80 },
+                dragType: 'pointer',
+                sourceTagName: 'li',
+                targetTagName: 'section',
+              },
+              1,
+              200
+            );
+            return {
+              status: 'success',
+              duration: 300,
+              actionsTotal: 1,
+              actionsExecuted: 1,
+              errors: [],
+            };
+          }),
+        };
+      });
+
+      const processor = createTestRunProcessor({ db: mockDb });
+      await processor(mockJob);
+
+      expect(mockRunRepository.createAction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          actionType: 'drag-drop',
+          selectorUsed: 'pointer',
+          selectorValue: '<li> \u2192 <section>',
+          status: 'success',
+        })
+      );
+    });
+
+    it('should handle drag-drop failure and persist error info', async () => {
+      mockRecordingRepository.findById.mockResolvedValue(makeDragDropRecording('native'));
+
+      (PlaywrightRunner as any).mockImplementation((_opts: any, reporter: any) => {
+        return {
+          execute: vi.fn().mockImplementation(async () => {
+            reporter.onStart({ testName: 'Drag Test', actionsTotal: 1 });
+            reporter.onActionError(
+              {
+                id: 'act_001',
+                type: 'drag-drop',
+                timestamp: Date.now(),
+                url: 'https://example.com',
+                sourceSelector: { id: 'card-1', priority: ['id'] },
+                targetSelector: { id: 'col-2', priority: ['id'] },
+                sourceCoordinates: { x: 100, y: 200 },
+                targetCoordinates: { x: 400, y: 200 },
+                dragType: 'native',
+                sourceTagName: 'div',
+                targetTagName: 'div',
+              },
+              1,
+              new Error('Element not draggable')
+            );
+            return {
+              status: 'failed',
+              duration: 500,
+              actionsTotal: 1,
+              actionsExecuted: 0,
+              actionsFailed: 1,
+              errors: [
+                {
+                  actionId: 'act_001',
+                  error: 'Element not draggable',
+                  actionType: 'drag-drop',
+                  timestamp: Date.now(),
+                },
+              ],
+            };
+          }),
+        };
+      });
+
+      const processor = createTestRunProcessor({ db: mockDb });
+      await processor(mockJob);
+
+      expect(mockRunRepository.createAction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          actionType: 'drag-drop',
+          status: 'failed',
+          errorMessage: 'Element not draggable',
+          selectorUsed: 'native',
+          selectorValue: '<div> \u2192 <div>',
+        })
+      );
     });
   });
 });

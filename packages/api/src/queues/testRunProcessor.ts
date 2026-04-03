@@ -26,6 +26,7 @@ import {
   isCheckpointAction,
   isDialogAction,
   isFileUploadAction,
+  isDragDropAction,
   isNavigationAction,
   type RunOptions,
   type Reporter,
@@ -34,6 +35,7 @@ import {
   type CheckpointAction,
   type DialogAction,
   type FileUploadAction,
+  type DragDropAction,
   type NavigationAction,
   type Recording,
 } from '@saveaction/core';
@@ -382,6 +384,15 @@ class ProgressTrackingReporter implements Reporter {
       return {
         type: 'file-upload',
         value: `${upload.files.length} file(s): ${fileNames}`,
+      };
+    }
+
+    // Drag and drop actions: store source → target tag info
+    if (isDragDropAction(action)) {
+      const drag = action as DragDropAction;
+      return {
+        type: drag.dragType,
+        value: `<${drag.sourceTagName}> → <${drag.targetTagName}>`,
       };
     }
 

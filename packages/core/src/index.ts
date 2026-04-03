@@ -35,6 +35,7 @@ export type {
   FileUploadAction,
   FileUploadFileInfo,
   TabAction,
+  DragDropAction,
   SelectorStrategy,
 } from './types/index.js';
 
@@ -44,6 +45,7 @@ export {
   isFileUploadAction,
   isNavigationAction,
   isTabAction,
+  isDragDropAction,
 } from './types/index.js';
 
 export type { RunResult, RunOptions, Reporter } from './types/runner.js';

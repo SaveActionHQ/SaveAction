@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ConsoleReporter } from './ConsoleReporter.js';
-import type { ClickAction, DialogAction, FileUploadAction } from '../types/index.js';
+import type {
+  ClickAction,
+  DialogAction,
+  DragDropAction,
+  FileUploadAction,
+} from '../types/index.js';
 import type { RunResult } from '../types/runner.js';
 
 describe('ConsoleReporter', () => {
@@ -190,7 +195,9 @@ describe('ConsoleReporter', () => {
       it('should handle single file upload', () => {
         const singleFile: FileUploadAction = {
           ...sampleFileUploadAction,
-          files: [{ name: 'resume.pdf', type: 'application/pdf', size: 1024, lastModified: Date.now() }],
+          files: [
+            { name: 'resume.pdf', type: 'application/pdf', size: 1024, lastModified: Date.now() },
+          ],
           multiple: false,
         };
         reporter.onActionStart(singleFile, 1);
@@ -406,6 +413,84 @@ describe('ConsoleReporter', () => {
       const logCalls = consoleLogSpy.mock.calls.map((call: any) => call.join(' '));
       const hasActionCount = logCalls.some((log: string) => log.includes('15'));
       expect(hasActionCount).toBe(true);
+    });
+  });
+
+  describe('drag-drop action reporting', () => {
+    const sampleNativeDragAction: DragDropAction = {
+      id: 'act_drag',
+      type: 'drag-drop',
+      timestamp: Date.now(),
+      url: 'https://example.com',
+      sourceSelector: { id: 'card-1', priority: ['id'] },
+      targetSelector: { id: 'column-2', priority: ['id'] },
+      sourceCoordinates: { x: 100, y: 200 },
+      targetCoordinates: { x: 400, y: 200 },
+      dragType: 'native',
+      sourceTagName: 'div',
+      targetTagName: 'ul',
+    };
+
+    const samplePointerDragAction: DragDropAction = {
+      ...sampleNativeDragAction,
+      id: 'act_drag_ptr',
+      dragType: 'pointer',
+      sourceTagName: 'li',
+      targetTagName: 'section',
+    };
+
+    it('should display native drag start with source and target tags', () => {
+      reporter.onActionStart(sampleNativeDragAction, 3);
+
+      const logCalls = consoleLogSpy.mock.calls.map((call: any) => call.join(' '));
+      const hasDragInfo = logCalls.some(
+        (log: string) =>
+          log.includes('div') &&
+          log.includes('ul') &&
+          (log.includes('Native') || log.includes('drag'))
+      );
+      expect(hasDragInfo).toBe(true);
+    });
+
+    it('should display pointer drag start with source and target tags', () => {
+      reporter.onActionStart(samplePointerDragAction, 4);
+
+      const logCalls = consoleLogSpy.mock.calls.map((call: any) => call.join(' '));
+      const hasDragInfo = logCalls.some(
+        (log: string) =>
+          log.includes('li') &&
+          log.includes('section') &&
+          (log.includes('Pointer') || log.includes('drag'))
+      );
+      expect(hasDragInfo).toBe(true);
+    });
+
+    it('should display native drag success with duration', () => {
+      reporter.onActionSuccess(sampleNativeDragAction, 3, 150);
+
+      const logCalls = consoleLogSpy.mock.calls.map((call: any) => call.join(' '));
+      const hasSuccess = logCalls.some(
+        (log: string) => log.includes('150ms') && (log.includes('native') || log.includes('drag'))
+      );
+      expect(hasSuccess).toBe(true);
+    });
+
+    it('should display pointer drag success with duration', () => {
+      reporter.onActionSuccess(samplePointerDragAction, 4, 200);
+
+      const logCalls = consoleLogSpy.mock.calls.map((call: any) => call.join(' '));
+      const hasSuccess = logCalls.some(
+        (log: string) => log.includes('200ms') && (log.includes('pointer') || log.includes('drag'))
+      );
+      expect(hasSuccess).toBe(true);
+    });
+
+    it('should include source tag in success message', () => {
+      reporter.onActionSuccess(sampleNativeDragAction, 3, 100);
+
+      const logCalls = consoleLogSpy.mock.calls.map((call: any) => call.join(' '));
+      const hasTags = logCalls.some((log: string) => log.includes('div') && log.includes('ul'));
+      expect(hasTags).toBe(true);
     });
   });
 

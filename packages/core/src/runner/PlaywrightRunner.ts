@@ -23,6 +23,7 @@ import type {
   DialogAction,
   FileUploadAction,
   TabAction,
+  DragDropAction,
 } from '../types/index.js';
 import type { RunOptions, RunResult, Reporter } from '../types/runner.js';
 import { ElementLocator } from './ElementLocator.js';
@@ -40,6 +41,7 @@ import {
   isDialogAction,
   isFileUploadAction,
   isTabAction,
+  isDragDropAction,
 } from '../types/index.js';
 
 /**
@@ -1696,7 +1698,102 @@ export class PlaywrightRunner {
       );
     } else if (isFileUploadAction(action)) {
       await this.executeFileUpload(context, action);
+    } else if (isDragDropAction(action)) {
+      await this.executeDragDrop(page, context, action);
     }
+  }
+
+  /**
+   * Execute drag and drop action.
+   * Uses page.dragAndDrop() for native HTML5 drag, and page.mouse API for pointer-based drag
+   * (react-dnd, SortableJS, and similar libraries that use pointer/mouse events).
+   */
+  private async executeDragDrop(
+    page: Page,
+    context: Page | Frame,
+    action: DragDropAction
+  ): Promise<void> {
+    const sourceSelector = this.buildCssSelector(action.sourceSelector);
+    const targetSelector = this.buildCssSelector(action.targetSelector);
+
+    // When resolveFrameContext fell back to the main page (e.g. the iframe URL is
+    // dynamic — like MDN Playground which embeds a fresh UUID subdomain each session)
+    // we scan non-main frames for the source element and use the first match.
+    let effectiveContext: Page | Frame = context;
+    if (action.frameUrl && context === page && sourceSelector) {
+      const frames = page.frames();
+      for (const frame of frames) {
+        if (frame === page.mainFrame()) continue;
+        try {
+          const count = await frame.locator(sourceSelector).count();
+          if (count > 0) {
+            effectiveContext = frame;
+            console.log(`   🖼️  Drag: found source in frame ${frame.url().substring(0, 100)}`);
+            break;
+          }
+        } catch {
+          // Frame inaccessible (cross-origin without permissions), try next
+        }
+      }
+      if (effectiveContext === page) {
+        console.warn(
+          `   ⚠️ Drag: source element "${sourceSelector}" not found in any frame, executing on main page`
+        );
+      }
+    }
+
+    if (action.dragType === 'native') {
+      // Native HTML5 drag: Playwright's dragAndDrop handles the full sequence
+      // (mousedown → dragstart → drag → dragenter → dragover → drop → dragend)
+      console.log(`   🖱️  Native drag: "${sourceSelector}" → "${targetSelector}"`);
+
+      if (sourceSelector && targetSelector) {
+        await effectiveContext.dragAndDrop(sourceSelector, targetSelector, {
+          timeout: this.options.timeout,
+        });
+      } else {
+        // Fallback to coordinate-based drag when selectors are unavailable
+        console.warn('   ⚠️ Selectors unavailable for native drag, falling back to coordinates');
+        await this.dragByCoordinates(page, action);
+      }
+    } else {
+      // Pointer-based drag (react-dnd, SortableJS, interact.js, etc.)
+      // Uses raw mouse events to simulate the pointer gesture precisely
+      console.log(
+        `   🖱️  Pointer drag: (${action.sourceCoordinates.x}, ${action.sourceCoordinates.y}) → (${action.targetCoordinates.x}, ${action.targetCoordinates.y})`
+      );
+      await this.dragByCoordinates(page, action);
+    }
+
+    // Wait for drop animations and DOM updates to settle
+    await effectiveContext.waitForTimeout(300);
+  }
+
+  /**
+   * Perform a drag gesture using raw mouse/pointer coordinates.
+   * Used for pointer-based drag (react-dnd, SortableJS) and as a coordinates fallback.
+   */
+  private async dragByCoordinates(page: Page, action: DragDropAction): Promise<void> {
+    const { x: sx, y: sy } = action.sourceCoordinates;
+    const { x: tx, y: ty } = action.targetCoordinates;
+
+    await page.mouse.move(sx, sy);
+    await page.mouse.down();
+    // Move in steps for smooth gesture — required by most drag libraries
+    await page.mouse.move(tx, ty, { steps: 10 });
+    await page.mouse.up();
+  }
+
+  /**
+   * Build the best CSS selector string from a SelectorStrategy for use with Playwright APIs.
+   * Priority: id → css → xpath (xpath converted to locator string) → null
+   */
+  private buildCssSelector(selector: SelectorStrategy): string | null {
+    // Use attribute selector form for ids to avoid CSS.escape (not available in Node.js)
+    if (selector.id) return `[id="${selector.id}"]`;
+    if (selector.css) return selector.css;
+    if (selector.xpath) return `xpath=${selector.xpath}`;
+    return null;
   }
 
   /**

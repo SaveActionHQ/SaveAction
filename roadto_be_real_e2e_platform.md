@@ -681,12 +681,22 @@ The Web UI should indicate which tab each action ran in, similar to how browser 
 
 | #   | Change                       | Package                         | Details                                             |
 | --- | ---------------------------- | ------------------------------- | --------------------------------------------------- |
-| 8a  | Detect drag events           | Extension (`event-listener.ts`) | Track `dragstart`, `drag`, `dragend`, `drop` events |
-| 8b  | Define `DragDropAction` type | Extension + Core (`actions.ts`) | Source selector, target selector, coordinates       |
-| 8c  | Replay drag & drop           | Core (`PlaywrightRunner.ts`)    | Use `page.dragAndDrop(source, target)`              |
+| 8a  | ✅ Detect drag events          | Extension (`event-listener.ts`) | Tracks `dragstart`/`drop`/`dragend` (native HTML5 drag) and `pointerdown`/`pointermove`/`pointerup` (pointer-based drag libraries). Emits a single `DragDropAction` per gesture. Pointer drag requires >10px movement threshold to distinguish from clicks. Native drag takes precedence over pointer events for the same gesture. |
+| 8b  | ✅ Define `DragDropAction` type | Extension + Core (`actions.ts`) | `sourceSelector`, `targetSelector`, `sourceCoordinates`, `targetCoordinates`, `dragType: 'native' \| 'pointer'`, `sourceTagName`, `targetTagName`. Added `isDragDropAction()` type guard. Added `'drag-drop'` to `ActionType` union and `Action` union. |
+| 8c  | ✅ Replay drag & drop           | Core (`PlaywrightRunner.ts`)    | `executeDragDrop()`: native drag uses `context.dragAndDrop(sourceSelector, targetSelector)`; pointer-based drag uses `page.mouse.move/down/move(steps:10)/up`. `buildCssSelector()` helper resolves id → css → xpath. Falls back to coordinate-based drag when selectors unavailable. Iframe context (frameUrl/frameSelector) handled by existing `resolveFrameContext()`. 300ms settle delay after drop. **Iframe scanning fallback**: when `resolveFrameContext` falls back to the main page (e.g. dynamic UUID subdomains like MDN Playground that change every session), `executeDragDrop` scans all non-main frames for the source element and automatically uses the first frame that contains it. |
 
 **Estimated effort:** 1-2 days
 **Lines of code:** ~200
+
+> **✅ STEP 8 FULLY COMPLETED** — April 3, 2026.
+> - **Extension** (8a): Native + pointer drag recording, 41 tests.
+> - **Types** (8b): `DragDropAction`, `isDragDropAction()`, `'drag-drop'` in union types (core + extension).
+> - **Core runner** (8c): `executeDragDrop()` with native (`dragAndDrop`) and pointer-based (`mouse.*`) replay paths. `buildCssSelector()` helper (id → css → xpath). Coordinate fallback. 300ms settle delay. **Iframe scanning fallback**: when URL-based frame resolution fails (dynamic UUID subdomains), all non-main frames are scanned for the source element.
+> - **Reporter**: `ConsoleReporter` updated for drag-drop start/success display.
+> - **API** (`testRunProcessor.ts`): drag-drop source→target tag info stored as `selectorValue`. `@saveaction/core` module mock extended with `is*Action` guards so `ProgressTrackingReporter` callbacks resolve correctly in tests.
+> - **Web UI** (`run-actions-table.tsx`): `GripVertical` icon (orange), `'Drag & Drop'` label, subtitle shows `<sourceTag> → <targetTag>`.
+> - **Unit tests**: 25 new tests — 15 in `PlaywrightRunner.test.ts` (DragDropAction interface, `buildCssSelector`, `executeDragDrop`), 5 in `ConsoleReporter.test.ts`, 5 in `testRunProcessor.test.ts`.
+> - **Build**: ✅ 4/4 packages. **Tests**: ✅ 223 core + 176 CLI + 1291 API = 1690 passing, 0 failures.
 
 ---
 
@@ -827,7 +837,7 @@ During replay, the runner registers a `page.on('dialog')` handler **before** exe
 | **P2**   | Step 5: File Upload                | 🟡 Medium   | 2 days   | ✅ DONE                                                 |
 | **P2**   | Step 7: Multi-Tab                  | 🟡 Medium   | 2 days   | ✅ DONE                                                 |
 | **P2**   | Step 11: Webhooks                  | 🟡 Medium   | 2-3 days | ⏳ TODO — schema exists, no routes                      |
-| **P3**   | Step 8: Drag & Drop                | 🟢 Low      | 1-2 days | ⏳ TODO                                                 |
+| **P3**   | Step 8: Drag & Drop                | 🟢 Low      | 1-2 days | ✅ DONE                                                 |
 | **P3**   | Step 12: Team Support              | 🟢 Low      | 5-7 days | ⏳ TODO                                                 |
 
 **Total estimated effort:** ~27-39 days for all steps (~9-10 days already done)
@@ -866,7 +876,7 @@ During replay, the runner registers a `page.on('dialog')` handler **before** exe
 | Step 5: File Upload — Extension (5a–5b)             | ✅ DONE     | March 11, 2026    |
 | Step 5: File Upload — Platform (5c–5d)              | ✅ DONE     | March 11, 2026    |
 | Step 7: Multi-Tab Support                           | ✅ DONE     | March 22–23, 2026 |
-| Step 8: Drag & Drop                                 | ⏳ TODO     | —                 |
+| Step 8: Drag & Drop                                 | ✅ DONE     | April 3, 2026     |
 | Step 9: Browser Dialog Handling — Extension (9a–9c) | ✅ DONE     | March 9-10, 2026  |
 | Step 9: Browser Dialog Handling — Core (9d–9i)      | ✅ DONE     | March 10, 2026    |
 | Step 9: Browser Dialog Handling — Web UI (9j)       | ✅ DONE     | March 10, 2026    |
