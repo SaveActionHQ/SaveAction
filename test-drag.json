@@ -1,0 +1,1312 @@
+{
+  "id": "rec_1775217704262",
+  "url": "https://www.kanbanchi.com/dashboard/5850447135244288/d-5850447135244288",
+  "actions": [
+    {
+      "id": "act_001",
+      "url": "https://www.kanbanchi.com/demo/",
+      "type": "modal-lifecycle",
+      "event": "modal-opened",
+      "modalId": "modal-0-0-1775217710161",
+      "tabIndex": 0,
+      "timestamp": 5899,
+      "completedAt": 6199,
+      "initialState": "kui-loader",
+      "modalSelector": "div",
+      "animationDuration": 300
+    },
+    {
+      "id": "act_002",
+      "url": "https://www.kanbanchi.com/dashboard/5850447135244288/d-5850447135244288",
+      "type": "checkpoint",
+      "passed": true,
+      "selector": {
+        "css": "div.topbar__widgets-block-content > div.topbar__dashboard-name-container > div.topbar__dashboard-name > div.kui-button-dropdown.kui-button-dropdown--df6e1d1f-648d-4016-a2db-504dcb201a06 > button.kui-button.kui-button--variant_icon > div.topbar__dashboard-input-text",
+        "text": "Demo Info Board",
+        "xpath": "//div[contains(@class, \"topbar__dashboard-input-text\")]",
+        "fallback": {
+          "textContent": "Demo Info Board",
+          "siblingIndex": 1,
+          "uniqueParent": ".topbar__dashboard-menu-button",
+          "visualPosition": {
+            "x": 56,
+            "y": 15.5,
+            "viewportX": 56,
+            "viewportY": 15.5
+          }
+        },
+        "position": {
+          "index": 1,
+          "parent": "button.kui-button.kui-button--variant_icon"
+        },
+        "priority": [
+          "ariaLabel",
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "ariaLabel": "Demo Info Board",
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "cssMatches": 1,
+          "verifiedAt": 1775217719783,
+          "xpathMatches": 1
+        },
+        "xpathAbsolute": "/html/body[1]/div[2]/div[2]/div[1]/header[1]/div[1]/div[1]/div[1]/div[1]/div[1]/div[3]/button[1]/div[2]"
+      },
+      "tabIndex": 0,
+      "checkType": "elementText",
+      "timestamp": 15518,
+      "actualValue": "Demo Info Board",
+      "completedAt": 15518,
+      "expectedValue": "Demo Info Board"
+    },
+    {
+      "id": "act_003",
+      "url": "https://www.kanbanchi.com/dashboard/5850447135244288/d-5850447135244288",
+      "type": "drag-drop",
+      "dragType": "pointer",
+      "tabIndex": 0,
+      "timestamp": 20049,
+      "completedAt": 20049,
+      "sourceTagName": "DIV",
+      "targetTagName": "DIV",
+      "sourceSelector": {
+        "css": "div.k-card__container > div.k-card.k-card--1f14b6e2-085d-4662-879b-5cb1397c0e12 > div.k-card__modules > div.k-card__draghandle",
+        "xpath": "//div[contains(@class, \"k-card__draghandle\")]",
+        "fallback": {
+          "textContent": "GoogleMicrosoftInfoLearn how Kanbanchi is integrated with Google Workspace andMicrosoft 365#Explore1",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 0,
+            "y": 0,
+            "viewportX": 0,
+            "viewportY": 0
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.k-card__modules"
+        },
+        "priority": [
+          "css",
+          "textContains",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "errors": [
+            "CSS selector matches 0 elements"
+          ],
+          "isUnique": false,
+          "strategy": "existing",
+          "warnings": [
+            "XPath matches 35 elements (not unique)"
+          ],
+          "cssMatches": 0,
+          "verifiedAt": 1775217724310,
+          "xpathMatches": 35
+        },
+        "textContains": "GoogleMicrosoftInfoLearn how K",
+        "xpathAbsolute": "/html/div[0]/div[1]/div[1]/div[1]"
+      },
+      "targetSelector": {
+        "css": "div.k-card__container.k-card__container--dragging:nth-child(32) > div.k-card.k-card--w-color-tags:nth-child(1) > div.k-card__modules:nth-child(1)",
+        "xpath": "//div[contains(@class, \"k-card__modules\")]",
+        "fallback": {
+          "textContent": "GoogleMicrosoftInfoLearn how Kanbanchi is integrated with Google Workspace andMicrosoft 365#Explore1",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 649,
+            "y": 725,
+            "viewportX": 649,
+            "viewportY": 725
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.k-card.k-card--w-color-tags"
+        },
+        "priority": [
+          "css",
+          "textContains",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "position-path",
+          "warnings": [
+            "XPath matches 35 elements (not unique)"
+          ],
+          "cssMatches": 1,
+          "verifiedAt": 1775217724311,
+          "xpathMatches": 35
+        },
+        "textContains": "GoogleMicrosoftInfoLearn how K",
+        "xpathAbsolute": "/html/body[1]/div[20]/div[1]/div[1]"
+      },
+      "sourceCoordinates": {
+        "x": 480,
+        "y": 249
+      },
+      "targetCoordinates": {
+        "x": 780,
+        "y": 850
+      }
+    },
+    {
+      "id": "act_004",
+      "url": "https://www.kanbanchi.com/dashboard/5850447135244288/d-5850447135244288",
+      "text": "Info",
+      "type": "hover",
+      "context": {
+        "isLazyLoaded": false
+      },
+      "tagName": "button",
+      "duration": 518,
+      "selector": {
+        "css": "div.k-card.k-card--6316a1e5-fec6-4d82-aab2-2bfe8c8bf264 > div.k-card__modules > div.k-card__draghandle > div.k-card__module.k-card__module--color-tags > div.kui-button-dropdown.kui-button-dropdown--portal > button.kui-button.kui-button--variant_icon.kui-button-dropdown__item",
+        "text": "Info",
+        "xpath": "//div[contains(@class, \"kui-button-dropdown\")]/button[text()='Info']",
+        "fallback": {
+          "textContent": "Info",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 34,
+            "y": 333,
+            "viewportX": 34,
+            "viewportY": 333
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.kui-button-dropdown.kui-button-dropdown--portal"
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "warnings": [
+            "XPath matches 0 elements (CSS will be used as primary)"
+          ],
+          "cssMatches": 1,
+          "verifiedAt": 1775217725888,
+          "xpathMatches": 0
+        },
+        "xpathAbsolute": "/html/body[1]/div[2]/div[2]/div[1]/main[1]/div[1]/div[1]/div[1]/div[1]/section[1]/div[1]/div[1]/div[1]/div[2]/div[1]/div[1]/div[1]/div[2]/div[1]/button[1]"
+      },
+      "tabIndex": 0,
+      "timestamp": 21627,
+      "completedAt": 22145,
+      "elementState": {
+        "zIndex": "10",
+        "display": "inline-flex",
+        "enabled": true,
+        "opacity": "0.755162",
+        "visible": true,
+        "inViewport": true
+      },
+      "waitConditions": {
+        "networkIdle": true,
+        "elementStable": true,
+        "parentVisible": true,
+        "elementVisible": true
+      },
+      "isDropdownParent": true,
+      "alternativeSelectors": [
+        {
+          "text": "Info",
+          "xpath": "//button[text()=\"Info\"]",
+          "priority": 1
+        }
+      ]
+    },
+    {
+      "id": "act_005",
+      "url": "https://www.kanbanchi.com/dashboard/5850447135244288/d-5850447135244288",
+      "type": "drag-drop",
+      "dragType": "pointer",
+      "tabIndex": 0,
+      "timestamp": 22360,
+      "completedAt": 22360,
+      "sourceTagName": "BUTTON",
+      "targetTagName": "DIV",
+      "sourceSelector": {
+        "css": "div.k-card.k-card--6316a1e5-fec6-4d82-aab2-2bfe8c8bf264 > div.k-card__modules > div.k-card__draghandle > div.k-card__module.k-card__module--color-tags > div.kui-button-dropdown.kui-button-dropdown--portal > button.kui-button.kui-button--variant_icon.kui-button-dropdown__item",
+        "text": "Info",
+        "xpath": "//div[contains(@class, \"kui-button-dropdown\")]/button[text()='Info']",
+        "fallback": {
+          "textContent": "Info",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 34,
+            "y": 333,
+            "viewportX": 34,
+            "viewportY": 333
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.kui-button-dropdown.kui-button-dropdown--portal"
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "warnings": [
+            "XPath matches 0 elements (CSS will be used as primary)"
+          ],
+          "cssMatches": 1,
+          "verifiedAt": 1775217726620,
+          "xpathMatches": 0
+        },
+        "xpathAbsolute": "/html/body[1]/div[2]/div[2]/div[1]/main[1]/div[1]/div[1]/div[1]/div[1]/section[1]/div[1]/div[1]/div[1]/div[2]/div[1]/div[1]/div[1]/div[2]/div[1]/button[1]"
+      },
+      "targetSelector": {
+        "css": "#main-panel > div.board:nth-child(1) > div.board-view:nth-child(1) > div.lists-container:nth-child(1) > div.list-container:nth-child(2) > section.list-component:nth-child(1) > div.list-cards:nth-child(2) > div.list-cards__scroll:nth-child(1)",
+        "xpath": "//div[contains(@class, \"list-cards__scroll\")]",
+        "fallback": {
+          "textContent": "",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 332,
+            "y": 128,
+            "viewportX": 332,
+            "viewportY": 128
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.list-cards"
+        },
+        "priority": [
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "position-path",
+          "warnings": [
+            "XPath matches 7 elements (not unique)"
+          ],
+          "cssMatches": 1,
+          "verifiedAt": 1775217726622,
+          "xpathMatches": 7
+        },
+        "xpathAbsolute": "/html/body[1]/div[2]/div[2]/div[1]/main[1]/div[1]/div[1]/div[1]/div[2]/section[1]/div[1]/div[1]"
+      },
+      "sourceCoordinates": {
+        "x": 160,
+        "y": 362
+      },
+      "targetCoordinates": {
+        "x": 454,
+        "y": 347
+      }
+    },
+    {
+      "id": "act_006",
+      "url": "https://www.kanbanchi.com/dashboard/5850447135244288/d-5850447135244288",
+      "type": "drag-drop",
+      "dragType": "pointer",
+      "tabIndex": 0,
+      "timestamp": 24174,
+      "completedAt": 24174,
+      "sourceTagName": "DIV",
+      "targetTagName": "DIV",
+      "sourceSelector": {
+        "css": "div.k-card__container > div.k-card.k-card--colored > div.k-card__modules > div.k-card__draghandle > div.k-card__module.k-card__module--title > div.k-card__title-inner",
+        "xpath": "//div[contains(@class, \"k-card__title-inner\")]",
+        "fallback": {
+          "textContent": "Welcome to Kanbanchi!👋This Demo board will help you explore.Click on cards to open them and find in",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 0,
+            "y": 0,
+            "viewportX": 0,
+            "viewportY": 0
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.k-card__module.k-card__module--title"
+        },
+        "priority": [
+          "css",
+          "textContains",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "errors": [
+            "CSS selector matches 2 elements (must be 1)"
+          ],
+          "isUnique": false,
+          "strategy": "existing",
+          "warnings": [
+            "XPath matches 36 elements (not unique)"
+          ],
+          "cssMatches": 2,
+          "verifiedAt": 1775217728435,
+          "xpathMatches": 36
+        },
+        "textContains": "Welcome to Kanbanchi!👋This De",
+        "xpathAbsolute": "/html/div[0]/div[1]/div[1]/div[1]/div[2]/div[1]"
+      },
+      "targetSelector": {
+        "css": "div.k-card__container.k-card__container--dragging:nth-child(32) > div.k-card.k-card--colored:nth-child(1) > div.k-card__modules:nth-child(1)",
+        "xpath": "//div[contains(@class, \"k-card__modules\")]",
+        "fallback": {
+          "textContent": "Welcome to Kanbanchi!👋This Demo board will help you explore.Click on cards to open them and find in",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 340,
+            "y": 256,
+            "viewportX": 340,
+            "viewportY": 256
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.k-card.k-card--colored"
+        },
+        "priority": [
+          "css",
+          "textContains",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "position-path",
+          "warnings": [
+            "XPath matches 36 elements (not unique)"
+          ],
+          "cssMatches": 1,
+          "verifiedAt": 1775217728436,
+          "xpathMatches": 36
+        },
+        "textContains": "Welcome to Kanbanchi!👋This De",
+        "xpathAbsolute": "/html/body[1]/div[20]/div[1]/div[1]"
+      },
+      "sourceCoordinates": {
+        "x": 165,
+        "y": 161
+      },
+      "targetCoordinates": {
+        "x": 488,
+        "y": 294
+      }
+    },
+    {
+      "id": "act_007",
+      "url": "https://www.kanbanchi.com/dashboard/5850447135244288/d-5850447135244288",
+      "type": "drag-drop",
+      "dragType": "pointer",
+      "tabIndex": 0,
+      "timestamp": 25938,
+      "completedAt": 25938,
+      "sourceTagName": "DIV",
+      "targetTagName": "DIV",
+      "sourceSelector": {
+        "css": "div.k-card__draghandle > div.k-card__module.k-card__module--color-tags > div.kui-button-dropdown.kui-button-dropdown--2dddd301-81ef-49f1-b17f-a22c34a6c360 > button.kui-button.kui-button--variant_icon > div.color-tags.color-tags--24 > div.color-tags__item.color-tags__item--vivid-green",
+        "text": "Info",
+        "xpath": "//div[contains(@class, \"color-tags__item\") and contains(@class, \"color-tags__item--vivid-green\")]",
+        "fallback": {
+          "textContent": "Info",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 34,
+            "y": 142,
+            "viewportX": 34,
+            "viewportY": 142
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.color-tags.color-tags--24"
+        },
+        "priority": [
+          "ariaLabel",
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "ariaLabel": "Info",
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "warnings": [
+            "XPath matches 5 elements (not unique)"
+          ],
+          "cssMatches": 1,
+          "verifiedAt": 1775217730199,
+          "xpathMatches": 5
+        },
+        "xpathAbsolute": "/html/body[1]/div[2]/div[2]/div[1]/main[1]/div[1]/div[1]/div[1]/div[1]/section[1]/div[1]/div[1]/div[1]/div[1]/div[1]/div[1]/div[1]/div[2]/div[1]/button[1]/div[1]/div[1]"
+      },
+      "targetSelector": {
+        "css": "#main-panel > div.board:nth-child(1) > div.board-view:nth-child(1) > div.lists-container:nth-child(1) > div.list-container:nth-child(2) > section.list-component:nth-child(1) > div.list-cards:nth-child(2) > div.list-cards__scroll:nth-child(1)",
+        "xpath": "//div[contains(@class, \"list-cards__scroll\")]",
+        "fallback": {
+          "textContent": "Welcome to Kanbanchi!👋This Demo board will help you explore.Click on cards to open them and find in",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 332,
+            "y": 128,
+            "viewportX": 332,
+            "viewportY": 128
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.list-cards"
+        },
+        "priority": [
+          "css",
+          "textContains",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "position-path",
+          "warnings": [
+            "XPath matches 7 elements (not unique)"
+          ],
+          "cssMatches": 1,
+          "verifiedAt": 1775217730200,
+          "xpathMatches": 7
+        },
+        "textContains": "Welcome to Kanbanchi!👋This De",
+        "xpathAbsolute": "/html/body[1]/div[2]/div[2]/div[1]/main[1]/div[1]/div[1]/div[1]/div[2]/section[1]/div[1]/div[1]"
+      },
+      "sourceCoordinates": {
+        "x": 129,
+        "y": 161
+      },
+      "targetCoordinates": {
+        "x": 381,
+        "y": 396
+      }
+    },
+    {
+      "id": "act_008",
+      "url": "https://www.kanbanchi.com/dashboard/5850447135244288/d-5850447135244288",
+      "text": "Info",
+      "type": "hover",
+      "context": {
+        "isLazyLoaded": false
+      },
+      "tagName": "button",
+      "duration": 350,
+      "selector": {
+        "css": "div.k-card.k-card--b61f7468-8459-4475-85f2-491e4d98e879 > div.k-card__modules > div.k-card__draghandle > div.k-card__module.k-card__module--color-tags > div.kui-button-dropdown.kui-button-dropdown--portal > button.kui-button.kui-button--variant_icon.kui-button-dropdown__item",
+        "text": "Info",
+        "xpath": "//div[contains(@class, \"kui-button-dropdown\")]/button[text()='Info']",
+        "fallback": {
+          "textContent": "Info",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 34,
+            "y": 317,
+            "viewportX": 34,
+            "viewportY": 317
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.kui-button-dropdown.kui-button-dropdown--portal"
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "warnings": [
+            "XPath matches 0 elements (CSS will be used as primary)"
+          ],
+          "cssMatches": 1,
+          "verifiedAt": 1775217730772,
+          "xpathMatches": 0
+        },
+        "xpathAbsolute": "/html/body[1]/div[2]/div[2]/div[1]/main[1]/div[1]/div[1]/div[1]/div[1]/section[1]/div[1]/div[1]/div[1]/div[2]/div[1]/div[1]/div[1]/div[2]/div[1]/button[1]"
+      },
+      "tabIndex": 0,
+      "timestamp": 26511,
+      "completedAt": 26861,
+      "elementState": {
+        "zIndex": "10",
+        "display": "inline-flex",
+        "enabled": true,
+        "opacity": "0.71591",
+        "visible": true,
+        "inViewport": true
+      },
+      "waitConditions": {
+        "networkIdle": true,
+        "elementStable": true,
+        "parentVisible": true,
+        "elementVisible": true
+      },
+      "isDropdownParent": true,
+      "alternativeSelectors": [
+        {
+          "text": "Info",
+          "xpath": "//button[text()=\"Info\"]",
+          "priority": 1
+        }
+      ]
+    },
+    {
+      "id": "act_009",
+      "url": "https://www.kanbanchi.com/dashboard/5850447135244288/d-5850447135244288",
+      "type": "drag-drop",
+      "dragType": "pointer",
+      "tabIndex": 0,
+      "timestamp": 27161,
+      "completedAt": 27161,
+      "sourceTagName": "DIV",
+      "targetTagName": "DIV",
+      "sourceSelector": {
+        "css": "div:nth-child(1) > div.k-card__container:nth-child(2) > div.k-card.k-card--b61f7468-8459-4475-85f2-491e4d98e879:nth-child(1) > div.k-card__modules:nth-child(1) > div.k-card__draghandle:nth-child(1) > div.k-card__module.k-card__module--color-tags:nth-child(2) > div.kui-button-dropdown.kui-button-dropdown--portal:nth-child(1) > button.kui-button.kui-button--variant_icon:nth-child(1) > div.color-tags.color-tags--24:nth-child(1) > div.color-tags__item.color-tags__item--vivid-green:nth-child(1)",
+        "text": "Info",
+        "xpath": "//div[contains(@class, \"color-tags__item\") and contains(@class, \"color-tags__item--vivid-green\")]",
+        "fallback": {
+          "textContent": "Info",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 34,
+            "y": 317,
+            "viewportX": 34,
+            "viewportY": 317
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.color-tags.color-tags--24"
+        },
+        "priority": [
+          "ariaLabel",
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "ariaLabel": "Info",
+        "validation": {
+          "isUnique": true,
+          "strategy": "position-path",
+          "warnings": [
+            "XPath matches 5 elements (not unique)"
+          ],
+          "cssMatches": 1,
+          "verifiedAt": 1775217731422,
+          "xpathMatches": 5
+        },
+        "xpathAbsolute": "/html/body[1]/div[2]/div[2]/div[1]/main[1]/div[1]/div[1]/div[1]/div[1]/section[1]/div[1]/div[1]/div[1]/div[2]/div[1]/div[1]/div[1]/div[2]/div[1]/button[1]/div[1]/div[1]"
+      },
+      "targetSelector": {
+        "css": "#main-panel > div.board:nth-child(1) > div.board-view:nth-child(1) > div.lists-container:nth-child(1) > div.list-container:nth-child(2) > section.list-component:nth-child(1) > div.list-cards:nth-child(2) > div.list-cards__scroll:nth-child(1)",
+        "xpath": "//div[contains(@class, \"list-cards__scroll\")]",
+        "fallback": {
+          "textContent": "Welcome to Kanbanchi!👋This Demo board will help you explore.Click on cards to open them and find in",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 332,
+            "y": 128,
+            "viewportX": 332,
+            "viewportY": 128
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.list-cards"
+        },
+        "priority": [
+          "css",
+          "textContains",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "position-path",
+          "warnings": [
+            "XPath matches 7 elements (not unique)"
+          ],
+          "cssMatches": 1,
+          "verifiedAt": 1775217731423,
+          "xpathMatches": 7
+        },
+        "textContains": "Welcome to Kanbanchi!👋This De",
+        "xpathAbsolute": "/html/body[1]/div[2]/div[2]/div[1]/main[1]/div[1]/div[1]/div[1]/div[2]/section[1]/div[1]/div[1]"
+      },
+      "sourceCoordinates": {
+        "x": 163,
+        "y": 329
+      },
+      "targetCoordinates": {
+        "x": 476,
+        "y": 529
+      }
+    },
+    {
+      "id": "act_010",
+      "url": "https://www.kanbanchi.com/dashboard/5850447135244288/d-5850447135244288",
+      "type": "drag-drop",
+      "dragType": "pointer",
+      "tabIndex": 0,
+      "timestamp": 29380,
+      "completedAt": 29380,
+      "sourceTagName": "DIV",
+      "targetTagName": "DIV",
+      "sourceSelector": {
+        "css": "div.k-card__container > div.k-card.k-card--1a5edfba-7e30-4bce-9219-55c7cec095cb > div.k-card__modules > div.k-card__draghandle > div.k-card__module.k-card__module--title > div.k-card__title-inner",
+        "text": "Learn Kanbanchi basics",
+        "xpath": "//div[contains(@class, \"k-card__title-inner\")]",
+        "fallback": {
+          "textContent": "Learn Kanbanchi basics",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 0,
+            "y": 0,
+            "viewportX": 0,
+            "viewportY": 0
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.k-card__module.k-card__module--title"
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "errors": [
+            "CSS selector matches 0 elements"
+          ],
+          "isUnique": false,
+          "strategy": "existing",
+          "warnings": [
+            "XPath matches 37 elements (not unique)"
+          ],
+          "cssMatches": 0,
+          "verifiedAt": 1775217733642,
+          "xpathMatches": 37
+        },
+        "xpathAbsolute": "/html/div[0]/div[1]/div[1]/div[1]/div[2]/div[1]"
+      },
+      "targetSelector": {
+        "css": "div.k-card__container.k-card__container--dragging > div.k-card.k-card--c136ab0f-4413-4cd5-9d9d-7478aff6fec2 > div.k-card__modules",
+        "text": "Learn Kanbanchi basics17 Jun18 Jun",
+        "xpath": "//div[contains(@class, \"k-card__modules\")]",
+        "fallback": {
+          "textContent": "Learn Kanbanchi basics17 Jun18 Jun",
+          "siblingIndex": 0,
+          "uniqueParent": ".k-card--c136ab0f-4413-4cd5-9d9d-7478aff6fec2",
+          "visualPosition": {
+            "x": 330,
+            "y": 416,
+            "viewportX": 330,
+            "viewportY": 416
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.k-card.k-card--c136ab0f-4413-4cd5-9d9d-7478aff6fec2"
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "warnings": [
+            "XPath matches 37 elements (not unique)"
+          ],
+          "cssMatches": 1,
+          "verifiedAt": 1775217733642,
+          "xpathMatches": 37
+        },
+        "xpathAbsolute": "/html/body[1]/div[20]/div[1]/div[1]"
+      },
+      "sourceCoordinates": {
+        "x": 1138,
+        "y": 159
+      },
+      "targetCoordinates": {
+        "x": 463,
+        "y": 458
+      }
+    },
+    {
+      "id": "act_011",
+      "url": "https://www.kanbanchi.com/dashboard/5850447135244288/d-5850447135244288",
+      "type": "drag-drop",
+      "dragType": "pointer",
+      "tabIndex": 0,
+      "timestamp": 31494,
+      "completedAt": 31494,
+      "sourceTagName": "SPAN",
+      "targetTagName": "DIV",
+      "sourceSelector": {
+        "css": "div.k-card.k-card--0f7538f4-611e-48e0-8c9b-11da9e6c8ef7 > div.k-card__modules > div.k-card__draghandle > div.k-card__module.k-card__module--title > div.k-card__title-inner > span.k-card__title",
+        "text": "Create a new card in the Doing list",
+        "xpath": "//div[contains(@class, \"k-card__title-inner\")]/span[text()='Create a new card in the Doing list']",
+        "fallback": {
+          "textContent": "Create a new card in the Doing list",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 0,
+            "y": 0,
+            "viewportX": 0,
+            "viewportY": 0
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.k-card__title-inner"
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "errors": [
+            "CSS selector matches 0 elements"
+          ],
+          "isUnique": false,
+          "strategy": "existing",
+          "warnings": [
+            "XPath matches 2 elements (not unique)"
+          ],
+          "cssMatches": 0,
+          "verifiedAt": 1775217735756,
+          "xpathMatches": 2
+        },
+        "xpathAbsolute": "/html/div[0]/div[1]/div[1]/div[1]/div[2]/div[1]/span[1]"
+      },
+      "targetSelector": {
+        "css": "div.k-card__container.k-card__container--dragging > div.k-card.k-card--71a39ef0-444f-4a95-840e-dfc6317e18f9 > div.k-card__modules",
+        "text": "Create a new card in the Doing list#To do",
+        "xpath": "//div[contains(@class, \"k-card__modules\")]",
+        "fallback": {
+          "textContent": "Create a new card in the Doing list#To do",
+          "siblingIndex": 0,
+          "uniqueParent": ".k-card--71a39ef0-444f-4a95-840e-dfc6317e18f9",
+          "visualPosition": {
+            "x": 721,
+            "y": 669,
+            "viewportX": 721,
+            "viewportY": 669
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.k-card.k-card--71a39ef0-444f-4a95-840e-dfc6317e18f9"
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "warnings": [
+            "XPath matches 39 elements (not unique)"
+          ],
+          "cssMatches": 1,
+          "verifiedAt": 1775217735756,
+          "xpathMatches": 39
+        },
+        "xpathAbsolute": "/html/body[1]/div[20]/div[1]/div[1]"
+      },
+      "sourceCoordinates": {
+        "x": 1066,
+        "y": 299
+      },
+      "targetCoordinates": {
+        "x": 784,
+        "y": 693
+      }
+    },
+    {
+      "id": "act_012",
+      "url": "https://www.kanbanchi.com/dashboard/5850447135244288/d-5850447135244288",
+      "type": "drag-drop",
+      "dragType": "pointer",
+      "tabIndex": 0,
+      "timestamp": 33064,
+      "completedAt": 33064,
+      "sourceTagName": "DIV",
+      "targetTagName": "BUTTON",
+      "sourceSelector": {
+        "css": "div.k-card__draghandle > div.k-card__module.k-card__module--color-tags > div.kui-button-dropdown.kui-button-dropdown--90d2826f-30b3-4ffd-a917-f5019bc8c8a1 > button.kui-button.kui-button--variant_icon > div.color-tags.color-tags--24 > div.color-tags__item.color-tags__item--pastel-purple",
+        "text": "Real App",
+        "xpath": "//div[contains(@class, \"color-tags__item\") and contains(@class, \"color-tags__item--pastel-purple\")]",
+        "fallback": {
+          "textContent": "Real App",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 1006,
+            "y": 630,
+            "viewportX": 1006,
+            "viewportY": 630
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.color-tags.color-tags--24"
+        },
+        "priority": [
+          "ariaLabel",
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "ariaLabel": "Real App",
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "warnings": [
+            "XPath matches 9 elements (not unique)"
+          ],
+          "cssMatches": 1,
+          "verifiedAt": 1775217737326,
+          "xpathMatches": 9
+        },
+        "xpathAbsolute": "/html/body[1]/div[2]/div[2]/div[1]/main[1]/div[1]/div[1]/div[1]/div[4]/section[1]/div[1]/div[1]/div[1]/div[4]/div[1]/div[1]/div[1]/div[2]/div[1]/button[1]/div[1]/div[1]"
+      },
+      "targetSelector": {
+        "css": "div.k-card__container > div.k-card.k-card--9a5acf6f-f7f7-4783-8101-728afc7b7d03 > div.k-card__modules > div.k-card__draghandle > div.kui-button-dropdown.kui-button-dropdown--portal > button.kui-button.kui-button--variant_icon.kui-button-dropdown__item",
+        "xpath": "//button[contains(@class, \"kui-button\") and contains(@class, \"kui-button--variant_icon\")]",
+        "fallback": {
+          "textContent": "",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 922,
+            "y": 762,
+            "viewportX": 922,
+            "viewportY": 762
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.kui-button-dropdown.kui-button-dropdown--portal"
+        },
+        "priority": [
+          "ariaLabel",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "ariaLabel": "Card actions",
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "warnings": [
+            "XPath matches 121 elements (not unique)"
+          ],
+          "cssMatches": 1,
+          "verifiedAt": 1775217737326,
+          "xpathMatches": 121
+        },
+        "xpathAbsolute": "/html/body[1]/div[2]/div[2]/div[1]/main[1]/div[1]/div[1]/div[1]/div[3]/section[1]/div[1]/div[1]/div[1]/div[5]/div[1]/div[1]/div[1]/div[1]/button[1]"
+      },
+      "sourceCoordinates": {
+        "x": 1169,
+        "y": 649
+      },
+      "targetCoordinates": {
+        "x": 949,
+        "y": 776
+      }
+    },
+    {
+      "id": "act_013",
+      "url": "https://www.kanbanchi.com/dashboard/5850447135244288/d-5850447135244288",
+      "text": "",
+      "type": "hover",
+      "context": {
+        "isLazyLoaded": false
+      },
+      "tagName": "button",
+      "duration": 365,
+      "selector": {
+        "css": "div.k-card__container > div.k-card.k-card--9a5acf6f-f7f7-4783-8101-728afc7b7d03 > div.k-card__modules > div.k-card__draghandle > div.kui-button-dropdown.kui-button-dropdown--portal > button.kui-button.kui-button--variant_icon.kui-button-dropdown__item",
+        "xpath": "//button[contains(@class, \"kui-button\") and contains(@class, \"kui-button--variant_icon\")]",
+        "fallback": {
+          "textContent": "",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 922,
+            "y": 762,
+            "viewportX": 922,
+            "viewportY": 762
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.kui-button-dropdown.kui-button-dropdown--portal"
+        },
+        "priority": [
+          "ariaLabel",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "ariaLabel": "Card actions",
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "warnings": [
+            "XPath matches 121 elements (not unique)"
+          ],
+          "cssMatches": 1,
+          "verifiedAt": 1775217737341,
+          "xpathMatches": 121
+        },
+        "xpathAbsolute": "/html/body[1]/div[2]/div[2]/div[1]/main[1]/div[1]/div[1]/div[1]/div[3]/section[1]/div[1]/div[1]/div[1]/div[5]/div[1]/div[1]/div[1]/div[1]/button[1]"
+      },
+      "tabIndex": 0,
+      "timestamp": 33080,
+      "completedAt": 33445,
+      "elementState": {
+        "zIndex": "auto",
+        "display": "inline-flex",
+        "enabled": true,
+        "opacity": "1",
+        "visible": true,
+        "inViewport": true
+      },
+      "waitConditions": {
+        "networkIdle": true,
+        "elementStable": true,
+        "parentVisible": true,
+        "elementVisible": true
+      },
+      "isDropdownParent": true,
+      "alternativeSelectors": [
+        {
+          "css": "button[aria-label=\"Card actions\"]",
+          "priority": 1,
+          "ariaLabel": "Card actions"
+        }
+      ]
+    },
+    {
+      "id": "act_014",
+      "url": "https://www.kanbanchi.com/dashboard/5850447135244288/d-5850447135244288",
+      "text": "GoogleMicrosoft",
+      "type": "hover",
+      "context": {
+        "isLazyLoaded": false
+      },
+      "tagName": "button",
+      "duration": 368,
+      "selector": {
+        "css": "div.k-card.k-card--dc60e749-4271-491c-9a13-8ba3ba5a6aa3 > div.k-card__modules > div.k-card__draghandle > div.k-card__module.k-card__module--color-tags > div.kui-button-dropdown.kui-button-dropdown--portal > button.kui-button.kui-button--variant_icon.kui-button-dropdown__item",
+        "text": "GoogleMicrosoft",
+        "xpath": "//div[contains(@class, \"kui-button-dropdown\")]/button[text()='GoogleMicrosoft']",
+        "fallback": {
+          "textContent": "GoogleMicrosoft",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 915,
+            "y": 609,
+            "viewportX": 915,
+            "viewportY": 609
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.kui-button-dropdown.kui-button-dropdown--portal"
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "warnings": [
+            "XPath matches 0 elements (CSS will be used as primary)"
+          ],
+          "cssMatches": 1,
+          "verifiedAt": 1775217740461,
+          "xpathMatches": 0
+        },
+        "xpathAbsolute": "/html/body[1]/div[20]/div[1]/div[1]/div[1]/div[2]/div[1]/button[1]"
+      },
+      "tabIndex": 0,
+      "timestamp": 36200,
+      "completedAt": 36568,
+      "elementState": {
+        "zIndex": "auto",
+        "display": "inline-flex",
+        "enabled": true,
+        "opacity": "1",
+        "visible": true,
+        "inViewport": true
+      },
+      "waitConditions": {
+        "networkIdle": true,
+        "elementStable": true,
+        "parentVisible": true,
+        "elementVisible": true
+      },
+      "isDropdownParent": true,
+      "alternativeSelectors": [
+        {
+          "text": "GoogleMicrosoft",
+          "xpath": "//button[text()=\"GoogleMicrosoft\"]",
+          "priority": 1
+        }
+      ]
+    },
+    {
+      "id": "act_015",
+      "url": "https://www.kanbanchi.com/dashboard/5850447135244288/d-5850447135244288",
+      "type": "drag-drop",
+      "dragType": "pointer",
+      "tabIndex": 0,
+      "timestamp": 37166,
+      "completedAt": 37166,
+      "sourceTagName": "DIV",
+      "targetTagName": "DIV",
+      "sourceSelector": {
+        "css": "div.k-card__container > div.k-card.k-card--w-color-tags > div.k-card__modules > div.k-card__draghandle",
+        "text": "GoogleMicrosoftCreate cards via email",
+        "xpath": "//div[contains(@class, \"k-card__draghandle\")]",
+        "fallback": {
+          "textContent": "GoogleMicrosoftCreate cards via email",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 0,
+            "y": 0,
+            "viewportX": 0,
+            "viewportY": 0
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.k-card__modules"
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "errors": [
+            "CSS selector matches 30 elements (must be 1)"
+          ],
+          "isUnique": false,
+          "strategy": "existing",
+          "warnings": [
+            "XPath matches 39 elements (not unique)"
+          ],
+          "cssMatches": 30,
+          "verifiedAt": 1775217741427,
+          "xpathMatches": 39
+        },
+        "xpathAbsolute": "/html/div[0]/div[1]/div[1]/div[1]"
+      },
+      "targetSelector": {
+        "css": "div.k-card__container.k-card__container--dragging:nth-child(32) > div.k-card.k-card--dc60e749-4271-491c-9a13-8ba3ba5a6aa3:nth-child(1) > div.k-card__modules:nth-child(1) > div.k-card__draghandle:nth-child(1) > div.k-card__module.k-card__module--color-tags:nth-child(2) > div.kui-button-dropdown.kui-button-dropdown--portal:nth-child(1) > button.kui-button.kui-button--variant_icon:nth-child(1) > div.color-tags.color-tags--24:nth-child(1) > div.color-tags__item.color-tags__item--vivid-blue:nth-child(1)",
+        "text": "Google",
+        "xpath": "//div[contains(@class, \"color-tags__item\") and contains(@class, \"color-tags__item--vivid-blue\")]",
+        "fallback": {
+          "textContent": "Google",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 1280,
+            "y": 705,
+            "viewportX": 1280,
+            "viewportY": 705
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.color-tags.color-tags--24"
+        },
+        "priority": [
+          "ariaLabel",
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "ariaLabel": "Google",
+        "validation": {
+          "isUnique": true,
+          "strategy": "position-path",
+          "warnings": [
+            "XPath matches 2 elements (not unique)"
+          ],
+          "cssMatches": 1,
+          "verifiedAt": 1775217741428,
+          "xpathMatches": 2
+        },
+        "xpathAbsolute": "/html/body[1]/div[20]/div[1]/div[1]/div[1]/div[2]/div[1]/button[1]/div[1]/div[1]"
+      },
+      "sourceCoordinates": {
+        "x": 746,
+        "y": 454
+      },
+      "targetCoordinates": {
+        "x": 1359,
+        "y": 715
+      }
+    },
+    {
+      "id": "act_016",
+      "url": "https://www.kanbanchi.com/dashboard/5850447135244288/d-5850447135244288",
+      "text": "GoogleMicrosoft",
+      "type": "hover",
+      "context": {
+        "isLazyLoaded": false
+      },
+      "tagName": "button",
+      "duration": 983,
+      "selector": {
+        "css": "div.k-card.k-card--dc60e749-4271-491c-9a13-8ba3ba5a6aa3 > div.k-card__modules > div.k-card__draghandle > div.k-card__module.k-card__module--color-tags > div.kui-button-dropdown.kui-button-dropdown--portal > button.kui-button.kui-button--variant_icon.kui-button-dropdown__item",
+        "text": "GoogleMicrosoft",
+        "xpath": "//div[contains(@class, \"kui-button-dropdown\")]/button[text()='GoogleMicrosoft']",
+        "fallback": {
+          "textContent": "GoogleMicrosoft",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 1291.9580078125,
+            "y": 654.5372924804688,
+            "viewportX": 1291.9580078125,
+            "viewportY": 654.5372924804688
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.kui-button-dropdown.kui-button-dropdown--portal"
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "warnings": [
+            "XPath matches 0 elements (CSS will be used as primary)"
+          ],
+          "cssMatches": 1,
+          "verifiedAt": 1775217741461,
+          "xpathMatches": 0
+        },
+        "xpathAbsolute": "/html/body[1]/div[20]/div[1]/div[1]/div[1]/div[2]/div[1]/button[1]"
+      },
+      "tabIndex": 0,
+      "timestamp": 37199,
+      "completedAt": 38182,
+      "elementState": {
+        "zIndex": "auto",
+        "display": "inline-flex",
+        "enabled": true,
+        "opacity": "1",
+        "visible": true,
+        "inViewport": true
+      },
+      "waitConditions": {
+        "networkIdle": true,
+        "elementStable": true,
+        "parentVisible": true,
+        "elementVisible": true
+      },
+      "isDropdownParent": true,
+      "alternativeSelectors": [
+        {
+          "text": "GoogleMicrosoft",
+          "xpath": "//button[text()=\"GoogleMicrosoft\"]",
+          "priority": 1
+        }
+      ]
+    }
+  ],
+  "endTime": "2026-04-03T12:02:24.907Z",
+  "version": "1.0.0",
+  "testName": "kanban drag and drop test",
+  "viewport": {
+    "width": 1560,
+    "height": 1270
+  },
+  "startTime": "2026-04-03T12:01:44.262Z",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+  "variables": [],
+  "screenSize": {
+    "width": 3440,
+    "height": 1440
+  },
+  "windowSize": {
+    "width": 1576,
+    "height": 1399
+  },
+  "devicePixelRatio": 1
+}

@@ -243,17 +243,20 @@ case 'checkpoint':
 
 ---
 
-### Step 3: Visual Regression Testing (Screenshot Comparison)
+### ~~Step 3: Visual Regression Testing~~ — ❌ CANCELLED (Post-MVP)
 
-**Why:** Catches UI bugs that functional tests miss — CSS breaks, wrong images, layout shifts, invisible buttons.
+**Why cancelled:** Not needed for MVP. The data model is independent — no tables need to change. Can be added later without any rework. Deferred indefinitely.
+
+~~**Why:** Catches UI bugs that functional tests miss — CSS breaks, wrong images, layout shifts, invisible buttons.~~
+
+<details>
+<summary>Original plan (kept for reference)</summary>
 
 **How it works:**
 
 1. Run #1 with `screenshotMode: 'always'` → user clicks "Set as Baseline"
 2. Run #2 → each action's screenshot compared pixel-by-pixel against baseline using `pixelmatch`
 3. Diff images highlight what changed, threshold controls sensitivity
-
-**What to build:**
 
 | #   | Change                            | Package                          | Details                                                                            |
 | --- | --------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------- |
@@ -268,6 +271,8 @@ case 'checkpoint':
 
 **Estimated effort:** 3 days
 **Lines of code:** ~600
+
+</details>
 
 ---
 
@@ -808,19 +813,49 @@ During replay, the runner registers a `page.on('dialog')` handler **before** exe
 
 ### Step 12: Team / Organization Support
 
-**Why:** Real companies need multiple users sharing projects, tests, and results.
+**Why:** Teams need to share projects, tests, and results across multiple user accounts.
+
+**Design: Organizations are optional, not mandatory.**
+
+Every user has a personal workspace by default. Organizations are created separately and opted into — similar to GitHub (personal repos vs org repos) or OneSignal (personal account vs team). Users can work indefinitely without ever creating an org.
+
+**Ownership model:**
+
+```
+User account (always exists)
+  └── Personal projects (userId set, orgId = NULL)
+
+Organization (optional, created separately)
+  └── Members with roles (owner, admin, member, viewer)
+  └── Org projects (orgId set, shared with all members)
+```
+
+**Key design decision:** Only the `projects` table needs an `orgId` column. Everything below projects (`tests`, `suites`, `runs`, `recordings`, `schedules`) is already scoped via `projectId` — no changes needed there. This keeps the migration small and backward compatible.
+
+**Permission check logic:**
+```
+Access to a project if:
+  project.orgId IS NULL AND project.userId = currentUser
+  OR
+  project.orgId IS NOT NULL AND currentUser is member of that org
+```
 
 **What to build:**
 
-| #   | Change                  | Package            | Details                                                 |
-| --- | ----------------------- | ------------------ | ------------------------------------------------------- |
-| 12a | Organizations table     | API (schema)       | `organizations` with owner, plan                        |
-| 12b | Organization membership | API (schema)       | `org_members` with roles (owner, admin, member, viewer) |
-| 12c | Invite flow             | API (routes) + Web | Invite by email, accept/decline                         |
-| 12d | Permission checks       | API (middleware)   | Check user role before every operation                  |
-| 12e | Org switcher            | Web (layout)       | Switch between personal and org workspaces              |
+| #    | Change                        | Package            | Details                                                                                               |
+| ---- | ----------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------- |
+| 12a  | `organizations` table         | API (schema)       | `id`, `name`, `slug`, `ownerId`, `plan`, `createdAt`. New migration.                                  |
+| 12b  | `org_members` table           | API (schema)       | `orgId`, `userId`, `role` (owner/admin/member/viewer), `joinedAt`. New migration.                     |
+| 12c  | Add `orgId` to `projects`     | API (schema)       | Nullable `orgId` column. `NULL` = personal project. One migration, backward compatible.               |
+| 12d  | Org CRUD routes               | API (routes)       | Create org, get org, update org, delete org. `POST/GET/PATCH/DELETE /api/v1/orgs/:orgId`              |
+| 12e  | Member management routes      | API (routes)       | Invite member, list members, update role, remove member.                                              |
+| 12f  | Invite flow                   | API (routes) + Web | Invite by email → email with accept link → accept/decline. Reuse existing password reset email infra. |
+| 12g  | Permission middleware          | API (middleware)   | `requireProjectAccess()` — checks personal ownership OR org membership. Applied to all project routes. |
+| 12h  | Org switcher in sidebar        | Web (layout)       | Dropdown: Personal / Org A / Org B. Stores selected context in session/cookie.                        |
+| 12i  | Org settings page              | Web (settings)     | Create org, manage members, roles, invite links.                                                      |
+| 12j  | Extension org picker           | Extension          | When user has orgs: show org selector before project selector in upload flow. Small UI addition.       |
 
-**Estimated effort:** 5-7 days
+**Estimated effort:** 5-7 days (most effort is API permission middleware + invite flow + Web switcher)
 
 ---
 
@@ -830,7 +865,7 @@ During replay, the runner registers a `page.on('dialog')` handler **before** exe
 | -------- | ---------------------------------- | ----------- | -------- | ------------------------------------------------------- |
 | **P0**   | Step 1: Assertions (Manual + Auto) | 🔴 Critical | 4-5 days | ✅ DONE                                                 |
 | **P0**   | Step 6: Variables & Test Data      | 🔴 Critical | 3-4 days | ✅ DONE (Core + API + editor; remaining items deferred) |
-| **P1**   | Step 3: Visual Regression          | 🟠 High     | 3 days   | ⏳ TODO                                                 |
+| ~~**P1**~~ | ~~Step 3: Visual Regression~~    | ~~🟠 High~~ | ~~3 days~~ | ❌ CANCELLED (Post-MVP)                               |
 | **P1**   | Step 9: Browser Dialog Handling    | 🟠 High     | 1-2 days | ✅ DONE                                                 |
 | **P1**   | Step 10: Flaky Test Detection      | 🟡 Medium   | 2 days   | ✅ DONE                                                 |
 | **P2**   | Step 4: iframe Support             | 🟡 Medium   | 1 day    | ✅ DONE                                                 |
@@ -863,7 +898,7 @@ During replay, the runner registers a `page.on('dialog')` handler **before** exe
 | Step 1: Assertions — Core (1i–1k)                   | ✅ DONE     | March 7-8, 2026   |
 | Step 1: Assertions — API (1l–1n)                    | ✅ DONE     | March 7-8, 2026   |
 | Step 1: Assertions — Web UI (1o–1q)                 | ✅ DONE     | March 7-8, 2026   |
-| Step 3: Visual Regression                           | ⏳ TODO     | —                 |
+| Step 3: Visual Regression                           | ❌ CANCELLED | Post-MVP, no date |
 | Step 4: iframe Support — Extension (4e–4j)          | ✅ DONE     | March 14–15, 2026 |
 | Step 4: iframe Support — Core (4a–4c)               | ✅ DONE     | March 12, 2026    |
 | Step 5: File Upload                                 | ✅ DONE     | March 11, 2026    |
