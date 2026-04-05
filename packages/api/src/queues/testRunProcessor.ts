@@ -13,6 +13,8 @@ import type { Job } from 'bullmq';
 import type Redis from 'ioredis';
 import type { TestRunJobData, TestRunJobResult, BrowserRunResult } from './types.js';
 import type { Database } from '../db/index.js';
+import { WebhookRepository } from '../repositories/WebhookRepository.js';
+import { WebhookService } from '../services/WebhookService.js';
 import { RunRepository } from '../repositories/RunRepository.js';
 import { RecordingRepository } from '../repositories/RecordingRepository.js';
 import { RunBrowserResultRepository } from '../repositories/RunBrowserResultRepository.js';
@@ -53,6 +55,8 @@ export interface TestRunProcessorOptions {
   storage?: import('../storage/index.js').StorageService;
   videoStoragePath?: string;
   screenshotStoragePath?: string;
+  /** Optional webhook service - when provided, dispatches run events to webhooks */
+  webhookService?: WebhookService;
 }
 
 /**
@@ -426,6 +430,10 @@ export function createTestRunProcessor(
   options: TestRunProcessorOptions
 ): (job: Job<TestRunJobData>) => Promise<TestRunJobResult> {
   const { db, redis } = options;
+
+  // Use provided webhook service, or create one if db is available
+  const webhookService: WebhookService | undefined =
+    options.webhookService ?? new WebhookService(new WebhookRepository(db));
 
   const runRepository = new RunRepository(db);
   const recordingRepository = new RecordingRepository(db);
@@ -887,6 +895,28 @@ export function createTestRunProcessor(
         await scheduleService.updateAfterRun(run.scheduleId, runId, result.status);
       }
 
+      // Dispatch webhook events (fire-and-forget)
+      webhookService?.dispatchEvent(userId, 'run.completed', runId, {
+        run: {
+          id: runId,
+          status: result.status,
+          durationMs: result.duration,
+          actionsExecuted: result.actionsExecuted,
+          actionsFailed: result.actionsFailed,
+        },
+      });
+      if (result.status === 'passed' || result.status === 'failed') {
+        webhookService?.dispatchEvent(userId, `run.${result.status}`, runId, {
+          run: {
+            id: runId,
+            status: result.status,
+            durationMs: result.duration,
+            actionsExecuted: result.actionsExecuted,
+            actionsFailed: result.actionsFailed,
+          },
+        });
+      }
+
       // Check if parent suite run should be completed
       await checkAndUpdateParentSuiteRun(runId);
 
@@ -932,6 +962,21 @@ export function createTestRunProcessor(
           runId,
           errorMessage,
           errorStack,
+        });
+      }
+
+      // Dispatch webhook events (fire-and-forget)
+      const recordingRunFinalStatus = isCancelled ? 'cancelled' : 'failed';
+      webhookService?.dispatchEvent(userId, 'run.completed', runId, {
+        run: { id: runId, status: recordingRunFinalStatus, durationMs: duration },
+      });
+      if (isCancelled) {
+        webhookService?.dispatchEvent(userId, 'run.cancelled', runId, {
+          run: { id: runId, status: 'cancelled', durationMs: duration },
+        });
+      } else {
+        webhookService?.dispatchEvent(userId, 'run.failed', runId, {
+          run: { id: runId, status: 'failed', durationMs: duration, errorMessage },
         });
       }
 
@@ -1327,6 +1372,30 @@ export function createTestRunProcessor(
         await scheduleService.updateAfterRun(completedRun.scheduleId, runId, overallStatus);
       }
 
+      // Dispatch webhook events (fire-and-forget)
+      webhookService?.dispatchEvent(userId, 'run.completed', runId, {
+        run: {
+          id: runId,
+          status: overallStatus,
+          durationMs: totalDuration,
+          actionsExecuted: totalActionsExecuted,
+          actionsFailed: totalActionsFailed,
+        },
+        test: testId ? { id: testId, name: testRecord.name } : null,
+      });
+      if (overallStatus === 'passed' || overallStatus === 'failed') {
+        webhookService?.dispatchEvent(userId, `run.${overallStatus}`, runId, {
+          run: {
+            id: runId,
+            status: overallStatus,
+            durationMs: totalDuration,
+            actionsExecuted: totalActionsExecuted,
+            actionsFailed: totalActionsFailed,
+          },
+          test: testId ? { id: testId, name: testRecord.name } : null,
+        });
+      }
+
       await job.updateProgress(100);
 
       // Check if parent suite run should be completed
@@ -1383,6 +1452,21 @@ export function createTestRunProcessor(
         if (failedRun?.scheduleId) {
           await scheduleService.updateAfterRun(failedRun.scheduleId, runId, 'failed');
         }
+      }
+
+      // Dispatch webhook events (fire-and-forget)
+      const testRunFinalStatus = isCancelled ? 'cancelled' : 'failed';
+      webhookService?.dispatchEvent(userId, 'run.completed', runId, {
+        run: { id: runId, status: testRunFinalStatus, durationMs: duration },
+      });
+      if (isCancelled) {
+        webhookService?.dispatchEvent(userId, 'run.cancelled', runId, {
+          run: { id: runId, status: 'cancelled', durationMs: duration },
+        });
+      } else {
+        webhookService?.dispatchEvent(userId, 'run.failed', runId, {
+          run: { id: runId, status: 'failed', durationMs: duration, errorMessage },
+        });
       }
 
       // Check if parent suite run should be completed

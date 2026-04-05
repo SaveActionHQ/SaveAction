@@ -871,7 +871,7 @@ Access to a project if:
 | **P2**   | Step 4: iframe Support             | 🟡 Medium   | 1 day    | ✅ DONE                                                 |
 | **P2**   | Step 5: File Upload                | 🟡 Medium   | 2 days   | ✅ DONE                                                 |
 | **P2**   | Step 7: Multi-Tab                  | 🟡 Medium   | 2 days   | ✅ DONE                                                 |
-| **P2**   | Step 11: Webhooks                  | 🟡 Medium   | 2-3 days | ⏳ TODO — schema exists, no routes                      |
+| **P2**   | Step 11: Webhooks                  | 🟡 Medium   | 2-3 days | ✅ DONE                                                 |
 | **P3**   | Step 8: Drag & Drop                | 🟢 Low      | 1-2 days | ✅ DONE                                                 |
 | **P3**   | Step 12: Team Support              | 🟢 Low      | 5-7 days | ⏳ TODO                                                 |
 
@@ -916,5 +916,5 @@ Access to a project if:
 | Step 9: Browser Dialog Handling — Core (9d–9i)      | ✅ DONE     | March 10, 2026    |
 | Step 9: Browser Dialog Handling — Web UI (9j)       | ✅ DONE     | March 10, 2026    |
 | Step 10: Flaky Test Detection                       | ✅ DONE     | March 15–19, 2026 |
-| Step 11: Webhooks                                   | ⏳ TODO     | —                 |
+| Step 11: Webhooks                                   | ✅ DONE     | April 5, 2026     |
 | Step 12: Team Support                               | ⏳ TODO     | —                 |

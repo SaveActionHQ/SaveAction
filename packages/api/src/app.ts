@@ -28,6 +28,7 @@ import dashboardRoutes from './routes/dashboard.js';
 import suiteRoutes from './routes/suites.js';
 import testRoutes from './routes/tests.js';
 import testFileRoutes from './routes/test-files.js';
+import webhookRoutes from './routes/webhooks.js';
 import { EmailService } from './services/EmailService.js';
 import { ApiTokenService } from './services/ApiTokenService.js';
 import { ApiTokenRepository } from './repositories/ApiTokenRepository.js';
@@ -275,6 +276,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
             prefix: '/projects/:projectId/tests/:testId/files',
             db: app.db!,
             storage: app.storage,
+          });
+
+          // Webhook routes
+          await v1App.register(webhookRoutes, {
+            prefix: '/webhooks',
+            db: app.db!,
           });
         },
         { prefix: '/api/v1' }

@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { ApiTokensSettings, ProfileSettings, SecuritySettings } from '@/components/settings';
+import { ApiTokensSettings, ProfileSettings, SecuritySettings, WebhooksSettings } from '@/components/settings';
 
 function KeyIcon({ className }: { className?: string }) {
   return (
@@ -65,7 +65,28 @@ function ShieldIcon({ className }: { className?: string }) {
   );
 }
 
-const TABS = ['profile', 'tokens', 'security'] as const;
+function WebhookIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2" />
+      <path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06" />
+      <path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8" />
+    </svg>
+  );
+}
+
+const TABS = ['profile', 'tokens', 'security', 'webhooks'] as const;
 type TabValue = (typeof TABS)[number];
 
 export default function SettingsPage() {
@@ -95,7 +116,7 @@ export default function SettingsPage() {
 
       {/* Settings Tabs */}
       <Tabs value={currentTab} onValueChange={handleTabChange}>
-        <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:inline-flex">
+        <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-flex">
           <TabsTrigger value="profile" className="gap-2">
             <UserIcon className="h-4 w-4" />
             <span className="hidden sm:inline">Profile</span>
@@ -107,6 +128,10 @@ export default function SettingsPage() {
           <TabsTrigger value="security" className="gap-2">
             <ShieldIcon className="h-4 w-4" />
             <span className="hidden sm:inline">Security</span>
+          </TabsTrigger>
+          <TabsTrigger value="webhooks" className="gap-2">
+            <WebhookIcon className="h-4 w-4" />
+            <span className="hidden sm:inline">Webhooks</span>
           </TabsTrigger>
         </TabsList>
 
@@ -120,6 +145,10 @@ export default function SettingsPage() {
 
         <TabsContent value="security" className="mt-6">
           <SecuritySettings />
+        </TabsContent>
+
+        <TabsContent value="webhooks" className="mt-6">
+          <WebhooksSettings />
         </TabsContent>
       </Tabs>
     </div>
