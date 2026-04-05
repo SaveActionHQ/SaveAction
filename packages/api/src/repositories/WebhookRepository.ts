@@ -460,7 +460,7 @@ export class WebhookRepository {
       willRetryAt: Date | null;
     }>
   ): Promise<void> {
-    const values: Record<string, unknown> = {};
+    const values: Partial<typeof webhookDeliveries.$inferInsert> = {};
 
     if (data.success !== undefined) values.success = data.success;
     if (data.responseCode !== undefined) values.responseCode = data.responseCode;
@@ -473,10 +473,7 @@ export class WebhookRepository {
 
     if (Object.keys(values).length === 0) return;
 
-    await this.db
-      .update(webhookDeliveries)
-      .set(values as Parameters<typeof this.db.update>[0] extends infer T ? T : never)
-      .where(eq(webhookDeliveries.id, id));
+    await this.db.update(webhookDeliveries).set(values).where(eq(webhookDeliveries.id, id));
   }
 
   /**
