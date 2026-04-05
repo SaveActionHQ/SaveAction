@@ -464,6 +464,68 @@ export interface PaginatedResponse<T> {
   };
 }
 
+// Webhook Types
+export const WEBHOOK_EVENT_TYPES = [
+  'run.started',
+  'run.completed',
+  'run.passed',
+  'run.failed',
+  'run.cancelled',
+  'recording.created',
+  'recording.updated',
+  'recording.deleted',
+  'schedule.triggered',
+  'schedule.failed',
+  'schedule.paused',
+  'api_token.created',
+  'api_token.expired',
+] as const;
+
+export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
+
+export interface Webhook {
+  id: string;
+  userId: string;
+  name: string;
+  url: string;
+  secret: string;
+  description?: string | null;
+  status: 'active' | 'paused' | 'suspended';
+  events: WebhookEventType[];
+  maxRetries: number;
+  retryDelayMs: number;
+  timeoutMs: number;
+  consecutiveFailures: number;
+  suspendAfterFailures: number;
+  totalDeliveries: number;
+  successfulDeliveries: number;
+  failedDeliveries: number;
+  lastDeliveryAt?: string | null;
+  lastDeliveryStatus?: 'success' | 'failed' | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WebhookDelivery {
+  id: string;
+  webhookId: string;
+  eventType: string;
+  eventId: string;
+  payload: Record<string, unknown>;
+  success: boolean;
+  attemptNumber: number;
+  requestUrl: string;
+  requestHeaders?: Record<string, string> | null;
+  responseCode?: number | null;
+  responseHeaders?: Record<string, string> | null;
+  responseBody?: string | null;
+  responseTimeMs?: number | null;
+  errorMessage?: string | null;
+  errorCode?: string | null;
+  deliveredAt?: string | null;
+  willRetryAt?: string | null;
+}
+
 // API Client Configuration
 // In production behind Nginx, NEXT_PUBLIC_API_URL is "" (empty) so requests use relative URLs
 // In development, it defaults to http://localhost:3001
@@ -1490,6 +1552,128 @@ class ApiClient {
   async getDashboardStats(projectId: string): Promise<DashboardStats> {
     const params = new URLSearchParams({ projectId });
     return this.request<DashboardStats>(`/api/v1/dashboard/stats?${params.toString()}`);
+  }
+
+  // =====================
+  // Webhooks API
+  // =====================
+
+  /**
+   * List webhooks with pagination
+   */
+  async listWebhooks(params?: {
+    status?: 'active' | 'paused' | 'suspended';
+    page?: number;
+    limit?: number;
+  }): Promise<PaginatedResponse<Webhook>> {
+    const searchParams = new URLSearchParams();
+    if (params?.status) searchParams.set('status', params.status);
+    if (params?.page) searchParams.set('page', params.page.toString());
+    if (params?.limit) searchParams.set('limit', params.limit.toString());
+    const query = searchParams.toString();
+    return this.request<PaginatedResponse<Webhook>>(`/api/v1/webhooks${query ? `?${query}` : ''}`);
+  }
+
+  /**
+   * Get a single webhook
+   */
+  async getWebhook(id: string): Promise<Webhook> {
+    return this.request<Webhook>(`/api/v1/webhooks/${id}`);
+  }
+
+  /**
+   * Create a new webhook
+   */
+  async createWebhook(data: {
+    name: string;
+    url: string;
+    description?: string;
+    secret?: string;
+    events?: WebhookEventType[];
+    maxRetries?: number;
+    retryDelayMs?: number;
+    timeoutMs?: number;
+    suspendAfterFailures?: number;
+  }): Promise<Webhook> {
+    return this.request<Webhook>('/api/v1/webhooks', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  /**
+   * Update a webhook
+   */
+  async updateWebhook(
+    id: string,
+    data: {
+      name?: string;
+      url?: string;
+      description?: string;
+      secret?: string;
+      events?: WebhookEventType[];
+      status?: 'active' | 'paused';
+      maxRetries?: number;
+      retryDelayMs?: number;
+      timeoutMs?: number;
+      suspendAfterFailures?: number;
+    }
+  ): Promise<Webhook> {
+    return this.request<Webhook>(`/api/v1/webhooks/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  /**
+   * Delete a webhook
+   */
+  async deleteWebhook(id: string): Promise<void> {
+    return this.request<void>(`/api/v1/webhooks/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  /**
+   * Send a test delivery to a webhook
+   */
+  async testWebhookDelivery(id: string): Promise<WebhookDelivery> {
+    return this.request<WebhookDelivery>(`/api/v1/webhooks/${id}/test`, {
+      method: 'POST',
+    });
+  }
+
+  /**
+   * List deliveries for a webhook
+   */
+  async listWebhookDeliveries(
+    id: string,
+    params?: { page?: number; limit?: number }
+  ): Promise<PaginatedResponse<WebhookDelivery>> {
+    const searchParams = new URLSearchParams();
+    if (params?.page) searchParams.set('page', params.page.toString());
+    if (params?.limit) searchParams.set('limit', params.limit.toString());
+    const query = searchParams.toString();
+    return this.request<PaginatedResponse<WebhookDelivery>>(
+      `/api/v1/webhooks/${id}/deliveries${query ? `?${query}` : ''}`
+    );
+  }
+
+  /**
+   * Get a single webhook delivery
+   */
+  async getWebhookDelivery(webhookId: string, deliveryId: string): Promise<WebhookDelivery> {
+    return this.request<WebhookDelivery>(`/api/v1/webhooks/${webhookId}/deliveries/${deliveryId}`);
+  }
+
+  /**
+   * Redeliver a webhook delivery
+   */
+  async redeliverWebhook(webhookId: string, deliveryId: string): Promise<WebhookDelivery> {
+    return this.request<WebhookDelivery>(
+      `/api/v1/webhooks/${webhookId}/deliveries/${deliveryId}/redeliver`,
+      { method: 'POST' }
+    );
   }
 
   // =====================
