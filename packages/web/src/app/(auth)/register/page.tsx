@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, Mail, Lock, User, ArrowRight, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,6 +16,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { getSafeRedirectPath } from '@/lib/utils';
 import { useAuth } from '@/components/providers/auth-provider';
 import { ApiClientError } from '@/lib/api';
 
@@ -28,6 +29,7 @@ const passwordRequirements = [
 
 export default function RegisterPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { register } = useAuth();
   const [showPassword, setShowPassword] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(false);
@@ -42,6 +44,8 @@ export default function RegisterPage() {
     return passwordRequirements.filter((req) => req.test(formData.password))
       .length;
   }, [formData.password]);
+  const redirectUrl = getSafeRedirectPath(searchParams.get('redirect'));
+  const loginUrl = `/login?redirect=${encodeURIComponent(redirectUrl)}`;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,7 +76,7 @@ export default function RegisterPage() {
 
     try {
       await register(formData.name, formData.email, formData.password);
-      router.push('/projects');
+      router.push(redirectUrl);
     } catch (error) {
       if (error instanceof ApiClientError) {
         // Handle specific error codes
@@ -264,7 +268,7 @@ export default function RegisterPage() {
         <div className="text-center text-sm text-muted-foreground">
           Already have an account?{' '}
           <Link
-            href="/login"
+            href={loginUrl}
             className="font-medium text-primary hover:underline"
           >
             Sign in

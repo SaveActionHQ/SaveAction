@@ -1,8 +1,9 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { api, User, ApiClientError } from '@/lib/api';
+import { getSafeRedirectPath } from '@/lib/utils';
 
 // Auth context state
 interface AuthState {
@@ -31,7 +32,7 @@ interface AuthProviderProps {
 }
 
 // Public routes that don't require authentication
-const PUBLIC_ROUTES = ['/login', '/register', '/forgot-password', '/reset-password'];
+const PUBLIC_ROUTES = ['/login', '/register', '/forgot-password', '/reset-password', '/invites'];
 
 // Auth routes where logged-in users should be redirected to dashboard
 const AUTH_ROUTES = ['/login', '/register'];
@@ -45,11 +46,16 @@ const AUTH_ROUTES = ['/login', '/register'];
 export function AuthProvider({ children }: AuthProviderProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [state, setState] = React.useState<AuthState>({
     user: null,
     isLoading: true,
     isAuthenticated: false,
   });
+  const authRedirectPath = React.useMemo(
+    () => getSafeRedirectPath(searchParams.get('redirect')),
+    [searchParams]
+  );
 
   // Subscribe to session expired events from API client
   React.useEffect(() => {
@@ -115,10 +121,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
       // Redirect to login if not authenticated and on protected route
       router.replace(`/login?redirect=${encodeURIComponent(pathname || '/projects')}`);
     } else if (state.isAuthenticated && isAuthRoute) {
-      // Redirect to projects list if authenticated and on login/register page
-      router.replace('/projects');
+      // Redirect authenticated users away from login/register, honoring any in-app redirect target.
+      router.replace(authRedirectPath);
     }
-  }, [state.isAuthenticated, state.isLoading, pathname, router]);
+  }, [state.isAuthenticated, state.isLoading, pathname, router, authRedirectPath]);
 
   // Login action
   const login = React.useCallback(async (email: string, password: string) => {

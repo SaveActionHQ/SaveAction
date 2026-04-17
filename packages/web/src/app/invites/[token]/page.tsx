@@ -9,7 +9,9 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { api, type OrganizationInvitePreview } from '@/lib/api';
 import { useAuth } from '@/components/providers/auth-provider';
+import { useProjects } from '@/components/providers/project-provider';
 import { useToast } from '@/components/providers/toast-provider';
+import { getSafeRedirectPath } from '@/lib/utils';
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString();
@@ -19,8 +21,12 @@ export default function OrganizationInvitePage() {
   const params = useParams();
   const router = useRouter();
   const { isAuthenticated, isLoading, user } = useAuth();
+  const { refreshProjects } = useProjects();
   const { success, error: toastError } = useToast();
   const token = params.token as string;
+  const invitePath = getSafeRedirectPath(`/invites/${token}`);
+  const loginUrl = `/login?redirect=${encodeURIComponent(invitePath)}`;
+  const registerUrl = `/register?redirect=${encodeURIComponent(invitePath)}`;
 
   const [preview, setPreview] = React.useState<OrganizationInvitePreview | null>(null);
   const [pageError, setPageError] = React.useState<string | null>(null);
@@ -61,8 +67,9 @@ export default function OrganizationInvitePage() {
     setIsAccepting(true);
     try {
       const organization = await api.acceptOrganizationInvite(token);
+      await refreshProjects();
       success('Invite accepted', `You joined ${organization.name}.`);
-      router.push('/organizations');
+      router.push(`/organizations/${organization.slug}`);
     } catch (error) {
       toastError('Unable to accept invite', error instanceof Error ? error.message : 'Unknown error');
     } finally {
@@ -176,10 +183,10 @@ export default function OrganizationInvitePage() {
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
                 <Button asChild>
-                  <Link href="/login">Sign in</Link>
+                  <Link href={loginUrl}>Sign in</Link>
                 </Button>
                 <Button variant="outline" asChild>
-                  <Link href="/register">Create account</Link>
+                  <Link href={registerUrl}>Create account</Link>
                 </Button>
               </div>
             </div>

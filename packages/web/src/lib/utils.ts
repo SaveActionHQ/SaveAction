@@ -132,6 +132,24 @@ export function isClient(): boolean {
 }
 
 /**
+ * Allow redirects only to in-app relative paths.
+ */
+export function getSafeRedirectPath(
+  redirect: string | null | undefined,
+  fallback: string = '/projects'
+): string {
+  if (!redirect) {
+    return fallback;
+  }
+
+  if (!redirect.startsWith('/') || redirect.startsWith('//')) {
+    return fallback;
+  }
+
+  return redirect;
+}
+
+/**
  * Get status badge variant based on run status.
  */
 export function getStatusVariant(

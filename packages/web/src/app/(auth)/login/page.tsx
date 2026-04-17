@@ -18,6 +18,7 @@ import {
 import { useAuth } from '@/components/providers/auth-provider';
 import { useToast } from '@/components/providers/toast-provider';
 import { Skeleton } from '@/components/ui/skeleton';
+import { getSafeRedirectPath } from '@/lib/utils';
 
 function LoginFormSkeleton() {
   return (
@@ -49,7 +50,8 @@ function LoginForm() {
   const [errors, setErrors] = React.useState<Record<string, string>>({});
 
   // Get redirect URL from query params
-  const redirectUrl = searchParams.get('redirect') || '/projects';
+  const redirectUrl = getSafeRedirectPath(searchParams.get('redirect'));
+  const registerUrl = `/register?redirect=${encodeURIComponent(redirectUrl)}`;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -201,7 +203,7 @@ function LoginForm() {
         <div className="text-center text-sm text-muted-foreground">
           Don&apos;t have an account?{' '}
           <Link
-            href="/register"
+            href={registerUrl}
             className="font-medium text-primary hover:underline"
           >
             Sign up
