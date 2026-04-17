@@ -11,6 +11,7 @@ import { Select } from '@/components/ui/select';
 import { useProjects } from '@/components/providers/project-provider';
 import { useSlugCheck, slugify, isValidSlug } from '@/lib/hooks';
 import type { Organization, Project } from '@/lib/api';
+import { getProjectAccessLabel } from '@/lib/utils';
 
 function PlusIcon({ className }: { className?: string }) {
   return (
@@ -402,12 +403,12 @@ function accessBadgeVariant(accessRole?: Project['accessRole']) {
 
 function ProjectRow({
   project,
-  isActive,
   workspaceLabel,
+  accessLabel,
 }: {
   project: Project;
-  isActive: boolean;
   workspaceLabel: string;
+  accessLabel: string;
 }) {
   return (
     <tr className="border-t border-border transition-colors hover:bg-muted/20">
@@ -435,7 +436,7 @@ function ProjectRow({
       </td>
       <td className="px-5 py-4 text-muted-foreground">{workspaceLabel}</td>
       <td className="px-5 py-4">
-        <Badge variant={accessBadgeVariant(project.accessRole)}>{project.accessRole ?? 'owner'}</Badge>
+        <Badge variant={accessBadgeVariant(project.accessRole)}>{accessLabel}</Badge>
       </td>
       <td className="px-5 py-4 text-muted-foreground">{formatDate(project.createdAt)}</td>
       <td className="px-5 py-4 text-right">
@@ -449,12 +450,12 @@ function ProjectRow({
 
 function ProjectListCard({
   project,
-  isActive,
   workspaceLabel,
+  accessLabel,
 }: {
   project: Project;
-  isActive: boolean;
   workspaceLabel: string;
+  accessLabel: string;
 }) {
   return (
     <Link href={`/projects/${project.slug}`} className="block rounded-2xl border border-border bg-card p-4 transition-colors hover:bg-muted/20">
@@ -475,7 +476,7 @@ function ProjectListCard({
             <p className="mt-2 text-sm text-muted-foreground">{project.description}</p>
           ) : null}
           <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
-            <Badge variant={accessBadgeVariant(project.accessRole)}>{project.accessRole ?? 'owner'}</Badge>
+            <Badge variant={accessBadgeVariant(project.accessRole)}>{accessLabel}</Badge>
             <span>{formatDate(project.createdAt)}</span>
           </div>
         </div>
@@ -541,7 +542,6 @@ export default function ProjectsPage() {
     activeWorkspace,
     allProjects,
     organizations,
-    activeProject,
     isLoading,
     error,
     createProject,
@@ -560,6 +560,10 @@ export default function ProjectsPage() {
 
   const organizationNames = React.useMemo(
     () => new Map(organizations.map((organization) => [organization.id, organization.name])),
+    [organizations]
+  );
+  const organizationRoles = React.useMemo(
+    () => new Map(organizations.map((organization) => [organization.id, organization.role])),
     [organizations]
   );
 
@@ -721,8 +725,11 @@ export default function ProjectsPage() {
                   <ProjectListCard
                     key={project.id}
                     project={project}
-                    isActive={activeProject?.id === project.id}
                     workspaceLabel={getWorkspaceLabel(project, organizationNames)}
+                    accessLabel={getProjectAccessLabel(
+                      project,
+                      project.orgId ? organizationRoles.get(project.orgId) : undefined
+                    )}
                   />
                 ))}
               </div>
@@ -743,8 +750,11 @@ export default function ProjectsPage() {
                       <ProjectRow
                         key={project.id}
                         project={project}
-                        isActive={activeProject?.id === project.id}
                         workspaceLabel={getWorkspaceLabel(project, organizationNames)}
+                        accessLabel={getProjectAccessLabel(
+                          project,
+                          project.orgId ? organizationRoles.get(project.orgId) : undefined
+                        )}
                       />
                     ))}
                   </tbody>

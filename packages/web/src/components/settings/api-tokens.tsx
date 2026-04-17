@@ -316,6 +316,7 @@ export function ApiTokensSettings({ organization }: ApiTokensSettingsProps) {
   const [tokens, setTokens] = React.useState<ApiToken[]>([]);
   const [projects, setProjects] = React.useState<Project[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
   const [isCreating, setIsCreating] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
   const [isRevoking, setIsRevoking] = React.useState(false);
@@ -336,7 +337,8 @@ export function ApiTokensSettings({ organization }: ApiTokensSettingsProps) {
   // Token to revoke/delete
   const [selectedToken, setSelectedToken] = React.useState<ApiToken | null>(null);
 
-  const isOrganizationContext = Boolean(organization);
+  const organizationId = organization?.id ?? null;
+  const isOrganizationContext = Boolean(organizationId);
   const ownerLabel = organization?.name ?? 'Personal';
   const title = isOrganizationContext ? 'Organization API Tokens' : 'Personal API Tokens';
   const description = isOrganizationContext
@@ -354,33 +356,37 @@ export function ApiTokensSettings({ organization }: ApiTokensSettingsProps) {
 
   const fetchTokens = React.useCallback(async () => {
     try {
-      const response = organization
-        ? await api.listOrganizationApiTokens(organization.id)
+      setLoadError(null);
+      const response = organizationId
+        ? await api.listOrganizationApiTokens(organizationId)
         : await api.listApiTokens();
       setTokens(response.tokens);
     } catch (error) {
-      addToast({
-        type: 'error',
-        title: 'Failed to load tokens',
-        description: error instanceof Error ? error.message : 'Unknown error',
-      });
+      setTokens([]);
+      setLoadError(error instanceof Error ? error.message : 'Unknown error');
     } finally {
       setIsLoading(false);
     }
-  }, [addToast, organization]);
+  }, [organizationId]);
 
   const fetchProjects = React.useCallback(async () => {
     try {
       const response = await api.listProjects(
-        organization
-          ? { limit: 100, workspaceType: 'organization', orgId: organization.id }
+        organizationId
+          ? { limit: 100, workspaceType: 'organization', orgId: organizationId }
           : { limit: 100, workspaceType: 'personal' }
       );
       setProjects(response.data);
     } catch {
       // Silently fail - projects list is optional for token display
     }
-  }, [organization]);
+  }, [organizationId]);
+
+  const retryLoad = React.useCallback(() => {
+    setIsLoading(true);
+    void fetchTokens();
+    void fetchProjects();
+  }, [fetchProjects, fetchTokens]);
 
   React.useEffect(() => {
     setIsLoading(true);
@@ -584,14 +590,24 @@ export function ApiTokensSettings({ organization }: ApiTokensSettingsProps) {
               </CardTitle>
               <CardDescription>{description}</CardDescription>
             </div>
-            <Button onClick={() => setShowCreateDialog(true)}>
-              <PlusIcon className="h-4 w-4 mr-2" />
-              {isOrganizationContext ? 'Create Org Token' : 'Create Token'}
-            </Button>
+            {!loadError ? (
+              <Button onClick={() => setShowCreateDialog(true)}>
+                <PlusIcon className="h-4 w-4 mr-2" />
+                {isOrganizationContext ? 'Create Org Token' : 'Create Token'}
+              </Button>
+            ) : null}
           </div>
         </CardHeader>
         <CardContent>
-          {activeTokens.length === 0 && revokedTokens.length === 0 ? (
+          {loadError ? (
+            <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4">
+              <p className="text-sm font-medium text-destructive">Failed to load tokens</p>
+              <p className="mt-1 text-sm text-muted-foreground">{loadError}</p>
+              <Button variant="outline" size="sm" className="mt-4" onClick={retryLoad}>
+                Retry
+              </Button>
+            </div>
+          ) : activeTokens.length === 0 && revokedTokens.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <KeyIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p className="font-medium">

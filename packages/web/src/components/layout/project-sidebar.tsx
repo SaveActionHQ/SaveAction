@@ -14,7 +14,7 @@ import {
   ArrowLeft,
   FolderOpen,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { canManageProject, cn } from '@/lib/utils';
 import { Logo } from './logo';
 import { Button } from '@/components/ui/button';
 import { useProjects } from '@/components/providers/project-provider';
@@ -43,12 +43,20 @@ export function ProjectSidebar({
 }: ProjectSidebarProps) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = React.useState(false);
-  const { activeWorkspace } = useProjects();
+  const { activeWorkspace, allProjects, organizations } = useProjects();
   const workspaceHref =
     activeWorkspace.type === 'organization' ? `/organizations/${activeWorkspace.slug}` : '/projects';
 
   const basePath = `/projects/${projectSlug || projectId}`;
   const contextLabel = activeWorkspace.type === 'organization' ? 'Organization' : 'Personal';
+  const project = React.useMemo(
+    () => allProjects.find((candidate) => candidate.id === projectId || candidate.slug === projectSlug) ?? null,
+    [allProjects, projectId, projectSlug]
+  );
+  const organizationRole = project?.orgId
+    ? organizations.find((organization) => organization.id === project.orgId)?.role
+    : undefined;
+  const canManageProjectSettings = canManageProject(project, organizationRole);
 
   const topNavItems: NavItem[] = [
     { href: basePath, label: 'Overview', icon: LayoutDashboard },
@@ -58,7 +66,9 @@ export function ProjectSidebar({
     { href: `${basePath}/runs`, label: 'Run History', icon: Play },
     { href: `${basePath}/schedules`, label: 'Schedules', icon: Clock },
     { href: `${basePath}/library`, label: 'Library', icon: Library },
-    { href: `${basePath}/settings`, label: 'Project Settings', icon: Settings },
+    ...(canManageProjectSettings
+      ? [{ href: `${basePath}/settings`, label: 'Project Settings', icon: Settings }]
+      : []),
   ];
 
   const isNavActive = (href: string) => {

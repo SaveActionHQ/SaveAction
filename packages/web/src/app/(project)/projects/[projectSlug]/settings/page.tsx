@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Settings, AlertTriangle, Check, Loader2, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -19,6 +20,7 @@ import {
 import { useProjects } from '@/components/providers/project-provider';
 import { useProjectFromSlug, useSlugCheck } from '@/lib/hooks';
 import { useToast } from '@/components/providers/toast-provider';
+import { canManageProject } from '@/lib/utils';
 import type { SlugStatus } from '@/lib/hooks';
 
 // ─── Color Presets ──────────────────────────────────────────
@@ -56,7 +58,7 @@ function SlugStatusIcon({ status }: { status: SlugStatus }) {
 export default function ProjectSettingsPage() {
   const router = useRouter();
   const { projectId, project, projectSlug } = useProjectFromSlug();
-  const { updateProject, deleteProject, refreshProjects } = useProjects();
+  const { updateProject, deleteProject, refreshProjects, organizations } = useProjects();
   const { success, error: toastError } = useToast();
 
   // General form state
@@ -149,6 +151,10 @@ export default function ProjectSettingsPage() {
   };
 
   const canDelete = deleteConfirmText === project?.name;
+  const organizationRole = project?.orgId
+    ? organizations.find((organization) => organization.id === project.orgId)?.role
+    : undefined;
+  const canManageSettings = canManageProject(project, organizationRole);
 
   React.useEffect(() => {
     if (!project || projectSlug === project.slug) {
@@ -163,6 +169,31 @@ export default function ProjectSettingsPage() {
       <div className="flex items-center justify-center py-16">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
+    );
+  }
+
+  if (!canManageSettings) {
+    return (
+      <Card className="max-w-2xl border-border">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <AlertTriangle className="h-5 w-5 text-warning" />
+            Project settings restricted
+          </CardTitle>
+          <CardDescription>
+            Project settings require project admin or owner access.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            You can still use this project, but only admins can rename it, update its slug,
+            or delete it.
+          </p>
+          <Button asChild variant="outline">
+            <Link href={`/projects/${project.slug}`}>Back to project</Link>
+          </Button>
+        </CardContent>
+      </Card>
     );
   }
 

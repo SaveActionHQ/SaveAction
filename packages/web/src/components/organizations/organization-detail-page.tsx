@@ -49,6 +49,7 @@ import {
   useOrganizationSlugCheck,
   type SlugStatus,
 } from '@/lib/hooks';
+import { getProjectAccessLabel } from '@/lib/utils';
 
 type OrganizationTab = 'projects' | 'members' | 'invitations' | 'tokens' | 'settings';
 
@@ -126,7 +127,7 @@ export function OrganizationDetailPage() {
     organization: resolvedOrganization,
   } = useOrganizationFromSlug();
   const tabParam = searchParams.get('tab');
-  const activeTab: OrganizationTab = tabs.some((tab) => tab.id === tabParam)
+  const requestedTab: OrganizationTab = tabs.some((tab) => tab.id === tabParam)
     ? (tabParam as OrganizationTab)
     : 'projects';
 
@@ -221,6 +222,24 @@ export function OrganizationDetailPage() {
   const canManageOrganization =
     organization?.role === 'owner' || organization?.role === 'admin';
   const canDeleteOrganization = organization?.role === 'owner';
+  const visibleTabs = tabs.filter((tab) => {
+    if (tab.id === 'projects' || tab.id === 'members') {
+      return true;
+    }
+
+    return canManageOrganization;
+  });
+  const activeTab: OrganizationTab = visibleTabs.some((tab) => tab.id === requestedTab)
+    ? requestedTab
+    : 'projects';
+
+  React.useEffect(() => {
+    if (!currentOrganizationPath || requestedTab === activeTab) {
+      return;
+    }
+
+    router.replace(buildOrganizationHref(activeTab), { scroll: false });
+  }, [activeTab, buildOrganizationHref, currentOrganizationPath, requestedTab, router]);
 
   const loadMembers = React.useCallback(async () => {
     if (!currentOrganizationId) {
@@ -274,7 +293,7 @@ export function OrganizationDetailPage() {
   };
 
   const handleCreateProject = () => {
-    if (!organization) {
+    if (!organization || !canManageOrganization) {
       return;
     }
     setActiveWorkspace(toWorkspace(organization));
@@ -493,7 +512,7 @@ export function OrganizationDetailPage() {
       <div className="grid gap-6 md:grid-cols-[220px_minmax(0,1fr)]">
         <aside className="h-fit rounded-2xl border border-border bg-card p-3 md:sticky md:top-6">
           <div className="flex gap-2 overflow-x-auto pb-1 md:block md:space-y-2 md:overflow-visible md:pb-0">
-            {tabs.map((tab) => {
+            {visibleTabs.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
 
@@ -541,10 +560,12 @@ export function OrganizationDetailPage() {
                     <RefreshCcw className="h-4 w-4" />
                     Refresh
                   </Button>
-                  <Button size="sm" className="gap-2" onClick={handleCreateProject}>
-                    <Plus className="h-4 w-4" />
-                    New Project
-                  </Button>
+                  {canManageOrganization ? (
+                    <Button size="sm" className="gap-2" onClick={handleCreateProject}>
+                      <Plus className="h-4 w-4" />
+                      New Project
+                    </Button>
+                  ) : null}
                 </div>
               </div>
 
@@ -553,12 +574,16 @@ export function OrganizationDetailPage() {
                   <FolderOpen className="mx-auto h-8 w-8 text-muted-foreground" />
                   <h3 className="mt-4 text-lg font-semibold">No projects yet</h3>
                   <p className="mt-2 text-sm text-muted-foreground">
-                    Create the first project for this organization to start grouping recordings, runs, and suites.
+                    {canManageOrganization
+                      ? 'Create the first project for this organization to start grouping recordings, runs, and suites.'
+                      : 'No projects have been created for this organization yet.'}
                   </p>
-                  <Button className="mt-5 gap-2" onClick={handleCreateProject}>
-                    <Plus className="h-4 w-4" />
-                    New Project
-                  </Button>
+                  {canManageOrganization ? (
+                    <Button className="mt-5 gap-2" onClick={handleCreateProject}>
+                      <Plus className="h-4 w-4" />
+                      New Project
+                    </Button>
+                  ) : null}
                 </div>
               ) : (
                 <div className="overflow-x-auto rounded-xl border border-border">
@@ -580,7 +605,9 @@ export function OrganizationDetailPage() {
                             </Link>
                           </td>
                           <td className="px-4 py-3 text-muted-foreground">{project.slug}</td>
-                          <td className="px-4 py-3 text-muted-foreground">{project.accessRole ?? 'owner'}</td>
+                          <td className="px-4 py-3 text-muted-foreground">
+                            {getProjectAccessLabel(project, organization.role)}
+                          </td>
                           <td className="px-4 py-3 text-muted-foreground">{formatDate(project.createdAt)}</td>
                         </tr>
                       ))}
