@@ -425,7 +425,6 @@ function ProjectRow({
                 {project.name}
               </Link>
               {project.isDefault ? <Badge variant="secondary">Default</Badge> : null}
-              {isActive ? <Badge variant="default">Active</Badge> : null}
             </div>
             <p className="mt-1 text-xs text-muted-foreground">{project.slug}</p>
             {project.description ? (
@@ -470,7 +469,6 @@ function ProjectListCard({
           <div className="flex flex-wrap items-center gap-2">
             <p className="truncate font-medium text-foreground">{project.name}</p>
             {project.isDefault ? <Badge variant="secondary">Default</Badge> : null}
-            {isActive ? <Badge variant="default">Active</Badge> : null}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">{workspaceLabel}</p>
           {project.description ? (

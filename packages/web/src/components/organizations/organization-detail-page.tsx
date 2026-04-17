@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
+  AlertTriangle,
   ArrowLeft,
   Check,
   FolderOpen,
@@ -19,8 +20,17 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Dialog,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogContent,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { Select } from '@/components/ui/select';
 import { ApiTokensSettings } from '@/components/settings';
 import { useProjects, type Workspace } from '@/components/providers/project-provider';
@@ -171,6 +181,9 @@ export function OrganizationDetailPage() {
     originalSlug: organization?.slug,
   });
   const [isSavingOrganization, setIsSavingOrganization] = React.useState(false);
+  const [showDeleteOrgDialog, setShowDeleteOrgDialog] = React.useState(false);
+  const [deleteOrgConfirmText, setDeleteOrgConfirmText] = React.useState('');
+  const [isDeletingOrganization, setIsDeletingOrganization] = React.useState(false);
 
   React.useEffect(() => {
     setOrganizationName(organization?.name ?? '');
@@ -294,27 +307,26 @@ export function OrganizationDetailPage() {
   };
 
   const handleDeleteOrganization = async () => {
-    if (!organization) {
-      return;
-    }
+    if (!organization) return;
 
-    const confirmed = window.confirm(`Delete ${organization.name}? This cannot be undone.`);
-    if (!confirmed) {
-      return;
-    }
-
+    setIsDeletingOrganization(true);
     try {
       await api.deleteOrganization(organization.id);
       await refreshProjects();
-      success('Organization deleted', `${organization.name} has been deleted.`);
+      success('Organization deleted', `${organization.name} has been permanently deleted.`);
       router.push('/organizations');
     } catch (error) {
       toastError(
         'Failed to delete organization',
         error instanceof Error ? error.message : 'Unknown error'
       );
+    } finally {
+      setIsDeletingOrganization(false);
+      setShowDeleteOrgDialog(false);
     }
   };
+
+  const canDeleteOrgConfirmed = deleteOrgConfirmText === organization?.name;
 
   const handleInviteMember = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -808,12 +820,44 @@ export function OrganizationDetailPage() {
                 >
                   Save Organization
                 </Button>
-                {canDeleteOrganization ? (
-                  <Button variant="destructive" onClick={handleDeleteOrganization}>
-                    Delete Organization
-                  </Button>
-                ) : null}
               </div>
+
+              {canDeleteOrganization ? (
+                <Card className="border-destructive/50 mt-6">
+                  <CardHeader>
+                    <CardTitle className="text-destructive flex items-center gap-2">
+                      <AlertTriangle className="h-5 w-5" />
+                      Danger Zone
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="rounded-lg border border-destructive/30 p-4">
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <h3 className="text-sm font-semibold">Delete this organization</h3>
+                          <p className="text-sm text-muted-foreground mt-1">
+                            Once you delete an organization, there is no going back. This will
+                            permanently delete the{' '}
+                            <span className="font-medium text-foreground">
+                              {organization.name}
+                            </span>{' '}
+                            organization, all its projects, test suites, tests, recordings, runs,
+                            and schedules associated with it.
+                          </p>
+                        </div>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          className="shrink-0"
+                          onClick={() => setShowDeleteOrgDialog(true)}
+                        >
+                          Delete organization
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ) : null}
             </div>
           ) : null}
 
@@ -828,6 +872,73 @@ export function OrganizationDetailPage() {
           ) : null}
         </section>
       </div>
+
+      {/* ─── Delete Organization Confirmation Dialog ─────────── */}
+      <Dialog
+        open={showDeleteOrgDialog}
+        onClose={() => {
+          setShowDeleteOrgDialog(false);
+          setDeleteOrgConfirmText('');
+        }}
+      >
+        <DialogHeader
+          onClose={() => {
+            setShowDeleteOrgDialog(false);
+            setDeleteOrgConfirmText('');
+          }}
+        >
+          <DialogTitle>Delete organization</DialogTitle>
+          <DialogDescription>This action cannot be undone.</DialogDescription>
+        </DialogHeader>
+        <DialogContent>
+          <div className="space-y-4">
+            <div className="rounded-lg bg-destructive/10 border border-destructive/20 p-3">
+              <p className="text-sm text-muted-foreground">
+                This will permanently delete the{' '}
+                <strong className="text-foreground">{organization?.name}</strong>{' '}
+                organization and all of its data including projects, test suites, tests,
+                recordings, runs, and schedules.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="delete-org-confirm">
+                To confirm, type{' '}
+                <span className="font-mono font-semibold text-foreground">
+                  {organization?.name}
+                </span>{' '}
+                below:
+              </Label>
+              <Input
+                id="delete-org-confirm"
+                value={deleteOrgConfirmText}
+                onChange={(e) => setDeleteOrgConfirmText(e.target.value)}
+                placeholder={organization?.name}
+                autoComplete="off"
+              />
+            </div>
+          </div>
+        </DialogContent>
+        <DialogFooter>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setShowDeleteOrgDialog(false);
+              setDeleteOrgConfirmText('');
+            }}
+            disabled={isDeletingOrganization}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="destructive"
+            onClick={handleDeleteOrganization}
+            disabled={!canDeleteOrgConfirmed}
+            isLoading={isDeletingOrganization}
+          >
+            Delete this organization
+          </Button>
+        </DialogFooter>
+      </Dialog>
     </div>
   );
 }
