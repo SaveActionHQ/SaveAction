@@ -5,7 +5,7 @@ import { GlobalSidebar } from '@/components/layout/global-sidebar';
 import { GlobalMobileNav } from '@/components/layout/global-mobile-nav';
 import { Header } from '@/components/layout/header';
 import { useAuth } from '@/components/providers/auth-provider';
-import { ProjectProvider } from '@/components/providers/project-provider';
+import { useProjects } from '@/components/providers/project-provider';
 import { ErrorBoundary } from '@/components/shared/error-boundary';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -53,6 +53,7 @@ function GlobalSkeleton() {
 export default function GlobalLayout({ children }: GlobalLayoutProps) {
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
   const { isLoading, isAuthenticated } = useAuth();
+  const { isLoading: isProjectsLoading } = useProjects();
 
   const handleMobileNavClose = React.useCallback(() => {
     setMobileNavOpen(false);
@@ -62,7 +63,7 @@ export default function GlobalLayout({ children }: GlobalLayoutProps) {
     setMobileNavOpen(true);
   }, []);
 
-  if (isLoading) {
+  if (isLoading || (isAuthenticated && isProjectsLoading)) {
     return <GlobalSkeleton />;
   }
 
@@ -71,24 +72,22 @@ export default function GlobalLayout({ children }: GlobalLayoutProps) {
   }
 
   return (
-    <ProjectProvider>
-      <div className="flex h-screen overflow-hidden bg-background">
-        {/* Desktop Sidebar */}
-        <GlobalSidebar className="hidden lg:flex" />
+    <div className="flex h-screen overflow-hidden bg-background">
+      {/* Desktop Sidebar */}
+      <GlobalSidebar className="hidden lg:flex" />
 
-        {/* Mobile Navigation */}
-        <GlobalMobileNav open={mobileNavOpen} onClose={handleMobileNavClose} />
+      {/* Mobile Navigation */}
+      <GlobalMobileNav open={mobileNavOpen} onClose={handleMobileNavClose} />
 
-        {/* Main Content */}
-        <div className="flex flex-1 flex-col overflow-hidden">
-          <Header onMenuClick={handleMobileNavOpen} />
-          <main className="flex-1 overflow-y-auto bg-background-secondary p-4 lg:p-6">
-            <ErrorBoundary>
-              {children}
-            </ErrorBoundary>
-          </main>
-        </div>
+      {/* Main Content */}
+      <div className="flex flex-1 flex-col overflow-hidden">
+        <Header onMenuClick={handleMobileNavOpen} />
+        <main className="flex-1 overflow-y-auto bg-background-secondary p-4 lg:p-6">
+          <ErrorBoundary>
+            {children}
+          </ErrorBoundary>
+        </main>
       </div>
-    </ProjectProvider>
+    </div>
   );
 }

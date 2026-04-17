@@ -539,6 +539,11 @@ describe('TestService', () => {
         ...sampleTest,
         userId: OTHER_USER_ID,
       });
+      mockTestRepo.findByIdAndUser.mockResolvedValue(null);
+      mockTestRepo.findById.mockResolvedValue({
+        ...sampleTest,
+        userId: OTHER_USER_ID,
+      });
 
       await expect(service.getTestBySlug(USER_ID, PROJECT_ID, 'login-test')).rejects.toThrow(
         'Test not found'

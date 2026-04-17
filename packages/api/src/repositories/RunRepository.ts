@@ -16,6 +16,7 @@ import {
 import { runActions, type RunAction, type ActionStatus } from '../db/schema/run-actions.js';
 import { schedules } from '../db/schema/schedules.js';
 import type { Database } from '../db/index.js';
+import { projectIdAccessExistsCondition } from './project-access.js';
 
 /**
  * Run creation data
@@ -483,6 +484,32 @@ export class RunRepository {
     return result[0] ? toSafeRun(result[0].run, result[0].scheduleName) : null;
   }
 
+  async findByIdAndUser(
+    id: string,
+    userId: string,
+    includeDeleted = false
+  ): Promise<SafeRun | null> {
+    const conditions = includeDeleted
+      ? and(eq(runs.id, id), projectIdAccessExistsCondition(userId, runs.projectId))
+      : and(
+          eq(runs.id, id),
+          projectIdAccessExistsCondition(userId, runs.projectId),
+          isNull(runs.deletedAt)
+        );
+
+    const result = await this.db
+      .select({
+        run: runs,
+        scheduleName: schedules.name,
+      })
+      .from(runs)
+      .leftJoin(schedules, eq(runs.scheduleId, schedules.id))
+      .where(conditions)
+      .limit(1);
+
+    return result[0] ? toSafeRun(result[0].run, result[0].scheduleName) : null;
+  }
+
   /**
    * Find a run by job ID
    */
@@ -507,7 +534,7 @@ export class RunRepository {
     const offset = (page - 1) * limit;
 
     // Build conditions
-    const conditions = [eq(runs.userId, filters.userId)];
+    const conditions = [projectIdAccessExistsCondition(filters.userId, runs.projectId)];
 
     if (!filters.includeDeleted) {
       conditions.push(isNull(runs.deletedAt));
@@ -716,7 +743,7 @@ export class RunRepository {
     const result = await this.db
       .select({ id: runs.id })
       .from(runs)
-      .where(and(eq(runs.id, runId), eq(runs.userId, userId)))
+      .where(and(eq(runs.id, runId), projectIdAccessExistsCondition(userId, runs.projectId)))
       .limit(1);
 
     return result.length > 0;
@@ -743,8 +770,8 @@ export class RunRepository {
    */
   async countByUserId(userId: string, includeDeleted = false): Promise<number> {
     const conditions = includeDeleted
-      ? eq(runs.userId, userId)
-      : and(eq(runs.userId, userId), isNull(runs.deletedAt));
+      ? projectIdAccessExistsCondition(userId, runs.projectId)
+      : and(projectIdAccessExistsCondition(userId, runs.projectId), isNull(runs.deletedAt));
 
     const result = await this.db
       .select({ count: sql<number>`count(*)::int` })

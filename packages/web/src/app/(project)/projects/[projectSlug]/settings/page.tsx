@@ -55,7 +55,7 @@ function SlugStatusIcon({ status }: { status: SlugStatus }) {
 
 export default function ProjectSettingsPage() {
   const router = useRouter();
-  const { projectId, project } = useProjectFromSlug();
+  const { projectId, project, projectSlug } = useProjectFromSlug();
   const { updateProject, deleteProject, refreshProjects } = useProjects();
   const { success, error: toastError } = useToast();
 
@@ -71,6 +71,7 @@ export default function ProjectSettingsPage() {
   } = useSlugCheck({
     excludeProjectId: projectId || undefined,
     originalSlug: project?.slug,
+    orgId: project?.orgId ?? null,
   });
   const [description, setDescription] = React.useState('');
   const [color, setColor] = React.useState('#5D5FEF');
@@ -117,10 +118,9 @@ export default function ProjectSettingsPage() {
       await updateProject(projectId, updateData);
       success('Settings saved', 'Project settings have been updated.');
 
-      // If slug changed, redirect to new URL
       if (slug !== project.slug) {
         await refreshProjects();
-        router.replace(`/projects/${slug}/settings`);
+        router.replace(`/projects/${slug || project.slug}/settings`);
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to save settings';
@@ -149,6 +149,14 @@ export default function ProjectSettingsPage() {
   };
 
   const canDelete = deleteConfirmText === project?.name;
+
+  React.useEffect(() => {
+    if (!project || projectSlug === project.slug) {
+      return;
+    }
+
+    router.replace(`/projects/${project.slug}/settings`);
+  }, [project, projectSlug, router]);
 
   if (!project) {
     return (
@@ -197,9 +205,6 @@ export default function ProjectSettingsPage() {
           <div className="space-y-2">
             <Label htmlFor="project-slug">Project slug</Label>
             <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground whitespace-nowrap">
-                /projects/
-              </span>
               <Input
                 id="project-slug"
                 value={slug}
@@ -220,7 +225,7 @@ export default function ProjectSettingsPage() {
               <p className="text-xs text-muted-foreground">Checking availability...</p>
             ) : (
               <p className="text-xs text-muted-foreground">
-                Used in URLs. Lowercase letters, numbers, and hyphens only.
+                Unique within this organization or personal area. Lowercase letters, numbers, and hyphens only.
               </p>
             )}
           </div>

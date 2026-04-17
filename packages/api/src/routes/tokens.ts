@@ -8,6 +8,8 @@
 import type { FastifyPluginAsync, FastifyReply } from 'fastify';
 import { ApiTokenService, ApiTokenError } from '../services/ApiTokenService.js';
 import { ApiTokenRepository } from '../repositories/ApiTokenRepository.js';
+import { OrganizationRepository } from '../repositories/OrganizationRepository.js';
+import { ProjectRepository } from '../repositories/ProjectRepository.js';
 import {
   createTokenSchema,
   revokeTokenSchema,
@@ -58,7 +60,13 @@ const apiTokenRoutes: FastifyPluginAsync<ApiTokenRoutesOptions> = async (fastify
 
   // Create repository and service
   const tokenRepository = new ApiTokenRepository(db);
-  const tokenService = new ApiTokenService(tokenRepository, { maxTokensPerUser });
+  const organizationRepository = new OrganizationRepository(db);
+  const projectRepository = new ProjectRepository(db);
+  const tokenService = new ApiTokenService(tokenRepository, {
+    maxTokensPerUser,
+    organizationRepository,
+    projectRepository,
+  });
 
   // All routes require JWT authentication only
   // API tokens cannot manage other API tokens (prevents token escalation)

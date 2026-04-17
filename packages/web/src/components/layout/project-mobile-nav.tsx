@@ -22,6 +22,7 @@ import { Logo } from './logo';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useAuth, useUser } from '@/components/providers/auth-provider';
+import { useProjects } from '@/components/providers/project-provider';
 import { api, TestSuiteWithStats, Test } from '@/lib/api';
 
 interface ProjectMobileNavProps {
@@ -57,11 +58,13 @@ export function ProjectMobileNav({
   const pathname = usePathname();
   const user = useUser();
   const { logout } = useAuth();
+  const { activeWorkspace } = useProjects();
   const [isLoggingOut, setIsLoggingOut] = React.useState(false);
   const [suites, setSuites] = React.useState<SuiteWithTests[]>([]);
   const [suitesLoading, setSuitesLoading] = React.useState(false);
+  const contextLabel = activeWorkspace.type === 'organization' ? 'Organization' : 'Personal';
 
-  const basePath = `/projects/${projectSlug}`;
+  const basePath = `/projects/${projectSlug || projectId}`;
 
   const topNavItems: NavItem[] = [
     { href: basePath, label: 'Overview', icon: LayoutDashboard },
@@ -117,7 +120,6 @@ export function ProjectMobileNav({
     if (open) {
       onClose();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
   React.useEffect(() => {
@@ -247,6 +249,12 @@ export function ProjectMobileNav({
           >
             <div className="text-left">
               <p className="text-xs font-medium uppercase text-muted-foreground">
+                {contextLabel}
+              </p>
+              <p className="mt-1 text-sm font-medium truncate text-foreground">
+                {activeWorkspace.name}
+              </p>
+              <p className="mt-3 text-xs font-medium uppercase text-muted-foreground">
                 Project
               </p>
               <p className="mt-1 text-sm font-semibold truncate">
@@ -380,7 +388,7 @@ export function ProjectMobileNav({
               onClick={onClose}
             >
               <ArrowLeft className="h-5 w-5" />
-              <span>All Projects</span>
+              <span>Projects</span>
             </Link>
           </div>
         </nav>

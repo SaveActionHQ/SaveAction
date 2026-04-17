@@ -10,7 +10,27 @@ export type {
   EmailOptions,
   EmailResult,
   PasswordResetEmailData,
+  OrganizationInviteEmailData,
 } from './EmailService.js';
+
+export {
+  OrganizationService,
+  OrganizationError,
+  OrganizationErrors,
+} from './OrganizationService.js';
+export type {
+  OrganizationServiceConfig,
+  OrganizationResponse,
+  OrganizationMemberResponse,
+  OrganizationInviteResponse,
+  InvitePreviewResponse,
+} from './OrganizationService.js';
+export {
+  createOrganizationSchema,
+  updateOrganizationSchema,
+  inviteOrganizationMemberSchema,
+  updateOrganizationMemberRoleSchema,
+} from './OrganizationService.js';
 
 export { LockoutService } from './LockoutService.js';
 export type { LockoutConfig, LockoutStatus, LockoutEvent } from './LockoutService.js';
@@ -100,12 +120,7 @@ export {
   reorderTestSuitesSchema,
 } from './TestSuiteService.js';
 
-export {
-  TestService,
-  TestError,
-  TestErrors,
-  DEFAULT_TEST_CONFIG,
-} from './TestService.js';
+export { TestService, TestError, TestErrors, DEFAULT_TEST_CONFIG } from './TestService.js';
 export type {
   TestServiceConfig,
   CreateTestRequest,

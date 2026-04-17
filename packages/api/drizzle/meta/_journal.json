@@ -50,6 +50,20 @@
       "when": 1773565338188,
       "tag": "0006_bitter_the_hood",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1776105170038,
+      "tag": "0007_lovely_blob",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1776445880833,
+      "tag": "0008_clear_arclight",
+      "breakpoints": true
     }
   ]
 }

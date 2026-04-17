@@ -1,6 +1,7 @@
 import { pgTable, uuid, varchar, timestamp, text, index, uniqueIndex } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { users } from './users.js';
+import { organizations } from './organizations.js';
 
 /**
  * API Tokens table - For programmatic API access
@@ -25,6 +26,9 @@ export const apiTokens = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
+
+    // Organization ownership (null = personal token, set = organization-owned token)
+    orgId: uuid('org_id').references(() => organizations.id, { onDelete: 'cascade' }),
 
     // Token identification
     name: varchar('name', { length: 255 }).notNull(), // "CI Token", "Local Dev"
@@ -64,10 +68,17 @@ export const apiTokens = pgTable(
     // List tokens by user (dashboard view)
     index('api_tokens_user_id_idx').on(table.userId),
 
+    // List tokens by organization (org admin view)
+    index('api_tokens_org_id_idx').on(table.orgId),
+
     // Active tokens only (exclude revoked/expired)
     index('api_tokens_active_idx')
       .on(table.userId, table.expiresAt)
       .where(sql`${table.revokedAt} IS NULL`),
+
+    index('api_tokens_org_active_idx')
+      .on(table.orgId, table.expiresAt)
+      .where(sql`${table.orgId} IS NOT NULL AND ${table.revokedAt} IS NULL`),
 
     // Cleanup expired tokens
     index('api_tokens_expires_at_idx')

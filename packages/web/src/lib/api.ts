@@ -204,29 +204,101 @@ export interface Schedule {
 }
 
 // Project Types
+export type ProjectAccessRole = 'owner' | 'admin' | 'contribute' | 'read';
+
 export interface Project {
   id: string;
+  orgId?: string | null;
   name: string;
   slug: string;
   description?: string | null;
   color?: string | null;
   isDefault: boolean;
+  accessRole?: ProjectAccessRole;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface CreateProjectRequest {
   name: string;
+  orgId?: string | null;
   slug?: string;
   description?: string;
   color?: string;
 }
 
 export interface UpdateProjectRequest {
+  orgId?: string | null;
   name?: string;
   slug?: string;
   description?: string;
   color?: string;
+}
+
+export type OrganizationRole = 'owner' | 'admin' | 'member' | 'viewer';
+export type OrganizationInviteStatus = 'pending' | 'accepted' | 'declined' | 'revoked' | 'expired';
+
+export interface Organization {
+  id: string;
+  ownerId: string;
+  name: string;
+  slug: string;
+  plan: string;
+  role?: OrganizationRole;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OrganizationMember {
+  orgId: string;
+  userId: string;
+  role: OrganizationRole;
+  joinedAt: string;
+  createdAt: string;
+  email: string;
+  name: string | null;
+}
+
+export interface OrganizationInvite {
+  id: string;
+  orgId: string;
+  email: string;
+  role: OrganizationRole;
+  status: OrganizationInviteStatus;
+  expiresAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OrganizationInvitePreview {
+  id: string;
+  orgId: string;
+  organizationName: string;
+  organizationSlug: string;
+  email: string;
+  role: OrganizationRole;
+  status: OrganizationInviteStatus;
+  expiresAt: string;
+}
+
+export interface CreateOrganizationRequest {
+  name: string;
+  slug?: string;
+}
+
+export interface UpdateOrganizationRequest {
+  name?: string;
+  slug?: string;
+}
+
+export interface SlugAvailabilityResponse {
+  available: boolean;
+  slug: string;
+}
+
+export interface InviteOrganizationMemberRequest {
+  email: string;
+  role?: Exclude<OrganizationRole, 'owner'>;
 }
 
 // Test Suite Types
@@ -363,6 +435,7 @@ export const PROJECT_ACCESS_ALL = '*';
 
 export interface ApiToken {
   id: string;
+  orgId?: string | null;
   name: string;
   tokenPrefix: string;
   tokenSuffix: string;
@@ -378,6 +451,7 @@ export interface ApiToken {
 
 export interface CreateTokenResponse {
   id: string;
+  orgId?: string | null;
   name: string;
   token: string; // Full token - only shown once on creation
   tokenPrefix: string;
@@ -853,10 +927,16 @@ class ApiClient {
   async listProjects(params?: {
     page?: number;
     limit?: number;
+    workspaceType?: 'all' | 'personal' | 'organization';
+    orgId?: string;
+    search?: string;
   }): Promise<PaginatedResponse<Project>> {
     const searchParams = new URLSearchParams();
     if (params?.page) searchParams.set('page', params.page.toString());
     if (params?.limit) searchParams.set('limit', params.limit.toString());
+    if (params?.workspaceType) searchParams.set('workspaceType', params.workspaceType);
+    if (params?.orgId) searchParams.set('orgId', params.orgId);
+    if (params?.search) searchParams.set('search', params.search);
 
     const query = searchParams.toString();
     return this.request<PaginatedResponse<Project>>(`/api/v1/projects${query ? `?${query}` : ''}`);
@@ -881,11 +961,15 @@ class ApiClient {
    */
   async checkSlugAvailability(
     slug: string,
-    excludeProjectId?: string
-  ): Promise<{ available: boolean; slug: string }> {
-    const params = excludeProjectId ? `?excludeProjectId=${excludeProjectId}` : '';
-    return this.request<{ available: boolean; slug: string }>(
-      `/api/v1/projects/check-slug/${encodeURIComponent(slug)}${params}`
+    excludeProjectId?: string,
+    orgId?: string | null
+  ): Promise<SlugAvailabilityResponse> {
+    const searchParams = new URLSearchParams();
+    if (excludeProjectId) searchParams.set('excludeProjectId', excludeProjectId);
+    if (orgId) searchParams.set('orgId', orgId);
+    const params = searchParams.toString();
+    return this.request<SlugAvailabilityResponse>(
+      `/api/v1/projects/check-slug/${encodeURIComponent(slug)}${params ? `?${params}` : ''}`
     );
   }
 
@@ -915,6 +999,114 @@ class ApiClient {
   async deleteProject(id: string): Promise<void> {
     return this.request<void>(`/api/v1/projects/${id}`, {
       method: 'DELETE',
+    });
+  }
+
+  // =====================
+  // Organizations API
+  // =====================
+
+  async listOrganizations(): Promise<Organization[]> {
+    return this.request<Organization[]>('/api/v1/organizations');
+  }
+
+  async createOrganization(data: CreateOrganizationRequest): Promise<Organization> {
+    return this.request<Organization>('/api/v1/organizations', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async checkOrganizationSlugAvailability(
+    slug: string,
+    excludeOrgId?: string
+  ): Promise<SlugAvailabilityResponse> {
+    const searchParams = new URLSearchParams();
+    if (excludeOrgId) searchParams.set('excludeOrgId', excludeOrgId);
+    const params = searchParams.toString();
+    return this.request<SlugAvailabilityResponse>(
+      `/api/v1/organizations/check-slug/${encodeURIComponent(slug)}${params ? `?${params}` : ''}`
+    );
+  }
+
+  async getOrganization(orgId: string): Promise<Organization> {
+    return this.request<Organization>(`/api/v1/organizations/${orgId}`);
+  }
+
+  async getOrganizationBySlug(slug: string): Promise<Organization> {
+    return this.request<Organization>(`/api/v1/organizations/by-slug/${encodeURIComponent(slug)}`);
+  }
+
+  async updateOrganization(orgId: string, data: UpdateOrganizationRequest): Promise<Organization> {
+    return this.request<Organization>(`/api/v1/organizations/${orgId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteOrganization(orgId: string): Promise<void> {
+    return this.request<void>(`/api/v1/organizations/${orgId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async listOrganizationMembers(orgId: string): Promise<OrganizationMember[]> {
+    return this.request<OrganizationMember[]>(`/api/v1/organizations/${orgId}/members`);
+  }
+
+  async updateOrganizationMemberRole(
+    orgId: string,
+    memberUserId: string,
+    role: Exclude<OrganizationRole, 'owner'>
+  ): Promise<OrganizationMember> {
+    return this.request<OrganizationMember>(
+      `/api/v1/organizations/${orgId}/members/${memberUserId}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ role }),
+      }
+    );
+  }
+
+  async removeOrganizationMember(orgId: string, memberUserId: string): Promise<void> {
+    return this.request<void>(`/api/v1/organizations/${orgId}/members/${memberUserId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async listOrganizationInvites(orgId: string): Promise<OrganizationInvite[]> {
+    return this.request<OrganizationInvite[]>(`/api/v1/organizations/${orgId}/invites`);
+  }
+
+  async inviteOrganizationMember(
+    orgId: string,
+    data: InviteOrganizationMemberRequest
+  ): Promise<OrganizationInvite> {
+    return this.request<OrganizationInvite>(`/api/v1/organizations/${orgId}/invites`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async revokeOrganizationInvite(orgId: string, inviteId: string): Promise<OrganizationInvite> {
+    return this.request<OrganizationInvite>(`/api/v1/organizations/${orgId}/invites/${inviteId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async getOrganizationInvitePreview(token: string): Promise<OrganizationInvitePreview> {
+    return this.request<OrganizationInvitePreview>(`/api/v1/organizations/invites/${token}`);
+  }
+
+  async acceptOrganizationInvite(token: string): Promise<Organization> {
+    return this.request<Organization>(`/api/v1/organizations/invites/${token}/accept`, {
+      method: 'POST',
+    });
+  }
+
+  async declineOrganizationInvite(token: string): Promise<OrganizationInvite> {
+    return this.request<OrganizationInvite>(`/api/v1/organizations/invites/${token}/decline`, {
+      method: 'POST',
     });
   }
 
@@ -1530,6 +1722,44 @@ class ApiClient {
    */
   async deleteApiToken(id: string): Promise<void> {
     return this.request<void>(`/api/v1/tokens/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async listOrganizationApiTokens(
+    orgId: string,
+    active?: boolean
+  ): Promise<{ tokens: ApiToken[]; total: number }> {
+    const query = active !== undefined ? `?active=${active}` : '';
+    return this.request<{ tokens: ApiToken[]; total: number }>(
+      `/api/v1/organizations/${orgId}/tokens${query}`
+    );
+  }
+
+  async createOrganizationApiToken(
+    orgId: string,
+    data: {
+      name: string;
+      scopes: string[];
+      projectIds?: string[];
+      expiresAt?: string | null;
+    }
+  ): Promise<CreateTokenResponse> {
+    return this.request<CreateTokenResponse>(`/api/v1/organizations/${orgId}/tokens`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async revokeOrganizationApiToken(orgId: string, id: string, reason?: string): Promise<void> {
+    return this.request<void>(`/api/v1/organizations/${orgId}/tokens/${id}/revoke`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+  }
+
+  async deleteOrganizationApiToken(orgId: string, id: string): Promise<void> {
+    return this.request<void>(`/api/v1/organizations/${orgId}/tokens/${id}`, {
       method: 'DELETE',
     });
   }

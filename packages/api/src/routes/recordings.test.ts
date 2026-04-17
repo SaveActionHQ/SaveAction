@@ -513,12 +513,34 @@ describe('Recording Routes', () => {
     });
 
     it('should return 403 when user does not own recording', async () => {
-      mockDb.select = vi.fn().mockReturnValue({
-        from: vi.fn().mockReturnValue({
-          where: vi.fn().mockReturnValue({
-            limit: vi.fn().mockResolvedValue([{ ...mockRecording, userId: 'other-user' }]),
+      let selectCallCount = 0;
+      mockDb.select = vi.fn(() => {
+        selectCallCount++;
+        const currentCall = selectCallCount;
+
+        return {
+          from: vi.fn().mockImplementation((table: any) => {
+            const isProjectTable = Boolean(table && table.isDefault !== undefined);
+
+            if (isProjectTable) {
+              return {
+                where: vi.fn().mockReturnValue({
+                  limit: vi.fn().mockResolvedValue([]),
+                }),
+              };
+            }
+
+            return {
+              where: vi.fn().mockReturnValue({
+                limit: vi
+                  .fn()
+                  .mockResolvedValue(
+                    currentCall === 1 ? [] : [{ ...mockRecording, userId: 'other-user' }]
+                  ),
+              }),
+            };
           }),
-        }),
+        };
       });
 
       const response = await app.inject({
@@ -674,7 +696,7 @@ describe('Recording Routes', () => {
       mockDb.select = vi.fn().mockReturnValue({
         from: vi.fn().mockReturnValue({
           where: vi.fn().mockReturnValue({
-            limit: vi.fn().mockResolvedValue([{ id: mockRecording.id }]),
+            limit: vi.fn().mockResolvedValue([mockRecording]),
           }),
         }),
       });
@@ -691,7 +713,7 @@ describe('Recording Routes', () => {
       expect(body.message).toContain('permanently');
     });
 
-    it('should return 404 when not owner', async () => {
+    it('should return 404 when recording is not accessible', async () => {
       mockDb.select = vi.fn().mockReturnValue({
         from: vi.fn().mockReturnValue({
           where: vi.fn().mockReturnValue({

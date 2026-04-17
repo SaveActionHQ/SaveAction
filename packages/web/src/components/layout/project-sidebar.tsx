@@ -17,6 +17,7 @@ import {
 import { cn } from '@/lib/utils';
 import { Logo } from './logo';
 import { Button } from '@/components/ui/button';
+import { useProjects } from '@/components/providers/project-provider';
 import { SuiteTreeNav } from './suite-tree-nav';
 
 interface ProjectSidebarProps {
@@ -42,8 +43,12 @@ export function ProjectSidebar({
 }: ProjectSidebarProps) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = React.useState(false);
+  const { activeWorkspace } = useProjects();
+  const workspaceHref =
+    activeWorkspace.type === 'organization' ? `/organizations/${activeWorkspace.slug}` : '/projects';
 
-  const basePath = `/projects/${projectSlug}`;
+  const basePath = `/projects/${projectSlug || projectId}`;
+  const contextLabel = activeWorkspace.type === 'organization' ? 'Organization' : 'Personal';
 
   const topNavItems: NavItem[] = [
     { href: basePath, label: 'Overview', icon: LayoutDashboard },
@@ -128,20 +133,32 @@ export function ProjectSidebar({
             </div>
           </button>
         ) : (
-          <button
-            onClick={onSwitchProject}
-            className="w-full text-left rounded-lg p-2 hover:bg-sidebar-accent transition-colors group"
-          >
-            <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <Link
+              href={workspaceHref}
+              className="block rounded-lg p-2 transition-colors hover:bg-sidebar-accent"
+            >
               <p className="text-xs font-medium uppercase text-muted-foreground">
-                Project
+                {contextLabel}
               </p>
-              <FolderOpen className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-            </div>
-            <p className="mt-1 text-sm font-semibold truncate">
-              {projectName || 'Loading...'}
-            </p>
-          </button>
+              <p className="mt-1 truncate text-sm font-semibold">{activeWorkspace.name}</p>
+            </Link>
+
+            <button
+              onClick={onSwitchProject}
+              className="w-full text-left rounded-lg p-2 transition-colors hover:bg-sidebar-accent group"
+            >
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-medium uppercase text-muted-foreground">
+                  Project
+                </p>
+                <FolderOpen className="h-3.5 w-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+              </div>
+              <p className="mt-1 truncate text-sm font-semibold">
+                {projectName || 'Loading...'}
+              </p>
+            </button>
+          </div>
         )}
       </div>
 

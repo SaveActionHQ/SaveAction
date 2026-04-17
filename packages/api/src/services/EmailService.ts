@@ -63,6 +63,18 @@ export interface PasswordResetEmailData {
 }
 
 /**
+ * Organization invite email data.
+ */
+export interface OrganizationInviteEmailData {
+  email: string;
+  invitedByName?: string | null;
+  organizationName: string;
+  role: 'owner' | 'admin' | 'member' | 'viewer';
+  inviteUrl: string;
+  expiresInHours: number;
+}
+
+/**
  * Email Service class
  */
 export class EmailService {
@@ -215,6 +227,71 @@ If you didn't request a password reset, you can safely ignore this email.
     return this.send({
       to: data.email,
       subject: 'Reset Your Password - SaveAction',
+      text,
+      html,
+    });
+  }
+
+  /**
+   * Send organization invitation email.
+   */
+  async sendOrganizationInviteEmail(data: OrganizationInviteEmailData): Promise<EmailResult> {
+    const inviterLine = data.invitedByName
+      ? `${data.invitedByName} invited you`
+      : 'You were invited';
+
+    const html = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Join ${data.organizationName} on SaveAction</title>
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+  <div style="background: linear-gradient(135deg, #5D5FEF 0%, #3E40C3 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
+    <h1 style="color: white; margin: 0; font-size: 28px;">SaveAction</h1>
+  </div>
+
+  <div style="background: #ffffff; padding: 30px; border: 1px solid #e0e0e0; border-top: none; border-radius: 0 0 10px 10px;">
+    <h2 style="color: #333; margin-top: 0;">Join ${data.organizationName}</h2>
+
+    <p>${inviterLine} to join <strong>${data.organizationName}</strong> on SaveAction as a <strong>${data.role}</strong>.</p>
+
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="${data.inviteUrl}" style="background: linear-gradient(135deg, #5D5FEF 0%, #3E40C3 100%); color: white; padding: 14px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Accept Invitation</a>
+    </div>
+
+    <p style="color: #666; font-size: 14px;">This invitation expires in <strong>${data.expiresInHours} hours</strong>.</p>
+
+    <p style="color: #666; font-size: 14px;">If the button doesn't work, copy and paste this link into your browser:</p>
+    <p style="background: #f5f5f5; padding: 10px; border-radius: 5px; word-break: break-all; font-size: 12px;">${data.inviteUrl}</p>
+
+    <hr style="border: none; border-top: 1px solid #e0e0e0; margin: 30px 0;">
+
+    <p style="color: #999; font-size: 12px;">If you weren't expecting this invitation, you can ignore this email.</p>
+    <p style="color: #999; font-size: 12px;">— The SaveAction Team</p>
+  </div>
+</body>
+</html>
+    `.trim();
+
+    const text = `
+${inviterLine} to join ${data.organizationName} on SaveAction as a ${data.role}.
+
+Accept the invitation:
+${data.inviteUrl}
+
+This invitation expires in ${data.expiresInHours} hours.
+
+If you weren't expecting this invitation, you can ignore this email.
+
+— The SaveAction Team
+    `.trim();
+
+    return this.send({
+      to: data.email,
+      subject: `Join ${data.organizationName} on SaveAction`,
       text,
       html,
     });

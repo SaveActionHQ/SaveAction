@@ -237,6 +237,7 @@ function summaryToResponse(recording: RecordingSummary): RecordingResponse {
  */
 export class RecordingService {
   private readonly config: RecordingServiceConfig;
+  private static readonly FORBIDDEN = Symbol('RECORDING_FORBIDDEN');
 
   constructor(
     private readonly recordingRepository: RecordingRepository,
@@ -244,6 +245,36 @@ export class RecordingService {
     config?: Partial<RecordingServiceConfig>
   ) {
     this.config = { ...DEFAULT_CONFIG, ...config };
+  }
+
+  private async findAccessibleRecording(
+    userId: string,
+    recordingId: string,
+    includeDeleted = false
+  ): Promise<SafeRecording | typeof RecordingService.FORBIDDEN | null> {
+    if (typeof this.recordingRepository.findByIdAndUser === 'function') {
+      const accessible = await this.recordingRepository.findByIdAndUser(
+        recordingId,
+        userId,
+        includeDeleted
+      );
+
+      if (accessible) {
+        return accessible;
+      }
+    }
+
+    const recording = await this.recordingRepository.findById(recordingId, includeDeleted);
+    if (!recording) {
+      return null;
+    }
+
+    const project = await this.projectRepository.findByIdAndUser(recording.projectId, userId);
+    if (!project) {
+      return RecordingService.FORBIDDEN;
+    }
+
+    return recording;
   }
 
   /**
@@ -313,14 +344,14 @@ export class RecordingService {
    * Get a recording by ID
    */
   async getRecording(userId: string, recordingId: string): Promise<RecordingDetailResponse> {
-    const recording = await this.recordingRepository.findById(recordingId);
+    const recording = await this.findAccessibleRecording(userId, recordingId);
+
+    if (recording === RecordingService.FORBIDDEN) {
+      throw RecordingErrors.NOT_AUTHORIZED;
+    }
 
     if (!recording) {
       throw RecordingErrors.NOT_FOUND;
-    }
-
-    if (recording.userId !== userId) {
-      throw RecordingErrors.NOT_AUTHORIZED;
     }
 
     return toResponse(recording);
@@ -379,13 +410,12 @@ export class RecordingService {
     }
 
     // Check ownership
-    const existing = await this.recordingRepository.findById(recordingId);
+    const existing = await this.findAccessibleRecording(userId, recordingId);
+    if (existing === RecordingService.FORBIDDEN) {
+      throw RecordingErrors.NOT_AUTHORIZED;
+    }
     if (!existing) {
       throw RecordingErrors.NOT_FOUND;
-    }
-
-    if (existing.userId !== userId) {
-      throw RecordingErrors.NOT_AUTHORIZED;
     }
 
     // Build update data
@@ -421,13 +451,12 @@ export class RecordingService {
    */
   async deleteRecording(userId: string, recordingId: string): Promise<void> {
     // Check ownership
-    const existing = await this.recordingRepository.findById(recordingId);
+    const existing = await this.findAccessibleRecording(userId, recordingId);
+    if (existing === RecordingService.FORBIDDEN) {
+      throw RecordingErrors.NOT_AUTHORIZED;
+    }
     if (!existing) {
       throw RecordingErrors.NOT_FOUND;
-    }
-
-    if (existing.userId !== userId) {
-      throw RecordingErrors.NOT_AUTHORIZED;
     }
 
     const deleted = await this.recordingRepository.softDelete(recordingId, userId);
@@ -442,13 +471,12 @@ export class RecordingService {
    */
   async restoreRecording(userId: string, recordingId: string): Promise<RecordingDetailResponse> {
     // Check ownership (including deleted)
-    const existing = await this.recordingRepository.findById(recordingId, true);
+    const existing = await this.findAccessibleRecording(userId, recordingId, true);
+    if (existing === RecordingService.FORBIDDEN) {
+      throw RecordingErrors.NOT_AUTHORIZED;
+    }
     if (!existing) {
       throw RecordingErrors.NOT_FOUND;
-    }
-
-    if (existing.userId !== userId) {
-      throw RecordingErrors.NOT_AUTHORIZED;
     }
 
     if (!existing.deletedAt) {
@@ -469,8 +497,11 @@ export class RecordingService {
    */
   async permanentlyDeleteRecording(userId: string, recordingId: string): Promise<void> {
     // Check ownership
-    const isOwner = await this.recordingRepository.isOwner(recordingId, userId);
-    if (!isOwner) {
+    const existing = await this.findAccessibleRecording(userId, recordingId, true);
+    if (existing === RecordingService.FORBIDDEN) {
+      throw RecordingErrors.NOT_AUTHORIZED;
+    }
+    if (!existing) {
       throw RecordingErrors.NOT_FOUND;
     }
 
@@ -485,14 +516,13 @@ export class RecordingService {
    * Get recording for export (download as JSON)
    */
   async exportRecording(userId: string, recordingId: string): Promise<RecordingData> {
-    const recording = await this.recordingRepository.findById(recordingId);
+    const recording = await this.findAccessibleRecording(userId, recordingId);
+    if (recording === RecordingService.FORBIDDEN) {
+      throw RecordingErrors.NOT_AUTHORIZED;
+    }
 
     if (!recording) {
       throw RecordingErrors.NOT_FOUND;
-    }
-
-    if (recording.userId !== userId) {
-      throw RecordingErrors.NOT_AUTHORIZED;
     }
 
     return recording.data;

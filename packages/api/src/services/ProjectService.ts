@@ -6,6 +6,7 @@
  */
 
 import { z } from 'zod';
+import type { OrganizationRepository } from '../repositories/OrganizationRepository.js';
 import type {
   ProjectRepository,
   ProjectCreateData,
@@ -66,6 +67,22 @@ export const ProjectErrors = {
     'PROJECT_ID_REQUIRED',
     400
   ),
+  ORG_ID_REQUIRED: new ProjectError(
+    'orgId is required when workspaceType is organization',
+    'ORG_ID_REQUIRED',
+    400
+  ),
+  ORG_NOT_FOUND: new ProjectError('Organization not found', 'ORG_NOT_FOUND', 404),
+  ORG_ADMIN_REQUIRED: new ProjectError(
+    'Organization admin or owner access is required',
+    'ORG_ADMIN_REQUIRED',
+    403
+  ),
+  CANNOT_MOVE_DEFAULT: new ProjectError(
+    'Default personal project cannot be moved to an organization',
+    'CANNOT_MOVE_DEFAULT_PROJECT',
+    400
+  ),
 } as const;
 
 /**
@@ -78,6 +95,7 @@ const hexColorRegex = /^#[0-9A-Fa-f]{6}$/;
  */
 export const createProjectSchema = z.object({
   name: z.string().min(1).max(255),
+  orgId: z.string().uuid().optional().nullable(),
   slug: z
     .string()
     .min(1)
@@ -96,6 +114,7 @@ export const createProjectSchema = z.object({
  * Update project request schema
  */
 export const updateProjectSchema = z.object({
+  orgId: z.string().uuid().optional().nullable(),
   name: z.string().min(1).max(255).optional(),
   slug: z
     .string()
@@ -115,6 +134,8 @@ export const updateProjectSchema = z.object({
  * List projects query schema
  */
 export const listProjectsQuerySchema = z.object({
+  workspaceType: z.enum(['all', 'personal', 'organization']).optional().default('all'),
+  orgId: z.string().uuid().optional(),
   page: z.coerce.number().int().positive().optional().default(1),
   limit: z.coerce.number().int().positive().max(100).optional().default(50),
   search: z.string().max(255).optional(),
@@ -144,6 +165,9 @@ const DEFAULT_CONFIG: ProjectServiceConfig = {
  */
 export interface ProjectResponse {
   id: string;
+  orgId: string | null;
+  orgName: string | null;
+  orgSlug: string | null;
   name: string;
   slug: string;
   description: string | null;
@@ -159,6 +183,9 @@ export interface ProjectResponse {
 function toResponse(project: SafeProject): ProjectResponse {
   return {
     id: project.id,
+    orgId: project.orgId,
+    orgName: project.orgName,
+    orgSlug: project.orgSlug,
     name: project.name,
     slug: project.slug,
     description: project.description,
@@ -177,9 +204,59 @@ export class ProjectService {
 
   constructor(
     private readonly projectRepository: ProjectRepository,
+    private readonly organizationRepository?: OrganizationRepository,
     config?: Partial<ProjectServiceConfig>
   ) {
     this.config = { ...DEFAULT_CONFIG, ...config };
+  }
+
+  private async isProjectNameAvailable(
+    userId: string,
+    name: string,
+    excludeId?: string,
+    orgId?: string | null
+  ): Promise<boolean> {
+    if (orgId !== undefined && orgId !== null) {
+      return this.projectRepository.isNameAvailable(userId, name, excludeId, orgId);
+    }
+
+    if (excludeId !== undefined) {
+      return this.projectRepository.isNameAvailable(userId, name, excludeId);
+    }
+
+    return this.projectRepository.isNameAvailable(userId, name);
+  }
+
+  private async isProjectSlugAvailable(
+    userId: string,
+    slug: string,
+    excludeId?: string,
+    orgId?: string | null
+  ): Promise<boolean> {
+    if (orgId !== undefined && orgId !== null) {
+      return this.projectRepository.isSlugAvailable(userId, slug, excludeId, orgId);
+    }
+
+    if (excludeId !== undefined) {
+      return this.projectRepository.isSlugAvailable(userId, slug, excludeId);
+    }
+
+    return this.projectRepository.isSlugAvailable(userId, slug);
+  }
+
+  private async verifyOrganizationAdminAccess(userId: string, orgId: string): Promise<void> {
+    if (!this.organizationRepository) {
+      throw ProjectErrors.ORG_NOT_FOUND;
+    }
+
+    const membership = await this.organizationRepository.findByIdForUser(userId, orgId);
+    if (!membership) {
+      throw ProjectErrors.ORG_NOT_FOUND;
+    }
+
+    if (membership.role !== 'owner' && membership.role !== 'admin') {
+      throw ProjectErrors.ORG_ADMIN_REQUIRED;
+    }
   }
 
   /**
@@ -194,11 +271,14 @@ export class ProjectService {
    * Create a new project
    */
   async createProject(userId: string, request: CreateProjectRequest): Promise<ProjectResponse> {
-    // Validate request
     const validatedData = createProjectSchema.parse(request);
+    const targetOrgId = validatedData.orgId ?? null;
 
-    // Check project limit
-    if (this.config.maxProjectsPerUser > 0) {
+    if (targetOrgId) {
+      await this.verifyOrganizationAdminAccess(userId, targetOrgId);
+    }
+
+    if (!targetOrgId && this.config.maxProjectsPerUser > 0) {
       const count = await this.projectRepository.countByUser(userId);
       if (count >= this.config.maxProjectsPerUser) {
         throw new ProjectError(
@@ -209,38 +289,49 @@ export class ProjectService {
       }
     }
 
-    // Check name uniqueness
-    const isAvailable = await this.projectRepository.isNameAvailable(userId, validatedData.name);
+    const isAvailable = await this.isProjectNameAvailable(
+      userId,
+      validatedData.name,
+      undefined,
+      targetOrgId
+    );
     if (!isAvailable) {
       throw ProjectErrors.NAME_TAKEN;
     }
 
-    // Generate or validate slug
     const slug = validatedData.slug || generateSlug(validatedData.name);
     if (!SLUG_REGEX.test(slug)) {
       throw ProjectErrors.SLUG_INVALID;
     }
 
-    // Check slug uniqueness (try appending a suffix if auto-generated)
     let finalSlug = slug;
-    const isSlugAvailable = await this.projectRepository.isSlugAvailable(userId, finalSlug);
+    const isSlugAvailable = await this.isProjectSlugAvailable(
+      userId,
+      finalSlug,
+      undefined,
+      targetOrgId
+    );
     if (!isSlugAvailable) {
       if (validatedData.slug) {
-        // User explicitly provided slug - throw error
         throw ProjectErrors.SLUG_TAKEN;
       }
-      // Auto-generated slug - try with numeric suffix
+
       for (let i = 2; i <= 100; i++) {
         finalSlug = `${slug}-${i}`;
-        const available = await this.projectRepository.isSlugAvailable(userId, finalSlug);
+        const available = await this.isProjectSlugAvailable(
+          userId,
+          finalSlug,
+          undefined,
+          targetOrgId
+        );
         if (available) break;
         if (i === 100) throw ProjectErrors.SLUG_TAKEN;
       }
     }
 
-    // Create project
     const createData: ProjectCreateData = {
       userId,
+      orgId: targetOrgId,
       name: validatedData.name,
       slug: finalSlug,
       description: validatedData.description || null,
@@ -269,7 +360,7 @@ export class ProjectService {
    * Get a project by name (case-insensitive)
    */
   async getProjectByName(userId: string, name: string): Promise<ProjectResponse> {
-    const project = await this.projectRepository.findByNameAndUser(name, userId);
+    const project = await this.projectRepository.findByNameAndUser(name, userId, null);
 
     if (!project) {
       throw ProjectErrors.NOT_FOUND;
@@ -281,8 +372,8 @@ export class ProjectService {
   /**
    * Get a project by slug (case-insensitive)
    */
-  async getProjectBySlug(userId: string, slug: string): Promise<ProjectResponse> {
-    const project = await this.projectRepository.findBySlugAndUser(slug, userId);
+  async getProjectBySlug(userId: string, slug: string, orgId?: string): Promise<ProjectResponse> {
+    const project = await this.projectRepository.findBySlugAndUser(slug, userId, orgId ?? null);
 
     if (!project) {
       throw ProjectErrors.NOT_FOUND;
@@ -346,8 +437,24 @@ export class ProjectService {
   }> {
     const validatedQuery = listProjectsQuerySchema.parse(query);
 
+    if (validatedQuery.workspaceType === 'organization' && !validatedQuery.orgId) {
+      throw ProjectErrors.ORG_ID_REQUIRED;
+    }
+
+    if (validatedQuery.orgId) {
+      const membership = this.organizationRepository
+        ? await this.organizationRepository.findByIdForUser(userId, validatedQuery.orgId)
+        : null;
+
+      if (!membership) {
+        throw ProjectErrors.ORG_NOT_FOUND;
+      }
+    }
+
     const filters: ProjectListFilters = {
       userId,
+      workspaceType: validatedQuery.workspaceType,
+      orgId: validatedQuery.orgId,
       search: validatedQuery.search,
       includeDeleted: validatedQuery.includeDeleted,
     };
@@ -373,55 +480,67 @@ export class ProjectService {
     projectId: string,
     request: UpdateProjectRequest
   ): Promise<ProjectResponse> {
-    // Validate request
     const validatedData = updateProjectSchema.parse(request);
 
-    // Check that project exists and belongs to user
-    const existing = await this.projectRepository.findByIdAndUser(projectId, userId);
+    const existing = await this.projectRepository.findByIdAndUser(
+      projectId,
+      userId,
+      false,
+      'admin'
+    );
     if (!existing) {
       throw ProjectErrors.NOT_FOUND;
     }
 
-    // Cannot rename default project
+    const targetOrgId = validatedData.orgId !== undefined ? validatedData.orgId : existing.orgId;
+
+    if (existing.isDefault && targetOrgId !== existing.orgId) {
+      throw ProjectErrors.CANNOT_MOVE_DEFAULT;
+    }
+
+    if (targetOrgId) {
+      await this.verifyOrganizationAdminAccess(userId, targetOrgId);
+    }
+
     if (validatedData.name && existing.isDefault) {
       throw ProjectErrors.CANNOT_RENAME_DEFAULT;
     }
 
-    // Check name uniqueness if changing name
     if (validatedData.name && validatedData.name !== existing.name) {
-      const isAvailable = await this.projectRepository.isNameAvailable(
+      const isAvailable = await this.isProjectNameAvailable(
         userId,
         validatedData.name,
-        projectId
+        projectId,
+        targetOrgId
       );
       if (!isAvailable) {
         throw ProjectErrors.NAME_TAKEN;
       }
     }
 
-    // Check slug uniqueness if changing slug
     if (validatedData.slug && validatedData.slug !== existing.slug) {
       if (!SLUG_REGEX.test(validatedData.slug)) {
         throw ProjectErrors.SLUG_INVALID;
       }
-      const isSlugAvailable = await this.projectRepository.isSlugAvailable(
+      const isSlugAvailable = await this.isProjectSlugAvailable(
         userId,
         validatedData.slug,
-        projectId
+        projectId,
+        targetOrgId
       );
       if (!isSlugAvailable) {
         throw ProjectErrors.SLUG_TAKEN;
       }
     }
 
-    // Update project
     const updateData: ProjectUpdateData = {};
+    if (validatedData.orgId !== undefined) updateData.orgId = validatedData.orgId;
     if (validatedData.name !== undefined) updateData.name = validatedData.name;
     if (validatedData.slug !== undefined) updateData.slug = validatedData.slug;
     if (validatedData.description !== undefined) updateData.description = validatedData.description;
     if (validatedData.color !== undefined) updateData.color = validatedData.color;
 
-    const updated = await this.projectRepository.update(projectId, userId, updateData);
+    const updated = await this.projectRepository.update(projectId, userId, updateData, 'admin');
     if (!updated) {
       throw ProjectErrors.NOT_FOUND;
     }
@@ -433,8 +552,12 @@ export class ProjectService {
    * Delete a project (soft delete)
    */
   async deleteProject(userId: string, projectId: string): Promise<void> {
-    // Check that project exists and belongs to user
-    const existing = await this.projectRepository.findByIdAndUser(projectId, userId);
+    const existing = await this.projectRepository.findByIdAndUser(
+      projectId,
+      userId,
+      false,
+      'admin'
+    );
     if (!existing) {
       throw ProjectErrors.NOT_FOUND;
     }
@@ -444,7 +567,6 @@ export class ProjectService {
       throw ProjectErrors.CANNOT_DELETE_DEFAULT;
     }
 
-    // Soft delete project
     const deleted = await this.projectRepository.softDelete(projectId, userId);
     if (!deleted) {
       throw ProjectErrors.NOT_FOUND;
@@ -482,9 +604,10 @@ export class ProjectService {
   async checkSlugAvailability(
     userId: string,
     slug: string,
+    orgId?: string | null,
     excludeProjectId?: string
   ): Promise<boolean> {
-    return this.projectRepository.isSlugAvailable(userId, slug, excludeProjectId);
+    return this.isProjectSlugAvailable(userId, slug, excludeProjectId, orgId);
   }
 }
 

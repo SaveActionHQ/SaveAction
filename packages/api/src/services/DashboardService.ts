@@ -11,6 +11,7 @@ import type { Database } from '../db/index.js';
 import { recordings } from '../db/schema/recordings.js';
 import { runs } from '../db/schema/runs.js';
 import { schedules } from '../db/schema/schedules.js';
+import { projectIdAccessExistsCondition } from '../repositories/project-access.js';
 
 /**
  * Dashboard statistics response
@@ -98,9 +99,18 @@ export class DashboardService {
    */
   async getStats(userId: string, projectId?: string): Promise<DashboardStats> {
     // Build project filter conditions
-    const recordingConditions = [eq(recordings.userId, userId), isNull(recordings.deletedAt)];
-    const runConditions = [eq(runs.userId, userId), isNull(runs.deletedAt)];
-    const scheduleConditions = [eq(schedules.userId, userId), isNull(schedules.deletedAt)];
+    const recordingConditions = [
+      projectIdAccessExistsCondition(userId, recordings.projectId),
+      isNull(recordings.deletedAt),
+    ];
+    const runConditions = [
+      projectIdAccessExistsCondition(userId, runs.projectId),
+      isNull(runs.deletedAt),
+    ];
+    const scheduleConditions = [
+      projectIdAccessExistsCondition(userId, schedules.projectId),
+      isNull(schedules.deletedAt),
+    ];
 
     if (projectId) {
       recordingConditions.push(eq(recordings.projectId, projectId));
@@ -183,7 +193,11 @@ export class DashboardService {
    * Get recent runs for a user (excludes child runs for cleaner display)
    */
   async getRecentRuns(userId: string, limit = 10, projectId?: string): Promise<RecentRun[]> {
-    const conditions = [eq(runs.userId, userId), isNull(runs.deletedAt), isNull(runs.parentRunId)];
+    const conditions = [
+      projectIdAccessExistsCondition(userId, runs.projectId),
+      isNull(runs.deletedAt),
+      isNull(runs.parentRunId),
+    ];
     if (projectId) {
       conditions.push(eq(runs.projectId, projectId));
     }
@@ -233,10 +247,14 @@ export class DashboardService {
   /**
    * Get upcoming scheduled runs for a user (supports suite/test schedules)
    */
-  async getUpcomingSchedules(userId: string, limit = 5, projectId?: string): Promise<UpcomingSchedule[]> {
+  async getUpcomingSchedules(
+    userId: string,
+    limit = 5,
+    projectId?: string
+  ): Promise<UpcomingSchedule[]> {
     const now = new Date();
     const conditions = [
-      eq(schedules.userId, userId),
+      projectIdAccessExistsCondition(userId, schedules.projectId),
       eq(schedules.status, 'active'),
       isNull(schedules.deletedAt),
       gte(schedules.nextRunAt, now),
@@ -277,7 +295,11 @@ export class DashboardService {
    * Get daily run trend for the last N days (for chart display)
    */
   async getRunTrend(userId: string, days = 14, projectId?: string): Promise<RunTrendEntry[]> {
-    const conditions = [eq(runs.userId, userId), isNull(runs.deletedAt), isNull(runs.parentRunId)];
+    const conditions = [
+      projectIdAccessExistsCondition(userId, runs.projectId),
+      isNull(runs.deletedAt),
+      isNull(runs.parentRunId),
+    ];
     if (projectId) {
       conditions.push(eq(runs.projectId, projectId));
     }

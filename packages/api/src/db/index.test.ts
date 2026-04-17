@@ -142,6 +142,9 @@ describe('Database Schema', () => {
     expect(schema.allTables).toEqual({
       users: 'users',
       apiTokens: 'api_tokens',
+      organizations: 'organizations',
+      orgMembers: 'org_members',
+      orgInvites: 'org_invites',
       projects: 'projects',
       recordings: 'recordings',
       runs: 'runs',

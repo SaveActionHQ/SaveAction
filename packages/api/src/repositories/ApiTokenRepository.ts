@@ -14,6 +14,7 @@ import type { Database } from '../db/index.js';
  */
 export interface ApiTokenCreateData {
   userId: string;
+  orgId?: string | null;
   name: string;
   tokenHash: string;
   tokenPrefix: string;
@@ -29,6 +30,7 @@ export interface ApiTokenCreateData {
 export interface SafeApiToken {
   id: string;
   userId: string;
+  orgId: string | null;
   name: string;
   tokenPrefix: string;
   tokenSuffix: string;
@@ -57,6 +59,7 @@ function toSafeToken(token: ApiToken): SafeApiToken {
   return {
     id: token.id,
     userId: token.userId,
+    orgId: token.orgId ?? null,
     name: token.name,
     tokenPrefix: token.tokenPrefix,
     tokenSuffix: token.tokenSuffix,
@@ -96,6 +99,7 @@ export class ApiTokenRepository {
       .insert(apiTokens)
       .values({
         userId: data.userId,
+        orgId: data.orgId ?? null,
         name: data.name,
         tokenHash: data.tokenHash,
         tokenPrefix: data.tokenPrefix,
@@ -142,20 +146,33 @@ export class ApiTokenRepository {
   }
 
   /**
-   * List all tokens for a user (including revoked)
+   * List personal tokens for a user (including revoked)
    */
   async findByUserId(userId: string): Promise<SafeApiToken[]> {
     const result = await this.db
       .select()
       .from(apiTokens)
-      .where(eq(apiTokens.userId, userId))
+      .where(and(eq(apiTokens.userId, userId), isNull(apiTokens.orgId)))
       .orderBy(desc(apiTokens.createdAt));
 
     return result.map(toSafeToken);
   }
 
   /**
-   * List active tokens for a user (non-revoked, non-expired)
+   * List organization tokens (including revoked)
+   */
+  async findByOrganizationId(orgId: string): Promise<SafeApiToken[]> {
+    const result = await this.db
+      .select()
+      .from(apiTokens)
+      .where(eq(apiTokens.orgId, orgId))
+      .orderBy(desc(apiTokens.createdAt));
+
+    return result.map(toSafeToken);
+  }
+
+  /**
+   * List active personal tokens for a user (non-revoked, non-expired)
    */
   async findActiveByUserId(userId: string): Promise<SafeApiToken[]> {
     const now = new Date();
@@ -166,6 +183,28 @@ export class ApiTokenRepository {
       .where(
         and(
           eq(apiTokens.userId, userId),
+          isNull(apiTokens.orgId),
+          isNull(apiTokens.revokedAt),
+          sql`(${apiTokens.expiresAt} IS NULL OR ${apiTokens.expiresAt} > ${now})`
+        )
+      )
+      .orderBy(desc(apiTokens.createdAt));
+
+    return result.map(toSafeToken);
+  }
+
+  /**
+   * List active organization tokens (non-revoked, non-expired)
+   */
+  async findActiveByOrganizationId(orgId: string): Promise<SafeApiToken[]> {
+    const now = new Date();
+
+    const result = await this.db
+      .select()
+      .from(apiTokens)
+      .where(
+        and(
+          eq(apiTokens.orgId, orgId),
           isNull(apiTokens.revokedAt),
           sql`(${apiTokens.expiresAt} IS NULL OR ${apiTokens.expiresAt} > ${now})`
         )
@@ -224,7 +263,7 @@ export class ApiTokenRepository {
   }
 
   /**
-   * Count active tokens for a user
+   * Count active personal tokens for a user
    */
   async countActiveByUserId(userId: string): Promise<number> {
     const now = new Date();
@@ -235,6 +274,7 @@ export class ApiTokenRepository {
       .where(
         and(
           eq(apiTokens.userId, userId),
+          isNull(apiTokens.orgId),
           isNull(apiTokens.revokedAt),
           sql`(${apiTokens.expiresAt} IS NULL OR ${apiTokens.expiresAt} > ${now})`
         )
@@ -244,13 +284,46 @@ export class ApiTokenRepository {
   }
 
   /**
-   * Check if a token belongs to a user
+   * Count active organization tokens
+   */
+  async countActiveByOrganizationId(orgId: string): Promise<number> {
+    const now = new Date();
+
+    const result = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(apiTokens)
+      .where(
+        and(
+          eq(apiTokens.orgId, orgId),
+          isNull(apiTokens.revokedAt),
+          sql`(${apiTokens.expiresAt} IS NULL OR ${apiTokens.expiresAt} > ${now})`
+        )
+      );
+
+    return result[0]?.count || 0;
+  }
+
+  /**
+   * Check if a personal token belongs to a user
    */
   async belongsToUser(tokenId: string, userId: string): Promise<boolean> {
     const result = await this.db
       .select({ id: apiTokens.id })
       .from(apiTokens)
-      .where(and(eq(apiTokens.id, tokenId), eq(apiTokens.userId, userId)))
+      .where(and(eq(apiTokens.id, tokenId), eq(apiTokens.userId, userId), isNull(apiTokens.orgId)))
+      .limit(1);
+
+    return result.length > 0;
+  }
+
+  /**
+   * Check if a token belongs to an organization
+   */
+  async belongsToOrganization(tokenId: string, orgId: string): Promise<boolean> {
+    const result = await this.db
+      .select({ id: apiTokens.id })
+      .from(apiTokens)
+      .where(and(eq(apiTokens.id, tokenId), eq(apiTokens.orgId, orgId)))
       .limit(1);
 
     return result.length > 0;

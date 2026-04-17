@@ -8,6 +8,21 @@
 // Users
 export { users, type User, type NewUser } from './users.js';
 
+// Organizations
+export {
+  organizations,
+  orgMembers,
+  orgInvites,
+  orgRoleEnum,
+  orgInviteStatusEnum,
+  type Organization,
+  type NewOrganization,
+  type OrgMember,
+  type NewOrgMember,
+  type OrgInvite,
+  type NewOrgInvite,
+} from './organizations.js';
+
 // Projects
 export {
   projects,
@@ -102,6 +117,9 @@ export {
  */
 export const allTables = {
   users: 'users',
+  organizations: 'organizations',
+  orgMembers: 'org_members',
+  orgInvites: 'org_invites',
   projects: 'projects',
   apiTokens: 'api_tokens',
   recordings: 'recordings',

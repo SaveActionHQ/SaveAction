@@ -20,6 +20,7 @@ import {
 } from './plugins/index.js';
 import authRoutes from './routes/auth.js';
 import apiTokenRoutes from './routes/tokens.js';
+import organizationRoutes from './routes/organizations.js';
 import projectRoutes from './routes/projects.js';
 import recordingRoutes from './routes/recordings.js';
 import runRoutes from './routes/runs.js';
@@ -32,6 +33,8 @@ import webhookRoutes from './routes/webhooks.js';
 import { EmailService } from './services/EmailService.js';
 import { ApiTokenService } from './services/ApiTokenService.js';
 import { ApiTokenRepository } from './repositories/ApiTokenRepository.js';
+import { OrganizationRepository } from './repositories/OrganizationRepository.js';
+import { ProjectRepository } from './repositories/ProjectRepository.js';
 import type { Env } from './config/index.js';
 
 export interface AppOptions {
@@ -208,7 +211,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       // Initialize API token service for dual-auth support
       // This allows routes to authenticate with both JWT and API tokens (sa_live_*/sa_test_*)
       const apiTokenRepository = new ApiTokenRepository(app.db);
-      app.apiTokenService = new ApiTokenService(apiTokenRepository);
+      const organizationRepository = new OrganizationRepository(app.db);
+      const projectRepository = new ProjectRepository(app.db);
+      app.apiTokenService = new ApiTokenService(apiTokenRepository, {
+        organizationRepository,
+        projectRepository,
+      });
 
       // Register all v1 API routes under /api/v1 prefix
       await app.register(
@@ -234,6 +242,15 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
             prefix: '/tokens',
             db: app.db!,
             maxTokensPerUser: 10,
+          });
+
+          // Organization routes
+          await v1App.register(organizationRoutes, {
+            prefix: '/organizations',
+            db: app.db!,
+            emailService,
+            appBaseUrl: env.APP_BASE_URL,
+            inviteExpiryHours: 72,
           });
 
           // Project routes
