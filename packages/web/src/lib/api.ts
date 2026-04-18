@@ -648,6 +648,11 @@ export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost
 // Session expired callback type
 type SessionExpiredCallback = () => void;
 
+interface RequestAuthOptions {
+  skipSessionExpiry?: boolean;
+  allowRefresh?: boolean;
+}
+
 class ApiClient {
   private accessToken: string | null = null;
   private refreshPromise: Promise<string | null> | null = null;
@@ -712,15 +717,29 @@ class ApiClient {
     return !!this.accessToken;
   }
 
+  private async parseApiError(
+    response: Response,
+    fallback: ApiError['error']
+  ): Promise<ApiClientError> {
+    const errorData = await response.json().catch(() => ({ error: fallback }));
+    if (errorData.error) {
+      return new ApiClientError(errorData.error);
+    }
+
+    return new ApiClientError(fallback);
+  }
+
   /**
    * Make an API request with automatic token refresh
-   * @param skipSessionExpiry - If true, don't treat 401 as session expiry (for login/register)
+   * @param authOptions.skipSessionExpiry - If true, don't redirect on auth failure
+   * @param authOptions.allowRefresh - If true, attempt refresh token recovery on 401 responses
    */
   private async request<T>(
     endpoint: string,
     options: RequestInit = {},
-    skipSessionExpiry = false
+    authOptions: RequestAuthOptions = {}
   ): Promise<T> {
+    const { skipSessionExpiry = false, allowRefresh = true } = authOptions;
     const url = `${API_BASE_URL}${endpoint}`;
 
     const headers: HeadersInit = {
@@ -744,49 +763,37 @@ class ApiClient {
 
     // Handle 401 - try to refresh token
     if (response.status === 401) {
-      // For login/register, don't treat as session expiry - just throw the error
-      if (skipSessionExpiry) {
-        const errorData = await response.json().catch(() => ({
-          error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' },
-        }));
-        if (errorData.error) {
-          throw new ApiClientError(errorData.error);
-        }
-        throw new ApiClientError({
-          code: 'INVALID_CREDENTIALS',
-          message: 'Invalid email or password',
-        });
-      }
+      if (allowRefresh) {
+        const newToken = await this.refreshAccessToken();
+        if (newToken) {
+          // Retry the request with new token
+          (headers as Record<string, string>)['Authorization'] = `Bearer ${newToken}`;
+          const retryResponse = await fetch(url, {
+            ...options,
+            headers,
+            credentials: 'include',
+          });
 
-      // If we have no access token, session is already expired
-      if (!this.accessToken) {
-        this.notifySessionExpired();
-        return new Promise<T>(() => {});
-      }
-
-      const newToken = await this.refreshAccessToken();
-      if (newToken) {
-        // Retry the request with new token
-        (headers as Record<string, string>)['Authorization'] = `Bearer ${newToken}`;
-        const retryResponse = await fetch(url, {
-          ...options,
-          headers,
-          credentials: 'include',
-        });
-
-        if (!retryResponse.ok) {
-          const errorData = await retryResponse.json();
-          if (errorData.error) {
-            throw new ApiClientError(errorData.error);
+          if (!retryResponse.ok) {
+            throw await this.parseApiError(retryResponse, {
+              code: 'UNKNOWN_ERROR',
+              message: 'Request failed',
+            });
           }
-          throw new ApiClientError({ code: 'UNKNOWN_ERROR', message: 'Request failed' });
-        }
 
-        const result = (await retryResponse.json()) as ApiResponse<T>;
-        if (result.success === false) {
-          throw new ApiClientError(result.error);
+          const result = (await retryResponse.json()) as ApiResponse<T>;
+          if (result.success === false) {
+            throw new ApiClientError(result.error);
+          }
+          return result.data;
         }
-        return result.data;
+      }
+
+      if (skipSessionExpiry) {
+        throw await this.parseApiError(response, {
+          code: 'UNAUTHORIZED',
+          message: 'Authentication required',
+        });
       } else {
         // Refresh failed, clear token and notify listeners
         this.setAccessToken(null);
@@ -798,13 +805,10 @@ class ApiClient {
     }
 
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({
-        error: { code: 'UNKNOWN_ERROR', message: 'Request failed' },
-      }));
-      if (errorData.error) {
-        throw new ApiClientError(errorData.error);
-      }
-      throw new ApiClientError({ code: 'UNKNOWN_ERROR', message: 'Request failed' });
+      throw await this.parseApiError(response, {
+        code: 'UNKNOWN_ERROR',
+        message: 'Request failed',
+      });
     }
 
     // Handle 204 No Content
@@ -899,7 +903,10 @@ class ApiClient {
         method: 'POST',
         body: JSON.stringify(data),
       },
-      true // Skip session expiry handling for login
+      {
+        skipSessionExpiry: true,
+        allowRefresh: false,
+      }
     );
     // Token is already set in cookie by server, also store accessToken for API calls
     this.setAccessToken(response.tokens.accessToken);
@@ -925,6 +932,28 @@ class ApiClient {
   async getCurrentUser(): Promise<User> {
     const response = await this.request<{ user: User }>('/api/v1/auth/me');
     return response.user;
+  }
+
+  /**
+   * Restore the authenticated session from either the in-memory/local access token
+   * or the long-lived refresh token cookie.
+   */
+  async restoreSession(): Promise<User | null> {
+    try {
+      const response = await this.request<{ user: User }>(
+        '/api/v1/auth/me',
+        {},
+        { skipSessionExpiry: true }
+      );
+      return response.user;
+    } catch (error) {
+      if (error instanceof ApiClientError) {
+        this.setAccessToken(null);
+        return null;
+      }
+
+      throw error;
+    }
   }
 
   /**

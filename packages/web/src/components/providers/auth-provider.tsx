@@ -94,25 +94,24 @@ function AuthProviderContent({ children }: AuthProviderProps) {
   // Initialize auth state on mount
   React.useEffect(() => {
     const initAuth = async () => {
-      // Check if we have a token
-      if (api.isAuthenticated()) {
-        try {
-          const user = await api.getCurrentUser();
+      try {
+        const user = await api.restoreSession();
+
+        if (user) {
           setState({
             user,
             isLoading: false,
             isAuthenticated: true,
           });
-        } catch {
-          // Token is invalid, clear it
-          api.setAccessToken(null);
-          setState({
-            user: null,
-            isLoading: false,
-            isAuthenticated: false,
-          });
+          return;
         }
-      } else {
+
+        setState({
+          user: null,
+          isLoading: false,
+          isAuthenticated: false,
+        });
+      } catch {
         setState({
           user: null,
           isLoading: false,
@@ -206,13 +205,22 @@ function AuthProviderContent({ children }: AuthProviderProps) {
 
   // Refresh user data
   const refreshUser = React.useCallback(async () => {
-    if (!api.isAuthenticated()) return;
-
     try {
-      const user = await api.getCurrentUser();
+      const user = await api.restoreSession();
+
+      if (!user) {
+        setState({
+          user: null,
+          isLoading: false,
+          isAuthenticated: false,
+        });
+        return;
+      }
+
       setState((prev) => ({
         ...prev,
         user,
+        isAuthenticated: true,
       }));
     } catch {
       // Token might be invalid, trigger logout
