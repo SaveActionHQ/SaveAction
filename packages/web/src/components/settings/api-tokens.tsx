@@ -727,7 +727,7 @@ export function ApiTokensSettings({ organization }: ApiTokensSettingsProps) {
           setShowCreateDialog(false);
           setFormData(INITIAL_FORM_DATA);
         }}
-        className="max-w-2xl"
+        className="max-w-2xl max-h-[90vh] overflow-y-auto"
       >
         <DialogHeader
           onClose={() => {

@@ -372,10 +372,8 @@ export class WebhookService {
     }
 
     const payload = {
-      id: randomBytes(8).toString('hex'),
-      event: 'ping',
-      createdAt: new Date().toISOString(),
-      data: { webhookId, message: 'This is a test delivery from SaveAction' },
+      webhookId,
+      message: 'This is a test delivery from SaveAction',
     };
 
     return this._deliver(webhook, 'ping', null, payload, 1, false);
@@ -389,10 +387,8 @@ export class WebhookService {
     if (!webhook || webhook.orgId !== orgId) throw WebhookErrors.NOT_FOUND;
 
     const payload = {
-      id: randomBytes(8).toString('hex'),
-      event: 'ping',
-      createdAt: new Date().toISOString(),
-      data: { webhookId, message: 'This is a test delivery from SaveAction' },
+      webhookId,
+      message: 'This is a test delivery from SaveAction',
     };
 
     return this._deliver(webhook, 'ping', null, payload, 1, false);

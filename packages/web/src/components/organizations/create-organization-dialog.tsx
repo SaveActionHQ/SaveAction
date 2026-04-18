@@ -97,8 +97,11 @@ export function CreateOrganizationDialog({ open, onClose, onCreated }: CreateOrg
       });
       await refreshProjects();
       success('Organization created', `${organization.name} is ready.`);
-      onCreated?.(organization);
-      onClose();
+      if (onCreated) {
+        onCreated(organization);
+      } else {
+        onClose();
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';
       setCreateError(message);

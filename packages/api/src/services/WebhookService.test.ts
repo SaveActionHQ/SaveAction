@@ -348,6 +348,29 @@ describe('WebhookService', () => {
         expect.objectContaining({ method: 'POST' })
       );
     });
+
+    it('should send ping payload data without a nested event envelope', async () => {
+      let capturedBody = '';
+      global.fetch = vi.fn().mockImplementation((_url: string, opts: RequestInit) => {
+        capturedBody = String(opts.body ?? '');
+        return Promise.resolve({
+          status: 200,
+          text: vi.fn().mockResolvedValue('ok'),
+          headers: { forEach: vi.fn() },
+        });
+      });
+
+      await service.testDelivery('user-123', 'wh-123');
+
+      const parsedBody = JSON.parse(capturedBody) as {
+        event: string;
+        data: { webhookId: string; message: string };
+      };
+
+      expect(parsedBody.event).toBe('ping');
+      expect(parsedBody.data.webhookId).toBe('wh-123');
+      expect(parsedBody.data.message).toBe('This is a test delivery from SaveAction');
+    });
   });
 
   // ── HMAC signature ───────────────────────────────────────────────────────

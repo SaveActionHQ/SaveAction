@@ -454,13 +454,21 @@ export function createTestRunProcessor(
     runId: string,
     userId: string
   ): Promise<{ userId: string; orgId?: string }> {
-    const run = await runRepository.findById(runId);
-    if (!run) {
+    try {
+      const run = await runRepository.findById(runId);
+      if (!run?.projectId) {
+        return { userId };
+      }
+
+      const project = await projectRepository.findById(run.projectId);
+      return project?.orgId ? { userId, orgId: project.orgId } : { userId };
+    } catch (error) {
+      console.warn(
+        `[Worker] Failed to resolve webhook scope for run ${runId}, falling back to personal scope`,
+        error
+      );
       return { userId };
     }
-
-    const project = await projectRepository.findById(run.projectId);
-    return project?.orgId ? { userId, orgId: project.orgId } : { userId };
   }
 
   // Create progress publisher if Redis is available

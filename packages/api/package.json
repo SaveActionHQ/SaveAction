@@ -15,6 +15,7 @@
     "build": "tsc",
     "dev": "concurrently -k -n API,WORKER -c blue,magenta \"tsx watch src/server.ts\" \"tsx watch src/worker.ts\"",
     "dev:api": "tsx watch src/server.ts",
+    "dev:e2e:api": "pnpm db:migrate:run && pnpm dev:api",
     "dev:worker": "tsx watch src/worker.ts",
     "start": "node dist/server.js",
     "start:worker": "node dist/worker.js",
