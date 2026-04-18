@@ -11,6 +11,7 @@ import type { SafeWebhook, SafeWebhookDelivery } from '../repositories/WebhookRe
 const createMockWebhook = (overrides: Partial<SafeWebhook> = {}): SafeWebhook => ({
   id: 'wh-123',
   userId: 'user-123',
+  orgId: null,
   name: 'My Webhook',
   url: 'https://example.com/webhook',
   secret: 'secret-abc',
@@ -62,41 +63,39 @@ const createMockDelivery = (overrides: Partial<SafeWebhookDelivery> = {}): SafeW
 const createMockRepo = () => ({
   create: vi.fn().mockResolvedValue(createMockWebhook()),
   findById: vi.fn().mockResolvedValue(createMockWebhook()),
-  list: vi
-    .fn()
-    .mockResolvedValue({
-      data: [createMockWebhook()],
-      pagination: {
-        page: 1,
-        limit: 20,
-        total: 1,
-        totalPages: 1,
-        hasNext: false,
-        hasPrevious: false,
-      },
-    }),
+  list: vi.fn().mockResolvedValue({
+    data: [createMockWebhook()],
+    pagination: {
+      page: 1,
+      limit: 20,
+      total: 1,
+      totalPages: 1,
+      hasNext: false,
+      hasPrevious: false,
+    },
+  }),
   countByUser: vi.fn().mockResolvedValue(0),
+  countByOrganization: vi.fn().mockResolvedValue(0),
   update: vi.fn().mockResolvedValue(createMockWebhook()),
   softDelete: vi.fn().mockResolvedValue(true),
   findMatchingWebhooks: vi.fn().mockResolvedValue([createMockWebhook()]),
+  findMatchingOrganizationWebhooks: vi.fn().mockResolvedValue([]),
   incrementDeliveryStats: vi.fn().mockResolvedValue(undefined),
   recordCircuitBreakerFailure: vi.fn().mockResolvedValue(false),
   resetCircuitBreaker: vi.fn().mockResolvedValue(undefined),
   createDelivery: vi.fn().mockResolvedValue(createMockDelivery()),
   updateDelivery: vi.fn().mockResolvedValue(undefined),
-  listDeliveries: vi
-    .fn()
-    .mockResolvedValue({
-      data: [createMockDelivery()],
-      pagination: {
-        page: 1,
-        limit: 20,
-        total: 1,
-        totalPages: 1,
-        hasNext: false,
-        hasPrevious: false,
-      },
-    }),
+  listDeliveries: vi.fn().mockResolvedValue({
+    data: [createMockDelivery()],
+    pagination: {
+      page: 1,
+      limit: 20,
+      total: 1,
+      totalPages: 1,
+      hasNext: false,
+      hasPrevious: false,
+    },
+  }),
   findDeliveryById: vi.fn().mockResolvedValue(createMockDelivery()),
 });
 
@@ -179,6 +178,18 @@ describe('WebhookService', () => {
         service.create('user-123', { name: '', url: 'https://example.com/webhook' })
       ).rejects.toThrow();
     });
+
+    it('should create an organization webhook', async () => {
+      await service.createForOrganization('user-123', 'org-123', {
+        name: 'Org Webhook',
+        url: 'https://example.com/org-webhook',
+      });
+
+      expect(mockRepo.countByOrganization).toHaveBeenCalledWith('org-123');
+      expect(mockRepo.create).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: 'user-123', orgId: 'org-123', name: 'Org Webhook' })
+      );
+    });
   });
 
   // ── list ─────────────────────────────────────────────────────────────────
@@ -225,6 +236,22 @@ describe('WebhookService', () => {
       await expect(service.getById('user-123', 'wh-123')).rejects.toMatchObject({
         code: 'NOT_AUTHORIZED',
       });
+    });
+
+    it('should throw NOT_AUTHORIZED when accessed through personal scope for an org webhook', async () => {
+      mockRepo.findById.mockResolvedValue(createMockWebhook({ orgId: 'org-123' }));
+
+      await expect(service.getById('user-123', 'wh-123')).rejects.toMatchObject({
+        code: 'NOT_AUTHORIZED',
+      });
+    });
+
+    it('should return an org webhook for the matching organization scope', async () => {
+      mockRepo.findById.mockResolvedValue(createMockWebhook({ orgId: 'org-123' }));
+
+      const result = await service.getByIdForOrganization('org-123', 'wh-123');
+
+      expect(result.id).toBe('wh-123');
     });
   });
 
@@ -385,6 +412,29 @@ describe('WebhookService', () => {
       expect(() => {
         service.dispatchEvent('user-123', 'run.passed', 'run-456', {});
       }).not.toThrow();
+    });
+
+    it('should dispatch to organization webhooks when org scope is provided', async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        status: 200,
+        text: vi.fn().mockResolvedValue(''),
+        headers: { forEach: vi.fn() },
+      });
+
+      service.dispatchScopedEvent(
+        { userId: 'user-123', orgId: 'org-123' },
+        'run.passed',
+        'run-456',
+        { run: { id: 'run-456' } }
+      );
+
+      await new Promise((r) => setTimeout(r, 0));
+
+      expect(mockRepo.findMatchingWebhooks).toHaveBeenCalledWith('user-123', 'run.passed');
+      expect(mockRepo.findMatchingOrganizationWebhooks).toHaveBeenCalledWith(
+        'org-123',
+        'run.passed'
+      );
     });
   });
 

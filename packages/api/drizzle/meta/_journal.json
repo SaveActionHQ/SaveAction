@@ -64,6 +64,13 @@
       "when": 1776445880833,
       "tag": "0008_clear_arclight",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1776494754965,
+      "tag": "0009_tiresome_pestilence",
+      "breakpoints": true
     }
   ]
 }

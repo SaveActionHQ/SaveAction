@@ -15,6 +15,7 @@ import type { TestRunJobData, TestRunJobResult, BrowserRunResult } from './types
 import type { Database } from '../db/index.js';
 import { WebhookRepository } from '../repositories/WebhookRepository.js';
 import { WebhookService } from '../services/WebhookService.js';
+import { ProjectRepository } from '../repositories/ProjectRepository.js';
 import { RunRepository } from '../repositories/RunRepository.js';
 import { RecordingRepository } from '../repositories/RecordingRepository.js';
 import { RunBrowserResultRepository } from '../repositories/RunBrowserResultRepository.js';
@@ -436,6 +437,7 @@ export function createTestRunProcessor(
     options.webhookService ?? new WebhookService(new WebhookRepository(db));
 
   const runRepository = new RunRepository(db);
+  const projectRepository = new ProjectRepository(db);
   const recordingRepository = new RecordingRepository(db);
   const browserResultRepository = new RunBrowserResultRepository(db);
   const scheduleRepository = new ScheduleRepository(db);
@@ -447,6 +449,19 @@ export function createTestRunProcessor(
     testRepository,
     testSuiteRepository
   );
+
+  async function getRunWebhookScope(
+    runId: string,
+    userId: string
+  ): Promise<{ userId: string; orgId?: string }> {
+    const run = await runRepository.findById(runId);
+    if (!run) {
+      return { userId };
+    }
+
+    const project = await projectRepository.findById(run.projectId);
+    return project?.orgId ? { userId, orgId: project.orgId } : { userId };
+  }
 
   // Create progress publisher if Redis is available
   const progressPublisher = redis ? new RunProgressPublisher(redis) : undefined;
@@ -896,7 +911,8 @@ export function createTestRunProcessor(
       }
 
       // Dispatch webhook events (fire-and-forget)
-      webhookService?.dispatchEvent(userId, 'run.completed', runId, {
+      const webhookScope = await getRunWebhookScope(runId, userId);
+      webhookService?.dispatchScopedEvent(webhookScope, 'run.completed', runId, {
         run: {
           id: runId,
           status: result.status,
@@ -906,7 +922,7 @@ export function createTestRunProcessor(
         },
       });
       if (result.status === 'passed' || result.status === 'failed') {
-        webhookService?.dispatchEvent(userId, `run.${result.status}`, runId, {
+        webhookService?.dispatchScopedEvent(webhookScope, `run.${result.status}`, runId, {
           run: {
             id: runId,
             status: result.status,
@@ -967,15 +983,16 @@ export function createTestRunProcessor(
 
       // Dispatch webhook events (fire-and-forget)
       const recordingRunFinalStatus = isCancelled ? 'cancelled' : 'failed';
-      webhookService?.dispatchEvent(userId, 'run.completed', runId, {
+      const recordingWebhookScope = await getRunWebhookScope(runId, userId);
+      webhookService?.dispatchScopedEvent(recordingWebhookScope, 'run.completed', runId, {
         run: { id: runId, status: recordingRunFinalStatus, durationMs: duration },
       });
       if (isCancelled) {
-        webhookService?.dispatchEvent(userId, 'run.cancelled', runId, {
+        webhookService?.dispatchScopedEvent(recordingWebhookScope, 'run.cancelled', runId, {
           run: { id: runId, status: 'cancelled', durationMs: duration },
         });
       } else {
-        webhookService?.dispatchEvent(userId, 'run.failed', runId, {
+        webhookService?.dispatchScopedEvent(recordingWebhookScope, 'run.failed', runId, {
           run: { id: runId, status: 'failed', durationMs: duration, errorMessage },
         });
       }
@@ -1373,7 +1390,8 @@ export function createTestRunProcessor(
       }
 
       // Dispatch webhook events (fire-and-forget)
-      webhookService?.dispatchEvent(userId, 'run.completed', runId, {
+      const multiBrowserWebhookScope = await getRunWebhookScope(runId, userId);
+      webhookService?.dispatchScopedEvent(multiBrowserWebhookScope, 'run.completed', runId, {
         run: {
           id: runId,
           status: overallStatus,
@@ -1384,16 +1402,21 @@ export function createTestRunProcessor(
         test: testId ? { id: testId, name: testRecord.name } : null,
       });
       if (overallStatus === 'passed' || overallStatus === 'failed') {
-        webhookService?.dispatchEvent(userId, `run.${overallStatus}`, runId, {
-          run: {
-            id: runId,
-            status: overallStatus,
-            durationMs: totalDuration,
-            actionsExecuted: totalActionsExecuted,
-            actionsFailed: totalActionsFailed,
-          },
-          test: testId ? { id: testId, name: testRecord.name } : null,
-        });
+        webhookService?.dispatchScopedEvent(
+          multiBrowserWebhookScope,
+          `run.${overallStatus}`,
+          runId,
+          {
+            run: {
+              id: runId,
+              status: overallStatus,
+              durationMs: totalDuration,
+              actionsExecuted: totalActionsExecuted,
+              actionsFailed: totalActionsFailed,
+            },
+            test: testId ? { id: testId, name: testRecord.name } : null,
+          }
+        );
       }
 
       await job.updateProgress(100);
@@ -1456,15 +1479,16 @@ export function createTestRunProcessor(
 
       // Dispatch webhook events (fire-and-forget)
       const testRunFinalStatus = isCancelled ? 'cancelled' : 'failed';
-      webhookService?.dispatchEvent(userId, 'run.completed', runId, {
+      const testWebhookScope = await getRunWebhookScope(runId, userId);
+      webhookService?.dispatchScopedEvent(testWebhookScope, 'run.completed', runId, {
         run: { id: runId, status: testRunFinalStatus, durationMs: duration },
       });
       if (isCancelled) {
-        webhookService?.dispatchEvent(userId, 'run.cancelled', runId, {
+        webhookService?.dispatchScopedEvent(testWebhookScope, 'run.cancelled', runId, {
           run: { id: runId, status: 'cancelled', durationMs: duration },
         });
       } else {
-        webhookService?.dispatchEvent(userId, 'run.failed', runId, {
+        webhookService?.dispatchScopedEvent(testWebhookScope, 'run.failed', runId, {
           run: { id: runId, status: 'failed', durationMs: duration, errorMessage },
         });
       }

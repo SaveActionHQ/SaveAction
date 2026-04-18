@@ -560,6 +560,7 @@ export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
 export interface Webhook {
   id: string;
   userId: string;
+  orgId?: string | null;
   name: string;
   url: string;
   secret: string;
@@ -1902,6 +1903,119 @@ class ApiClient {
   async redeliverWebhook(webhookId: string, deliveryId: string): Promise<WebhookDelivery> {
     return this.request<WebhookDelivery>(
       `/api/v1/webhooks/${webhookId}/deliveries/${deliveryId}/redeliver`,
+      { method: 'POST' }
+    );
+  }
+
+  async listOrganizationWebhooks(
+    orgId: string,
+    params?: {
+      status?: 'active' | 'paused' | 'suspended';
+      page?: number;
+      limit?: number;
+    }
+  ): Promise<PaginatedResponse<Webhook>> {
+    const searchParams = new URLSearchParams();
+    if (params?.status) searchParams.set('status', params.status);
+    if (params?.page) searchParams.set('page', params.page.toString());
+    if (params?.limit) searchParams.set('limit', params.limit.toString());
+    const query = searchParams.toString();
+
+    return this.request<PaginatedResponse<Webhook>>(
+      `/api/v1/organizations/${orgId}/webhooks${query ? `?${query}` : ''}`
+    );
+  }
+
+  async getOrganizationWebhook(orgId: string, id: string): Promise<Webhook> {
+    return this.request<Webhook>(`/api/v1/organizations/${orgId}/webhooks/${id}`);
+  }
+
+  async createOrganizationWebhook(
+    orgId: string,
+    data: {
+      name: string;
+      url: string;
+      description?: string;
+      secret?: string;
+      events?: WebhookEventType[];
+      maxRetries?: number;
+      retryDelayMs?: number;
+      timeoutMs?: number;
+      suspendAfterFailures?: number;
+    }
+  ): Promise<Webhook> {
+    return this.request<Webhook>(`/api/v1/organizations/${orgId}/webhooks`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateOrganizationWebhook(
+    orgId: string,
+    id: string,
+    data: {
+      name?: string;
+      url?: string;
+      description?: string;
+      secret?: string;
+      events?: WebhookEventType[];
+      status?: 'active' | 'paused';
+      maxRetries?: number;
+      retryDelayMs?: number;
+      timeoutMs?: number;
+      suspendAfterFailures?: number;
+    }
+  ): Promise<Webhook> {
+    return this.request<Webhook>(`/api/v1/organizations/${orgId}/webhooks/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteOrganizationWebhook(orgId: string, id: string): Promise<void> {
+    return this.request<void>(`/api/v1/organizations/${orgId}/webhooks/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async testOrganizationWebhookDelivery(orgId: string, id: string): Promise<WebhookDelivery> {
+    return this.request<WebhookDelivery>(`/api/v1/organizations/${orgId}/webhooks/${id}/test`, {
+      method: 'POST',
+    });
+  }
+
+  async listOrganizationWebhookDeliveries(
+    orgId: string,
+    id: string,
+    params?: { page?: number; limit?: number }
+  ): Promise<PaginatedResponse<WebhookDelivery>> {
+    const searchParams = new URLSearchParams();
+    if (params?.page) searchParams.set('page', params.page.toString());
+    if (params?.limit) searchParams.set('limit', params.limit.toString());
+    const query = searchParams.toString();
+
+    return this.request<PaginatedResponse<WebhookDelivery>>(
+      `/api/v1/organizations/${orgId}/webhooks/${id}/deliveries${query ? `?${query}` : ''}`
+    );
+  }
+
+  async getOrganizationWebhookDelivery(
+    orgId: string,
+    webhookId: string,
+    deliveryId: string
+  ): Promise<WebhookDelivery> {
+    return this.request<WebhookDelivery>(
+      `/api/v1/organizations/${orgId}/webhooks/${webhookId}/deliveries/${deliveryId}`
+    );
+  }
+
+  async redeliverOrganizationWebhook(
+    orgId: string,
+    webhookId: string,
+    deliveryId: string
+  ): Promise<WebhookDelivery> {
+    return this.request<WebhookDelivery>(
+      `/api/v1/organizations/${orgId}/webhooks/${webhookId}/deliveries/${deliveryId}/redeliver`,
       { method: 'POST' }
     );
   }

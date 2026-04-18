@@ -16,6 +16,7 @@ import {
   Settings2,
   Trash2,
   Users,
+  Webhook,
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -32,7 +33,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Select } from '@/components/ui/select';
-import { ApiTokensSettings } from '@/components/settings';
+import { ApiTokensSettings, WebhooksSettings } from '@/components/settings';
 import { useProjects, type Workspace } from '@/components/providers/project-provider';
 import { useAuth } from '@/components/providers/auth-provider';
 import { useToast } from '@/components/providers/toast-provider';
@@ -51,13 +52,14 @@ import {
 } from '@/lib/hooks';
 import { getProjectAccessLabel } from '@/lib/utils';
 
-type OrganizationTab = 'projects' | 'members' | 'invitations' | 'tokens' | 'settings';
+type OrganizationTab = 'projects' | 'members' | 'invitations' | 'tokens' | 'webhooks' | 'settings';
 
 const tabs: Array<{ id: OrganizationTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { id: 'projects', label: 'Projects', icon: FolderOpen },
   { id: 'members', label: 'Members', icon: Users },
   { id: 'invitations', label: 'Invitations', icon: MailPlus },
   { id: 'tokens', label: 'API Tokens', icon: Key },
+  { id: 'webhooks', label: 'Webhooks', icon: Webhook },
   { id: 'settings', label: 'Settings', icon: Settings2 },
 ];
 
@@ -896,6 +898,10 @@ export function OrganizationDetailPage() {
                 slug: organization.slug,
               }}
             />
+          ) : null}
+
+          {activeTab === 'webhooks' ? (
+            <WebhooksSettings organizationId={organization.id} />
           ) : null}
         </section>
       </div>

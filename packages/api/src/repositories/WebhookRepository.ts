@@ -21,6 +21,7 @@ import type { Database } from '../db/index.js';
 
 export interface WebhookCreateData {
   userId: string;
+  orgId?: string | null;
   name: string;
   url: string;
   secret: string;
@@ -47,7 +48,8 @@ export interface WebhookUpdateData {
 }
 
 export interface WebhookListFilters {
-  userId: string;
+  userId?: string;
+  orgId?: string;
   status?: WebhookStatus;
 }
 
@@ -74,6 +76,7 @@ export interface PaginatedResult<T> {
 export interface SafeWebhook {
   id: string;
   userId: string;
+  orgId: string | null;
   name: string;
   url: string;
   secret: string;
@@ -129,6 +132,7 @@ function toSafeWebhook(w: Webhook): SafeWebhook {
   return {
     id: w.id,
     userId: w.userId,
+    orgId: w.orgId ?? null,
     name: w.name,
     url: w.url,
     secret: w.secret,
@@ -183,12 +187,25 @@ function toSafeDelivery(d: WebhookDelivery): SafeWebhookDelivery {
 export class WebhookRepository {
   constructor(private readonly db: Database) {}
 
+  private buildScopeCondition(scope: Pick<WebhookListFilters, 'userId' | 'orgId'>) {
+    if (scope.orgId) {
+      return eq(webhooks.orgId, scope.orgId);
+    }
+
+    if (scope.userId) {
+      return and(eq(webhooks.userId, scope.userId), isNull(webhooks.orgId));
+    }
+
+    throw new Error('Webhook scope is required');
+  }
+
   /**
    * Create a new webhook
    */
   async create(data: WebhookCreateData): Promise<SafeWebhook> {
     const newWebhook: NewWebhook = {
       userId: data.userId,
+      orgId: data.orgId ?? null,
       name: data.name,
       url: data.url,
       secret: data.secret,
@@ -230,7 +247,7 @@ export class WebhookRepository {
     const limit = Math.min(pagination?.limit ?? 20, 100);
     const offset = (page - 1) * limit;
 
-    const conditions = [eq(webhooks.userId, filters.userId), isNull(webhooks.deletedAt)];
+    const conditions = [this.buildScopeCondition(filters), isNull(webhooks.deletedAt)];
 
     if (filters.status) {
       conditions.push(eq(webhooks.status, filters.status));
@@ -275,7 +292,19 @@ export class WebhookRepository {
     const [result] = await this.db
       .select({ count: sql<string>`COUNT(*)` })
       .from(webhooks)
-      .where(and(eq(webhooks.userId, userId), isNull(webhooks.deletedAt)));
+      .where(and(eq(webhooks.userId, userId), isNull(webhooks.orgId), isNull(webhooks.deletedAt)));
+
+    return parseInt(result?.count ?? '0', 10);
+  }
+
+  /**
+   * Count active (non-deleted) webhooks for an organization
+   */
+  async countByOrganization(orgId: string): Promise<number> {
+    const [result] = await this.db
+      .select({ count: sql<string>`COUNT(*)` })
+      .from(webhooks)
+      .where(and(eq(webhooks.orgId, orgId), isNull(webhooks.deletedAt)));
 
     return parseInt(result?.count ?? '0', 10);
   }
@@ -334,10 +363,35 @@ export class WebhookRepository {
       .select()
       .from(webhooks)
       .where(
-        and(eq(webhooks.userId, userId), eq(webhooks.status, 'active'), isNull(webhooks.deletedAt))
+        and(
+          eq(webhooks.userId, userId),
+          isNull(webhooks.orgId),
+          eq(webhooks.status, 'active'),
+          isNull(webhooks.deletedAt)
+        )
       );
 
     // Filter in-process: events array contains eventType (or is empty = subscribe to all)
+    return rows
+      .filter((w) => {
+        const events = w.events as string[] | null;
+        if (!events || events.length === 0) return true;
+        return events.includes(eventType);
+      })
+      .map(toSafeWebhook);
+  }
+
+  /**
+   * Find all active webhooks for an organization that subscribe to a given event type.
+   */
+  async findMatchingOrganizationWebhooks(orgId: string, eventType: string): Promise<SafeWebhook[]> {
+    const rows = await this.db
+      .select()
+      .from(webhooks)
+      .where(
+        and(eq(webhooks.orgId, orgId), eq(webhooks.status, 'active'), isNull(webhooks.deletedAt))
+      );
+
     return rows
       .filter((w) => {
         const events = w.events as string[] | null;

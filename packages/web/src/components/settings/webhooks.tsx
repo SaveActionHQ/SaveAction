@@ -379,9 +379,10 @@ interface DeliveriesDialogProps {
   open: boolean;
   onClose: () => void;
   webhook: Webhook;
+  organizationId?: string;
 }
 
-function DeliveriesDialog({ open, onClose, webhook }: DeliveriesDialogProps) {
+function DeliveriesDialog({ open, onClose, webhook, organizationId }: DeliveriesDialogProps) {
   const { success: showSuccess, error: showError } = useToast();
   const [deliveries, setDeliveries] = React.useState<WebhookDelivery[]>([]);
   const [loading, setLoading] = React.useState(false);
@@ -397,7 +398,9 @@ function DeliveriesDialog({ open, onClose, webhook }: DeliveriesDialogProps) {
   async function loadDeliveries() {
     setLoading(true);
     try {
-      const res: PaginatedResponse<WebhookDelivery> = await api.listWebhookDeliveries(webhook.id, { limit: 20 });
+      const res: PaginatedResponse<WebhookDelivery> = organizationId
+        ? await api.listOrganizationWebhookDeliveries(organizationId, webhook.id, { limit: 20 })
+        : await api.listWebhookDeliveries(webhook.id, { limit: 20 });
       setDeliveries(res.data);
     } catch {
       showError('Failed to load deliveries');
@@ -409,7 +412,11 @@ function DeliveriesDialog({ open, onClose, webhook }: DeliveriesDialogProps) {
   async function handleRedeliver(delivery: WebhookDelivery) {
     setRedelivering(delivery.id);
     try {
-      await api.redeliverWebhook(webhook.id, delivery.id);
+      if (organizationId) {
+        await api.redeliverOrganizationWebhook(organizationId, webhook.id, delivery.id);
+      } else {
+        await api.redeliverWebhook(webhook.id, delivery.id);
+      }
       showSuccess('Redelivery queued');
       void loadDeliveries();
     } catch {
@@ -612,7 +619,7 @@ function WebhookCard({
 // Main WebhooksSettings
 // ============================================================
 
-export function WebhooksSettings() {
+export function WebhooksSettings({ organizationId }: { organizationId?: string }) {
   const { success: showSuccess, error: showError } = useToast();
   const [webhooks, setWebhooks] = React.useState<Webhook[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -636,19 +643,21 @@ export function WebhooksSettings() {
 
   React.useEffect(() => {
     void loadWebhooks();
-  }, []);
+  }, [organizationId]);
 
-  async function loadWebhooks() {
+  const loadWebhooks = React.useEffectEvent(async () => {
     setLoading(true);
     try {
-      const res = await api.listWebhooks({ limit: 50 });
+      const res = organizationId
+        ? await api.listOrganizationWebhooks(organizationId, { limit: 50 })
+        : await api.listWebhooks({ limit: 50 });
       setWebhooks(res.data);
     } catch {
       showError('Failed to load webhooks');
     } finally {
       setLoading(false);
     }
-  }
+  });
 
   // ---- Create / Edit ----
   function openCreate() {
@@ -665,23 +674,39 @@ export function WebhooksSettings() {
     setSavingForm(true);
     try {
       if (editingWebhook) {
-        const updated = await api.updateWebhook(editingWebhook.id, {
-          name: data.name,
-          url: data.url,
-          description: data.description || undefined,
-          secret: data.secret || undefined,
-          events: data.events,
-        });
+        const updated = organizationId
+          ? await api.updateOrganizationWebhook(organizationId, editingWebhook.id, {
+              name: data.name,
+              url: data.url,
+              description: data.description || undefined,
+              secret: data.secret || undefined,
+              events: data.events,
+            })
+          : await api.updateWebhook(editingWebhook.id, {
+              name: data.name,
+              url: data.url,
+              description: data.description || undefined,
+              secret: data.secret || undefined,
+              events: data.events,
+            });
         setWebhooks((prev) => prev.map((w) => (w.id === updated.id ? updated : w)));
         showSuccess('Webhook updated');
       } else {
-        const created = await api.createWebhook({
-          name: data.name,
-          url: data.url,
-          description: data.description || undefined,
-          secret: data.secret || undefined,
-          events: data.events,
-        });
+        const created = organizationId
+          ? await api.createOrganizationWebhook(organizationId, {
+              name: data.name,
+              url: data.url,
+              description: data.description || undefined,
+              secret: data.secret || undefined,
+              events: data.events,
+            })
+          : await api.createWebhook({
+              name: data.name,
+              url: data.url,
+              description: data.description || undefined,
+              secret: data.secret || undefined,
+              events: data.events,
+            });
         setWebhooks((prev) => [created, ...prev]);
         showSuccess('Webhook created');
       }
@@ -704,7 +729,11 @@ export function WebhooksSettings() {
     if (!deletingWebhook) return;
     setDeleting(true);
     try {
-      await api.deleteWebhook(deletingWebhook.id);
+      if (organizationId) {
+        await api.deleteOrganizationWebhook(organizationId, deletingWebhook.id);
+      } else {
+        await api.deleteWebhook(deletingWebhook.id);
+      }
       setWebhooks((prev) => prev.filter((w) => w.id !== deletingWebhook.id));
       showSuccess('Webhook deleted');
       setConfirmDeleteOpen(false);
@@ -721,7 +750,9 @@ export function WebhooksSettings() {
     setTogglingId(webhook.id);
     try {
       const newStatus = webhook.status === 'paused' ? 'active' : 'paused';
-      const updated = await api.updateWebhook(webhook.id, { status: newStatus });
+      const updated = organizationId
+        ? await api.updateOrganizationWebhook(organizationId, webhook.id, { status: newStatus })
+        : await api.updateWebhook(webhook.id, { status: newStatus });
       setWebhooks((prev) => prev.map((w) => (w.id === updated.id ? updated : w)));
       showSuccess(`Webhook ${newStatus === 'active' ? 'resumed' : 'paused'}`);
     } catch {
@@ -735,7 +766,11 @@ export function WebhooksSettings() {
   async function handleTest(webhook: Webhook) {
     setTestingId(webhook.id);
     try {
-      await api.testWebhookDelivery(webhook.id);
+      if (organizationId) {
+        await api.testOrganizationWebhookDelivery(organizationId, webhook.id);
+      } else {
+        await api.testWebhookDelivery(webhook.id);
+      }
       showSuccess('Test delivery sent');
       // Refresh to update delivery stats
       void loadWebhooks();
@@ -829,6 +864,7 @@ export function WebhooksSettings() {
           open={!!deliveryWebhook}
           onClose={() => setDeliveryWebhook(undefined)}
           webhook={deliveryWebhook}
+          organizationId={organizationId}
         />
       )}
 

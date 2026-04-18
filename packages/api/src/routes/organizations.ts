@@ -11,6 +11,7 @@ import { ApiTokenRepository } from '../repositories/ApiTokenRepository.js';
 import { OrganizationRepository } from '../repositories/OrganizationRepository.js';
 import { ProjectRepository } from '../repositories/ProjectRepository.js';
 import { UserRepository } from '../repositories/UserRepository.js';
+import { WebhookRepository } from '../repositories/WebhookRepository.js';
 import {
   createTokenSchema,
   revokeTokenSchema,
@@ -18,6 +19,7 @@ import {
   type RevokeTokenRequest,
 } from '../auth/api-token-types.js';
 import { ApiTokenError, ApiTokenService } from '../services/ApiTokenService.js';
+import { WebhookError, WebhookService } from '../services/WebhookService.js';
 import {
   OrganizationError,
   OrganizationService,
@@ -37,6 +39,16 @@ interface OrganizationRoutesOptions {
 
 function handleOrganizationError(error: unknown, reply: FastifyReply): FastifyReply {
   if (error instanceof ApiTokenError) {
+    return reply.status(error.statusCode).send({
+      success: false,
+      error: {
+        code: error.code,
+        message: error.message,
+      },
+    });
+  }
+
+  if (error instanceof WebhookError) {
     return reply.status(error.statusCode).send({
       success: false,
       error: {
@@ -90,6 +102,7 @@ const organizationRoutes: FastifyPluginAsync<OrganizationRoutesOptions> = async 
   const userRepository = new UserRepository(options.db);
   const tokenRepository = new ApiTokenRepository(options.db);
   const projectRepository = new ProjectRepository(options.db);
+  const webhookRepository = new WebhookRepository(options.db);
   const organizationService = new OrganizationService(
     organizationRepository,
     userRepository,
@@ -104,6 +117,7 @@ const organizationRoutes: FastifyPluginAsync<OrganizationRoutesOptions> = async 
     organizationRepository,
     projectRepository,
   });
+  const webhookService = new WebhookService(webhookRepository);
 
   const requireJwtSession = async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     await fastify.authenticate(request, reply);
@@ -122,6 +136,29 @@ const organizationRoutes: FastifyPluginAsync<OrganizationRoutesOptions> = async 
       });
     }
   };
+
+  const requireOrganizationAdmin = async (userId: string, orgId: string): Promise<void> => {
+    const organization = await organizationService.getOrganization(userId, orgId);
+
+    if (organization.role !== 'owner' && organization.role !== 'admin') {
+      throw new OrganizationError(
+        'Organization admin or owner access is required',
+        'ORG_ADMIN_REQUIRED',
+        403
+      );
+    }
+  };
+
+  const listWebhookQuerySchema = z.object({
+    page: z.coerce.number().int().positive().optional(),
+    limit: z.coerce.number().int().positive().max(100).optional(),
+    status: z.enum(['active', 'paused', 'disabled', 'suspended']).optional(),
+  });
+
+  const listDeliveryQuerySchema = z.object({
+    page: z.coerce.number().int().positive().optional(),
+    limit: z.coerce.number().int().positive().max(100).optional(),
+  });
 
   fastify.get<{
     Params: { token: string };
@@ -318,6 +355,220 @@ const organizationRoutes: FastifyPluginAsync<OrganizationRoutesOptions> = async 
             message: 'Token deleted successfully',
           },
         });
+      } catch (error) {
+        return handleOrganizationError(error, reply);
+      }
+    }
+  );
+
+  fastify.get<{
+    Params: { orgId: string };
+  }>(
+    '/:orgId/webhooks',
+    {
+      preHandler: requireJwtSession,
+    },
+    async (request, reply) => {
+      try {
+        const userId = getUserId(request);
+        await requireOrganizationAdmin(userId, request.params.orgId);
+        const query = listWebhookQuerySchema.parse(request.query);
+
+        const result = await webhookService.listForOrganization(
+          request.params.orgId,
+          { status: query.status },
+          { page: query.page, limit: query.limit }
+        );
+
+        return reply.send({ success: true, ...result });
+      } catch (error) {
+        return handleOrganizationError(error, reply);
+      }
+    }
+  );
+
+  fastify.post<{
+    Params: { orgId: string };
+  }>(
+    '/:orgId/webhooks',
+    {
+      preHandler: requireJwtSession,
+    },
+    async (request, reply) => {
+      try {
+        const userId = getUserId(request);
+        await requireOrganizationAdmin(userId, request.params.orgId);
+        const webhook = await webhookService.createForOrganization(
+          userId,
+          request.params.orgId,
+          request.body
+        );
+
+        return reply.status(201).send({ success: true, data: webhook });
+      } catch (error) {
+        return handleOrganizationError(error, reply);
+      }
+    }
+  );
+
+  fastify.get<{
+    Params: { orgId: string; webhookId: string };
+  }>(
+    '/:orgId/webhooks/:webhookId',
+    {
+      preHandler: requireJwtSession,
+    },
+    async (request, reply) => {
+      try {
+        const userId = getUserId(request);
+        await requireOrganizationAdmin(userId, request.params.orgId);
+        const webhook = await webhookService.getByIdForOrganization(
+          request.params.orgId,
+          request.params.webhookId
+        );
+
+        return reply.send({ success: true, data: webhook });
+      } catch (error) {
+        return handleOrganizationError(error, reply);
+      }
+    }
+  );
+
+  fastify.patch<{
+    Params: { orgId: string; webhookId: string };
+  }>(
+    '/:orgId/webhooks/:webhookId',
+    {
+      preHandler: requireJwtSession,
+    },
+    async (request, reply) => {
+      try {
+        const userId = getUserId(request);
+        await requireOrganizationAdmin(userId, request.params.orgId);
+        const webhook = await webhookService.updateForOrganization(
+          request.params.orgId,
+          request.params.webhookId,
+          request.body
+        );
+
+        return reply.send({ success: true, data: webhook });
+      } catch (error) {
+        return handleOrganizationError(error, reply);
+      }
+    }
+  );
+
+  fastify.delete<{
+    Params: { orgId: string; webhookId: string };
+  }>(
+    '/:orgId/webhooks/:webhookId',
+    {
+      preHandler: requireJwtSession,
+    },
+    async (request, reply) => {
+      try {
+        const userId = getUserId(request);
+        await requireOrganizationAdmin(userId, request.params.orgId);
+        await webhookService.deleteForOrganization(request.params.orgId, request.params.webhookId);
+
+        return reply.send({ success: true });
+      } catch (error) {
+        return handleOrganizationError(error, reply);
+      }
+    }
+  );
+
+  fastify.post<{
+    Params: { orgId: string; webhookId: string };
+  }>(
+    '/:orgId/webhooks/:webhookId/test',
+    {
+      preHandler: requireJwtSession,
+    },
+    async (request, reply) => {
+      try {
+        const userId = getUserId(request);
+        await requireOrganizationAdmin(userId, request.params.orgId);
+        const delivery = await webhookService.testDeliveryForOrganization(
+          request.params.orgId,
+          request.params.webhookId
+        );
+
+        return reply.send({ success: true, data: delivery });
+      } catch (error) {
+        return handleOrganizationError(error, reply);
+      }
+    }
+  );
+
+  fastify.get<{
+    Params: { orgId: string; webhookId: string };
+  }>(
+    '/:orgId/webhooks/:webhookId/deliveries',
+    {
+      preHandler: requireJwtSession,
+    },
+    async (request, reply) => {
+      try {
+        const userId = getUserId(request);
+        await requireOrganizationAdmin(userId, request.params.orgId);
+        const query = listDeliveryQuerySchema.parse(request.query);
+
+        const result = await webhookService.listDeliveriesForOrganization(
+          request.params.orgId,
+          request.params.webhookId,
+          { page: query.page, limit: query.limit }
+        );
+
+        return reply.send({ success: true, ...result });
+      } catch (error) {
+        return handleOrganizationError(error, reply);
+      }
+    }
+  );
+
+  fastify.get<{
+    Params: { orgId: string; webhookId: string; deliveryId: string };
+  }>(
+    '/:orgId/webhooks/:webhookId/deliveries/:deliveryId',
+    {
+      preHandler: requireJwtSession,
+    },
+    async (request, reply) => {
+      try {
+        const userId = getUserId(request);
+        await requireOrganizationAdmin(userId, request.params.orgId);
+        const delivery = await webhookService.getDeliveryForOrganization(
+          request.params.orgId,
+          request.params.webhookId,
+          request.params.deliveryId
+        );
+
+        return reply.send({ success: true, data: delivery });
+      } catch (error) {
+        return handleOrganizationError(error, reply);
+      }
+    }
+  );
+
+  fastify.post<{
+    Params: { orgId: string; webhookId: string; deliveryId: string };
+  }>(
+    '/:orgId/webhooks/:webhookId/deliveries/:deliveryId/redeliver',
+    {
+      preHandler: requireJwtSession,
+    },
+    async (request, reply) => {
+      try {
+        const userId = getUserId(request);
+        await requireOrganizationAdmin(userId, request.params.orgId);
+        const delivery = await webhookService.redeliverForOrganization(
+          request.params.orgId,
+          request.params.webhookId,
+          request.params.deliveryId
+        );
+
+        return reply.send({ success: true, data: delivery });
       } catch (error) {
         return handleOrganizationError(error, reply);
       }

@@ -11,6 +11,7 @@ import type { SafeWebhook, SafeWebhookDelivery } from '../repositories/WebhookRe
 const mockWebhook: SafeWebhook = {
   id: '550e8400-e29b-41d4-a716-446655440000',
   userId: 'user-123',
+  orgId: null,
   name: 'My Webhook',
   url: 'https://example.com/webhook',
   secret: 'secret-abc',
