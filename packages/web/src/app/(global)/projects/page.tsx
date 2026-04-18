@@ -536,7 +536,7 @@ const PERSONAL_WORKSPACE_OPTION = {
   label: 'Personal',
 };
 
-export default function ProjectsPage() {
+function ProjectsPageContent() {
   const searchParams = useSearchParams();
   const {
     activeWorkspace,
@@ -775,5 +775,13 @@ export default function ProjectsPage() {
         submitLabel="Create Project"
       />
     </div>
+  );
+}
+
+export default function ProjectsPage() {
+  return (
+    <React.Suspense fallback={<ProjectsSkeleton />}>
+      <ProjectsPageContent />
+    </React.Suspense>
   );
 }

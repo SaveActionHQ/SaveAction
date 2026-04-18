@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter, usePathname, useSearchParams } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { api, User, ApiClientError } from '@/lib/api';
 import { getSafeRedirectPath } from '@/lib/utils';
 
@@ -26,6 +26,16 @@ type AuthContextType = AuthState & AuthActions;
 // Create context
 const AuthContext = React.createContext<AuthContextType | undefined>(undefined);
 
+const AUTH_CONTEXT_FALLBACK: AuthContextType = {
+  user: null,
+  isLoading: true,
+  isAuthenticated: false,
+  login: async () => {},
+  register: async () => {},
+  logout: async () => {},
+  refreshUser: async () => {},
+};
+
 // Provider props
 interface AuthProviderProps {
   children: React.ReactNode;
@@ -43,18 +53,20 @@ const AUTH_ROUTES = ['/login', '/register'];
  * Manages authentication state and provides auth methods to children.
  * Automatically redirects based on auth status.
  */
-export function AuthProvider({ children }: AuthProviderProps) {
+function AuthProviderContent({ children }: AuthProviderProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [state, setState] = React.useState<AuthState>({
     user: null,
     isLoading: true,
     isAuthenticated: false,
   });
   const authRedirectPath = React.useMemo(
-    () => getSafeRedirectPath(searchParams.get('redirect')),
-    [searchParams]
+    () =>
+      typeof window === 'undefined'
+        ? '/projects'
+        : getSafeRedirectPath(new URLSearchParams(window.location.search).get('redirect')),
+    [pathname]
   );
 
   // Subscribe to session expired events from API client
@@ -217,6 +229,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function AuthProvider({ children }: AuthProviderProps) {
+  return (
+    <React.Suspense
+      fallback={<AuthContext.Provider value={AUTH_CONTEXT_FALLBACK}>{children}</AuthContext.Provider>}
+    >
+      <AuthProviderContent>{children}</AuthProviderContent>
+    </React.Suspense>
+  );
 }
 
 /**

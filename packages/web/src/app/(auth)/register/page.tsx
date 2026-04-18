@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 import { getSafeRedirectPath } from '@/lib/utils';
 import { useAuth } from '@/components/providers/auth-provider';
 import { ApiClientError } from '@/lib/api';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const passwordRequirements = [
   { label: 'At least 8 characters', test: (p: string) => p.length >= 8 },
@@ -27,7 +28,24 @@ const passwordRequirements = [
   { label: 'One number', test: (p: string) => /\d/.test(p) },
 ];
 
-export default function RegisterPage() {
+function RegisterFormSkeleton() {
+  return (
+    <Card className="border-0 shadow-none sm:border sm:shadow-sm">
+      <CardHeader className="space-y-1 text-center">
+        <Skeleton className="mx-auto h-8 w-44" />
+        <Skeleton className="mx-auto h-4 w-64" />
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+      </CardContent>
+    </Card>
+  );
+}
+
+function RegisterPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { register } = useAuth();
@@ -276,5 +294,13 @@ export default function RegisterPage() {
         </div>
       </CardFooter>
     </Card>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <React.Suspense fallback={<RegisterFormSkeleton />}>
+      <RegisterPageContent />
+    </React.Suspense>
   );
 }

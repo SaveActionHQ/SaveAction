@@ -153,5 +153,9 @@ export default function ProjectLayout({ children }: ProjectLayoutProps) {
     return <ProjectSkeleton />;
   }
 
-  return <ProjectLayoutInner>{children}</ProjectLayoutInner>;
+  return (
+    <React.Suspense fallback={<ProjectSkeleton />}>
+      <ProjectLayoutInner>{children}</ProjectLayoutInner>
+    </React.Suspense>
+  );
 }

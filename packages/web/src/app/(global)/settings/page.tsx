@@ -94,7 +94,7 @@ function WebhookIcon({ className }: { className?: string }) {
 const TABS = ['profile', 'tokens', 'security', 'webhooks'] as const;
 type TabValue = (typeof TABS)[number];
 
-export default function SettingsPage() {
+function SettingsPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -157,5 +157,13 @@ export default function SettingsPage() {
         </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+export default function SettingsPage() {
+  return (
+    <React.Suspense fallback={null}>
+      <SettingsPageContent />
+    </React.Suspense>
   );
 }
