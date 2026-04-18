@@ -14,6 +14,7 @@ export default defineConfig({
   schema: [
     './src/db/schema/users.ts',
     './src/db/schema/organizations.ts',
+    './src/db/schema/extension-auth.ts',
     './src/db/schema/projects.ts',
     './src/db/schema/api-tokens.ts',
     './src/db/schema/recordings.ts',

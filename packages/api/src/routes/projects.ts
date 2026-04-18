@@ -161,6 +161,7 @@ const projectRoutes: FastifyPluginAsync<ProjectRoutesOptions> = async (fastify, 
           properties: {
             workspaceType: { type: 'string', enum: ['all', 'personal', 'organization'] },
             orgId: { type: 'string', format: 'uuid' },
+            organizationId: { type: 'string', format: 'uuid' },
             page: { type: 'integer', minimum: 1 },
             limit: { type: 'integer', minimum: 1, maximum: 100 },
             search: { type: 'string', maxLength: 255 },
@@ -191,7 +192,10 @@ const projectRoutes: FastifyPluginAsync<ProjectRoutesOptions> = async (fastify, 
 
         return reply.send({
           success: true,
-          data: result.data,
+          data: result.data.map((project) => ({
+            ...project,
+            organizationId: project.orgId,
+          })),
           pagination: result.pagination,
         });
       } catch (error) {

@@ -133,16 +133,28 @@ export const updateProjectSchema = z.object({
 /**
  * List projects query schema
  */
-export const listProjectsQuerySchema = z.object({
-  workspaceType: z.enum(['all', 'personal', 'organization']).optional().default('all'),
-  orgId: z.string().uuid().optional(),
-  page: z.coerce.number().int().positive().optional().default(1),
-  limit: z.coerce.number().int().positive().max(100).optional().default(50),
-  search: z.string().max(255).optional(),
-  sortBy: z.enum(['name', 'createdAt', 'updatedAt']).optional().default('name'),
-  sortOrder: z.enum(['asc', 'desc']).optional().default('asc'),
-  includeDeleted: z.coerce.boolean().optional().default(false),
-});
+export const listProjectsQuerySchema = z
+  .object({
+    workspaceType: z.enum(['all', 'personal', 'organization']).optional().default('all'),
+    orgId: z.string().uuid().optional(),
+    organizationId: z.string().uuid().optional(),
+    page: z.coerce.number().int().positive().optional().default(1),
+    limit: z.coerce.number().int().positive().max(100).optional().default(50),
+    search: z.string().max(255).optional(),
+    sortBy: z.enum(['name', 'createdAt', 'updatedAt']).optional().default('name'),
+    sortOrder: z.enum(['asc', 'desc']).optional().default('asc'),
+    includeDeleted: z.coerce.boolean().optional().default(false),
+  })
+  .transform((query) => ({
+    workspaceType: query.workspaceType,
+    orgId: query.orgId ?? query.organizationId,
+    page: query.page,
+    limit: query.limit,
+    search: query.search,
+    sortBy: query.sortBy,
+    sortOrder: query.sortOrder,
+    includeDeleted: query.includeDeleted,
+  }));
 
 export type CreateProjectRequest = z.infer<typeof createProjectSchema>;
 export type UpdateProjectRequest = z.infer<typeof updateProjectSchema>;

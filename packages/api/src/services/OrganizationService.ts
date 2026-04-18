@@ -127,6 +127,35 @@ export interface OrganizationResponse {
   updatedAt: Date;
 }
 
+interface BaseWorkspaceResponse {
+  id: string;
+  orgId: string | null;
+  type: 'personal' | 'organization';
+  name: string;
+  slug: string;
+  role: 'owner' | 'admin' | 'member' | 'viewer';
+}
+
+export interface PersonalWorkspaceResponse extends BaseWorkspaceResponse {
+  orgId: null;
+  type: 'personal';
+  ownerId: string;
+  plan: null;
+  createdAt: null;
+  updatedAt: null;
+}
+
+export interface OrganizationWorkspaceResponse extends BaseWorkspaceResponse {
+  orgId: string;
+  type: 'organization';
+  ownerId: string;
+  plan: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type WorkspaceResponse = PersonalWorkspaceResponse | OrganizationWorkspaceResponse;
+
 export interface OrganizationMemberResponse {
   orgId: string;
   userId: string;
@@ -170,6 +199,39 @@ function toResponse(
     slug: org.slug,
     plan: org.plan,
     role,
+    createdAt: org.createdAt,
+    updatedAt: org.updatedAt,
+  };
+}
+
+function createPersonalWorkspaceResponse(userId: string): PersonalWorkspaceResponse {
+  return {
+    id: 'personal',
+    orgId: null,
+    type: 'personal',
+    name: 'Personal',
+    slug: 'personal',
+    role: 'owner',
+    ownerId: userId,
+    plan: null,
+    createdAt: null,
+    updatedAt: null,
+  };
+}
+
+function toWorkspaceResponse(
+  org: SafeOrganization,
+  role?: OrganizationMembership['role']
+): OrganizationWorkspaceResponse {
+  return {
+    id: org.id,
+    orgId: org.id,
+    type: 'organization',
+    name: org.name,
+    slug: org.slug,
+    role: role ?? 'member',
+    ownerId: org.ownerId,
+    plan: org.plan,
     createdAt: org.createdAt,
     updatedAt: org.updatedAt,
   };
@@ -288,6 +350,15 @@ export class OrganizationService {
   async listOrganizations(userId: string): Promise<OrganizationResponse[]> {
     const memberships = await this.organizationRepository.listForUser(userId);
     return memberships.map((membership) => toResponse(membership, membership.role));
+  }
+
+  async listWorkspaces(userId: string): Promise<WorkspaceResponse[]> {
+    const memberships = await this.organizationRepository.listForUser(userId);
+
+    return [
+      createPersonalWorkspaceResponse(userId),
+      ...memberships.map((membership) => toWorkspaceResponse(membership, membership.role)),
+    ];
   }
 
   async getOrganization(userId: string, orgId: string): Promise<OrganizationResponse> {

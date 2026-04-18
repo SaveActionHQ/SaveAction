@@ -71,6 +71,13 @@
       "when": 1776494754965,
       "tag": "0009_tiresome_pestilence",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1776518164230,
+      "tag": "0010_lean_siren",
+      "breakpoints": true
     }
   ]
 }

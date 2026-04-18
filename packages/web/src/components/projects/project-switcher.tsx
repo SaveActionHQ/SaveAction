@@ -120,7 +120,7 @@ export function ProjectSwitcher({
           <div className="py-8 text-center">
             <FolderOpen className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
             <p className="text-sm text-muted-foreground">
-                {search ? 'No projects match your search' : 'No projects in this context'}
+                {search ? 'No projects match your search' : 'No projects in this workspace'}
             </p>
           </div>
         ) : (

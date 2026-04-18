@@ -42,7 +42,14 @@ interface AuthProviderProps {
 }
 
 // Public routes that don't require authentication
-const PUBLIC_ROUTES = ['/login', '/register', '/forgot-password', '/reset-password', '/invites'];
+const PUBLIC_ROUTES = [
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/invites',
+  '/connect',
+];
 
 // Auth routes where logged-in users should be redirected to dashboard
 const AUTH_ROUTES = ['/login', '/register'];

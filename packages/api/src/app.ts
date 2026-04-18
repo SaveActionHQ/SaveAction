@@ -19,8 +19,10 @@ import {
   storagePlugin,
 } from './plugins/index.js';
 import authRoutes from './routes/auth.js';
+import extensionAuthRoutes from './routes/extension-auth.js';
 import apiTokenRoutes from './routes/tokens.js';
 import organizationRoutes from './routes/organizations.js';
+import workspaceRoutes from './routes/workspaces.js';
 import projectRoutes from './routes/projects.js';
 import recordingRoutes from './routes/recordings.js';
 import runRoutes from './routes/runs.js';
@@ -58,6 +60,25 @@ export interface AppOptions {
   skipRateLimit?: boolean;
   /** Skip CSRF protection (useful for tests) */
   skipCsrf?: boolean;
+}
+
+function buildCorsOriginMatcher(corsOrigin: string) {
+  if (corsOrigin === '*') {
+    return true;
+  }
+
+  return corsOrigin
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+    .map((origin) => {
+      if (!origin.endsWith('*')) {
+        return origin;
+      }
+
+      const prefix = origin.slice(0, -1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return new RegExp(`^${prefix}.+$`, 'i');
+    });
 }
 
 /**
@@ -114,7 +135,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   // Register CORS
   await app.register(cors, {
-    origin: env.CORS_ORIGIN === '*' ? true : env.CORS_ORIGIN.split(','),
+    origin: buildCorsOriginMatcher(env.CORS_ORIGIN),
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID', 'X-CSRF-Token'],
@@ -237,6 +258,18 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
             cookieSecure: env.COOKIE_SECURE,
           });
 
+          await v1App.register(extensionAuthRoutes, {
+            prefix: '/extension-auth',
+            db: app.db!,
+            appBaseUrl: env.APP_BASE_URL,
+            accessTokenExpiry: '15m',
+            refreshTokenExpiry: '30d',
+            sessionExpiry: '15m',
+            approvedSessionExpiry: '10m',
+            pollIntervalMs: 2000,
+            refreshTokenSecret: env.JWT_REFRESH_SECRET || env.JWT_SECRET!,
+          });
+
           // API token routes
           await v1App.register(apiTokenRoutes, {
             prefix: '/tokens',
@@ -251,6 +284,11 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
             emailService,
             appBaseUrl: env.APP_BASE_URL,
             inviteExpiryHours: 72,
+          });
+
+          await v1App.register(workspaceRoutes, {
+            prefix: '/workspaces',
+            db: app.db!,
           });
 
           // Project routes

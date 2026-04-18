@@ -8,9 +8,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { useProjects } from '@/components/providers/project-provider';
+import { useProjects, type Workspace } from '@/components/providers/project-provider';
 import { useSlugCheck, slugify, isValidSlug } from '@/lib/hooks';
-import type { Organization, Project } from '@/lib/api';
+import type { Project } from '@/lib/api';
 import { getProjectAccessLabel } from '@/lib/utils';
 
 function PlusIcon({ className }: { className?: string }) {
@@ -127,7 +127,7 @@ interface ProjectDialogProps {
   open: boolean;
   onClose: () => void;
   defaultWorkspaceId: string;
-  organizations: Organization[];
+  workspaces: Workspace[];
   onSubmit: (data: {
     name: string;
     orgId: string | null;
@@ -143,7 +143,7 @@ function ProjectDialog({
   open,
   onClose,
   defaultWorkspaceId,
-  organizations,
+  workspaces,
   onSubmit,
   title,
   submitLabel,
@@ -162,14 +162,8 @@ function ProjectDialog({
   });
 
   const workspaceOptions = React.useMemo(
-    () => [
-      { value: PERSONAL_WORKSPACE_OPTION.value, label: PERSONAL_WORKSPACE_OPTION.label },
-      ...organizations.map((organization) => ({
-        value: organization.id,
-        label: organization.name,
-      })),
-    ],
-    [organizations]
+    () => workspaces.map((workspace) => ({ value: workspace.id, label: workspace.name })),
+    [workspaces]
   );
 
   React.useEffect(() => {
@@ -284,7 +278,7 @@ function ProjectDialog({
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Context</label>
+            <label className="text-sm font-medium">Workspace</label>
             <Select
               value={workspaceValue}
               onValueChange={setWorkspaceValue}
@@ -292,7 +286,7 @@ function ProjectDialog({
               disabled={isSubmitting}
             />
             <p className="text-xs text-muted-foreground">
-              Choose whether this project belongs to your personal area or a shared organization.
+              Choose which workspace this project belongs to, including your personal workspace or a shared organization.
             </p>
           </div>
 
@@ -331,7 +325,7 @@ function ProjectDialog({
               <p className="text-xs text-muted-foreground">Checking availability...</p>
             ) : (
               <p className="text-xs text-muted-foreground">
-                Unique within the selected organization or personal area. Auto-generated from the project name unless you override it.
+                Unique within the selected workspace. Auto-generated from the project name unless you override it.
               </p>
             )}
           </div>
@@ -541,7 +535,7 @@ function ProjectsPageContent() {
   const {
     activeWorkspace,
     allProjects,
-    organizations,
+    workspaces,
     isLoading,
     error,
     createProject,
@@ -558,25 +552,34 @@ function ProjectsPageContent() {
     }
   }, [searchParams]);
 
+  const organizationWorkspaces = React.useMemo(
+    () => workspaces.filter((workspace) => workspace.type === 'organization'),
+    [workspaces]
+  );
   const organizationNames = React.useMemo(
-    () => new Map(organizations.map((organization) => [organization.id, organization.name])),
-    [organizations]
+    () =>
+      new Map(
+        organizationWorkspaces.map((workspace) => [workspace.orgId ?? workspace.id, workspace.name])
+      ),
+    [organizationWorkspaces]
   );
   const organizationRoles = React.useMemo(
-    () => new Map(organizations.map((organization) => [organization.id, organization.role])),
-    [organizations]
+    () =>
+      new Map(
+        organizationWorkspaces.map((workspace) => [workspace.orgId ?? workspace.id, workspace.role])
+      ),
+    [organizationWorkspaces]
   );
 
   const workspaceOptions = React.useMemo(
     () => [
-      { value: 'all', label: 'All Contexts' },
-      { value: PERSONAL_WORKSPACE_OPTION.value, label: 'Personal' },
-      ...organizations.map((organization) => ({
-        value: organization.id,
-        label: organization.name,
+      { value: 'all', label: 'All Workspaces' },
+      ...workspaces.map((workspace) => ({
+        value: workspace.id,
+        label: workspace.name,
       })),
     ],
-    [organizations]
+    [workspaces]
   );
 
   const filteredProjects = React.useMemo(() => {
@@ -633,7 +636,7 @@ function ProjectsPageContent() {
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">All Projects</h1>
           <p className="text-sm text-muted-foreground">
-            Review every project across your personal area and organizations from one place.
+            Review every project across your personal and organization workspaces from one place.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -655,7 +658,7 @@ function ProjectsPageContent() {
               Project Directory
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
-              Filter by context when needed. New projects default to {currentWorkspaceLabel}.
+              Filter by workspace when needed. New projects default to {currentWorkspaceLabel}.
             </p>
           </div>
 
@@ -694,7 +697,7 @@ function ProjectsPageContent() {
           {!isLoading && !error && allProjects.length === 0 ? (
             <EmptyState
               title="No projects yet"
-              description="Create your first project to organize recordings, runs, suites, and schedules across your personal area and organizations."
+              description="Create your first project to organize recordings, runs, suites, and schedules across your personal and organization workspaces."
               onCreateClick={() => setShowCreateDialog(true)}
             />
           ) : null}
@@ -739,7 +742,7 @@ function ProjectsPageContent() {
                   <thead className="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
                     <tr>
                       <th className="px-5 py-3 font-medium">Name</th>
-                      <th className="px-5 py-3 font-medium">Context</th>
+                      <th className="px-5 py-3 font-medium">Workspace</th>
                       <th className="px-5 py-3 font-medium">Access</th>
                       <th className="px-5 py-3 font-medium">Created</th>
                       <th className="px-5 py-3 text-right font-medium">Open</th>
@@ -769,7 +772,7 @@ function ProjectsPageContent() {
         open={showCreateDialog}
         onClose={() => setShowCreateDialog(false)}
         defaultWorkspaceId={activeWorkspace.id}
-        organizations={organizations}
+        workspaces={workspaces}
         onSubmit={handleCreateProject}
         title="Create Project"
         submitLabel="Create Project"

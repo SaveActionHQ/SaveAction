@@ -8,6 +8,7 @@ import {
   type Organization,
   type OrganizationRole,
   type Project,
+  type Workspace as ApiWorkspace,
 } from '@/lib/api';
 
 export interface Workspace {
@@ -103,8 +104,57 @@ function toWorkspace(organization: Organization): Workspace {
   };
 }
 
+function toWorkspaceFromApi(workspace: ApiWorkspace): Workspace {
+  return {
+    id: workspace.id,
+    orgId: workspace.orgId,
+    type: workspace.type,
+    name: workspace.name,
+    slug: workspace.slug,
+    role: workspace.role,
+  };
+}
+
 function buildWorkspaces(organizations: Organization[]): Workspace[] {
   return [createPersonalWorkspace(), ...organizations.map(toWorkspace)];
+}
+
+function buildWorkspaceStateFromOrganizations(organizations: Organization[]): {
+  organizations: Organization[];
+  workspaces: Workspace[];
+} {
+  return {
+    organizations,
+    workspaces: buildWorkspaces(organizations),
+  };
+}
+
+function buildWorkspaceStateFromApi(workspaces: ApiWorkspace[]): {
+  organizations: Organization[];
+  workspaces: Workspace[];
+} {
+  const personalWorkspace = workspaces.find((workspace) => workspace.type === 'personal');
+  const organizationWorkspaces = workspaces.filter(
+    (workspace): workspace is Extract<ApiWorkspace, { type: 'organization' }> =>
+      workspace.type === 'organization'
+  );
+
+  return {
+    organizations: organizationWorkspaces.map((workspace) => ({
+      id: workspace.orgId,
+      ownerId: workspace.ownerId,
+      name: workspace.name,
+      slug: workspace.slug,
+      plan: workspace.plan,
+      role: workspace.role,
+      createdAt: workspace.createdAt,
+      updatedAt: workspace.updatedAt,
+    })),
+    workspaces: [
+      personalWorkspace ? toWorkspaceFromApi(personalWorkspace) : createPersonalWorkspace(),
+      ...organizationWorkspaces.map(toWorkspaceFromApi),
+    ],
+  };
 }
 
 function findWorkspaceById(
@@ -197,9 +247,17 @@ export function ProjectProvider({ children }: ProjectProviderProps) {
     try {
       setState((prev) => ({ ...prev, isLoading: true, error: null }));
 
-      const [projectResponse, organizations] = await Promise.all([
+      const [projectResponse, workspaceState] = await Promise.all([
         api.listProjects({ limit: 100, workspaceType: 'all' }),
-        api.listOrganizations().catch(() => [] as Organization[]),
+        (async () => {
+          try {
+            const workspaces = await api.listWorkspaces();
+            return buildWorkspaceStateFromApi(workspaces);
+          } catch {
+            const organizations = await api.listOrganizations().catch(() => [] as Organization[]);
+            return buildWorkspaceStateFromOrganizations(organizations);
+          }
+        })(),
       ]);
 
       let preferredProjectId: string | null = null;
@@ -211,7 +269,7 @@ export function ProjectProvider({ children }: ProjectProviderProps) {
       }
 
       const allProjects = projectResponse.data;
-      const workspaces = buildWorkspaces(organizations);
+      const { organizations, workspaces } = workspaceState;
       const { activeWorkspace, activeProject } = resolveInitialSelection(
         allProjects,
         workspaces,

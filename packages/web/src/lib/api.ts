@@ -27,6 +27,15 @@ export interface AuthResponse {
   tokens: Tokens;
 }
 
+export interface ExtensionAuthSessionPreview {
+  sessionId: string;
+  source: 'browser-extension';
+  verificationCode: string;
+  status: 'pending' | 'approved' | 'expired' | 'cancelled';
+  expiresAt: string;
+  approvedAt: string | null;
+}
+
 // Internal API response wrapper
 interface ApiSuccessResponse<T> {
   success: true;
@@ -209,6 +218,7 @@ export type ProjectAccessRole = 'owner' | 'admin' | 'contribute' | 'read';
 export interface Project {
   id: string;
   orgId?: string | null;
+  organizationId?: string | null;
   name: string;
   slug: string;
   description?: string | null;
@@ -248,6 +258,35 @@ export interface Organization {
   createdAt: string;
   updatedAt: string;
 }
+
+interface BaseWorkspace {
+  id: string;
+  orgId: string | null;
+  type: 'personal' | 'organization';
+  name: string;
+  slug: string;
+  role: OrganizationRole;
+}
+
+export interface PersonalWorkspace extends BaseWorkspace {
+  orgId: null;
+  type: 'personal';
+  ownerId: string;
+  plan: null;
+  createdAt: null;
+  updatedAt: null;
+}
+
+export interface OrganizationWorkspace extends BaseWorkspace {
+  orgId: string;
+  type: 'organization';
+  ownerId: string;
+  plan: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type Workspace = PersonalWorkspace | OrganizationWorkspace;
 
 export interface OrganizationMember {
   orgId: string;
@@ -1007,6 +1046,10 @@ class ApiClient {
   // Organizations API
   // =====================
 
+  async listWorkspaces(): Promise<Workspace[]> {
+    return this.request<Workspace[]>('/api/v1/workspaces');
+  }
+
   async listOrganizations(): Promise<Organization[]> {
     return this.request<Organization[]>('/api/v1/organizations');
   }
@@ -1109,6 +1152,30 @@ class ApiClient {
     return this.request<OrganizationInvite>(`/api/v1/organizations/invites/${token}/decline`, {
       method: 'POST',
     });
+  }
+
+  async getExtensionAuthSessionPreview(sessionId: string): Promise<ExtensionAuthSessionPreview> {
+    return this.request<ExtensionAuthSessionPreview>(
+      `/api/v1/extension-auth/sessions/${encodeURIComponent(sessionId)}/approval`
+    );
+  }
+
+  async approveExtensionAuthSession(sessionId: string): Promise<ExtensionAuthSessionPreview> {
+    return this.request<ExtensionAuthSessionPreview>(
+      `/api/v1/extension-auth/sessions/${encodeURIComponent(sessionId)}/approve`,
+      {
+        method: 'POST',
+      }
+    );
+  }
+
+  async cancelExtensionAuthSession(sessionId: string): Promise<ExtensionAuthSessionPreview> {
+    return this.request<ExtensionAuthSessionPreview>(
+      `/api/v1/extension-auth/sessions/${encodeURIComponent(sessionId)}/cancel`,
+      {
+        method: 'POST',
+      }
+    );
   }
 
   // =====================

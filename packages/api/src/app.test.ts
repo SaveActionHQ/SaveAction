@@ -212,5 +212,31 @@ describe('App', () => {
 
       await multiOriginApp.close();
     });
+
+    it('should allow configured extension origins with wildcards', async () => {
+      const extensionOriginApp = await buildApp({
+        env: {
+          ...testEnv,
+          CORS_ORIGIN: 'https://app.example.com,chrome-extension://*,moz-extension://*',
+        },
+        logger: false,
+        skipRedis: true,
+      });
+
+      const response = await extensionOriginApp.inject({
+        method: 'OPTIONS',
+        url: '/api/health',
+        headers: {
+          Origin: 'chrome-extension://abcdefghijklmnop',
+          'Access-Control-Request-Method': 'GET',
+        },
+      });
+
+      expect(response.headers['access-control-allow-origin']).toBe(
+        'chrome-extension://abcdefghijklmnop'
+      );
+
+      await extensionOriginApp.close();
+    });
   });
 });
