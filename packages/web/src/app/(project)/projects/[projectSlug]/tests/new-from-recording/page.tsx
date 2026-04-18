@@ -25,7 +25,15 @@ import {
   type RequiredFile,
 } from '@/components/tests/test-file-manager';
 
-export default function NewTestFromRecordingPage() {
+function NewTestFromRecordingPageFallback() {
+  return (
+    <div className="flex items-center justify-center py-24">
+      <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+    </div>
+  );
+}
+
+function NewTestFromRecordingPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { projectSlug, projectId } = useProjectFromSlug();
@@ -411,5 +419,13 @@ export default function NewTestFromRecordingPage() {
         </div>
       </form>
     </div>
+  );
+}
+
+export default function NewTestFromRecordingPage() {
+  return (
+    <React.Suspense fallback={<NewTestFromRecordingPageFallback />}>
+      <NewTestFromRecordingPageContent />
+    </React.Suspense>
   );
 }

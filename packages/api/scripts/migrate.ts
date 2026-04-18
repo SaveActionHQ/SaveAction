@@ -12,6 +12,8 @@
  * Requires DATABASE_URL environment variable.
  */
 
+import 'dotenv/config';
+
 import pg from 'pg';
 import fs from 'node:fs';
 import path from 'node:path';

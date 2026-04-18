@@ -425,6 +425,7 @@ describe('RecordingService', () => {
     });
 
     it('should throw NOT_AUTHORIZED when user does not own recording', async () => {
+      mockProjectRepository.findByIdAndUser.mockResolvedValue(null);
       mockRepository.findById.mockResolvedValue({
         ...sampleSafeRecording,
         userId: 'other-user',
@@ -515,6 +516,7 @@ describe('RecordingService', () => {
     });
 
     it('should throw NOT_AUTHORIZED when user does not own recording', async () => {
+      mockProjectRepository.findByIdAndUser.mockResolvedValue(null);
       mockRepository.findById.mockResolvedValue({
         ...sampleSafeRecording,
         userId: 'other-user',
@@ -560,6 +562,7 @@ describe('RecordingService', () => {
     });
 
     it('should throw NOT_AUTHORIZED when user does not own recording', async () => {
+      mockProjectRepository.findByIdAndUser.mockResolvedValue(null);
       mockRepository.findById.mockResolvedValue({
         ...sampleSafeRecording,
         userId: 'other-user',
@@ -608,11 +611,15 @@ describe('RecordingService', () => {
       expect(mockRepository.hardDelete).toHaveBeenCalledWith('rec-uuid-123', 'user-123');
     });
 
-    it('should throw NOT_FOUND when user does not own recording', async () => {
-      mockRepository.isOwner.mockResolvedValue(false);
+    it('should throw NOT_AUTHORIZED when user does not own recording', async () => {
+      mockProjectRepository.findByIdAndUser.mockResolvedValue(null);
+      mockRepository.findById.mockResolvedValue({
+        ...sampleSafeRecording,
+        userId: 'other-user',
+      });
 
       await expect(service.permanentlyDeleteRecording('user-123', 'nonexistent')).rejects.toThrow(
-        RecordingErrors.NOT_FOUND
+        RecordingErrors.NOT_AUTHORIZED
       );
     });
   });

@@ -11,6 +11,7 @@ import type { WebhookStatus } from '../db/schema/webhooks.js';
 const createMockWebhook = (overrides: Record<string, unknown> = {}) => ({
   id: 'wh-123',
   userId: 'user-123',
+  orgId: null,
   name: 'My Webhook',
   url: 'https://example.com/webhook',
   secret: 'secret-abc',

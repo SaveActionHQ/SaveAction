@@ -2,8 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { Menu, LogOut, Settings, ChevronsUpDown } from 'lucide-react';
+import { LogOut, Menu, Settings, ChevronsUpDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -27,15 +26,16 @@ export function ProjectHeader({
   const [userMenuOpen, setUserMenuOpen] = React.useState(false);
   const user = useUser();
   const { logout } = useAuth();
+  const { activeWorkspace } = useProjects();
   const userMenuRef = React.useRef<HTMLDivElement>(null);
-
-  const userInitials = React.useMemo(() => {
-    if (!user?.name) return 'U';
-    const names = user.name.split(' ');
-    return names.length >= 2
-      ? `${names[0][0]}${names[1][0]}`.toUpperCase()
-      : names[0].substring(0, 2).toUpperCase();
-  }, [user?.name]);
+  const userName = user?.name?.trim() ?? '';
+  const userNameParts = userName.split(/\s+/).filter(Boolean);
+  const userInitials =
+    userNameParts.length === 0
+      ? 'U'
+      : userNameParts.length >= 2
+        ? `${userNameParts[0][0]}${userNameParts[1][0]}`.toUpperCase()
+        : userNameParts[0].substring(0, 2).toUpperCase();
 
   React.useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -78,13 +78,29 @@ export function ProjectHeader({
         {/* Project name with switcher (mobile & desktop) */}
         <button
           onClick={onSwitchProject}
-          className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-muted transition-colors lg:hidden"
+          className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted lg:hidden"
         >
-          <span className="text-sm font-semibold truncate max-w-[200px]">
-            {projectName || 'Project'}
-          </span>
+          <div className="min-w-0 text-left">
+            <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              {activeWorkspace.name}
+            </p>
+            <span className="block max-w-50 truncate text-sm font-semibold">
+              {projectName || 'Project'}
+            </span>
+          </div>
           <ChevronsUpDown className="h-4 w-4 text-muted-foreground shrink-0" />
         </button>
+
+        <div className="hidden min-w-0 lg:block">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            {activeWorkspace.name}
+          </p>
+          <div className="min-w-0">
+            <p className="max-w-60 truncate text-sm font-semibold">
+              {projectName || 'Project'}
+            </p>
+          </div>
+        </div>
       </div>
 
       <div className="flex items-center gap-2">

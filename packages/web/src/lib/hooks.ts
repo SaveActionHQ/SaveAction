@@ -6,21 +6,37 @@ import { useProjects } from '@/components/providers/project-provider';
 import { api } from '@/lib/api';
 
 /**
- * Hook to resolve the current project from the URL slug.
+ * Hook to resolve the current project from the URL parameter.
  * Used in project-scoped pages within the [projectSlug] route.
  *
  * Returns:
- * - `projectSlug` - the slug from the URL (for building links)
+ * - `projectSlug` - the route parameter from the URL (project id or legacy slug)
  * - `projectId` - the project UUID (for API calls)
  * - `project` - the full project object (or null if not found)
  */
 export function useProjectFromSlug() {
   const params = useParams();
   const projectSlug = params.projectSlug as string;
-  const { projects } = useProjects();
-  const project = projects.find((p) => p.slug === projectSlug) ?? null;
+  const { allProjects } = useProjects();
+  const project =
+    allProjects.find(
+      (candidate) => candidate.id === projectSlug || candidate.slug === projectSlug
+    ) ?? null;
   const projectId = project?.id ?? '';
   return { projectSlug, projectId, project };
+}
+
+export function useOrganizationFromSlug() {
+  const params = useParams();
+  const organizationSlug = params.organizationId as string;
+  const { organizations } = useProjects();
+  const organization =
+    organizations.find(
+      (candidate) => candidate.id === organizationSlug || candidate.slug === organizationSlug
+    ) ?? null;
+  const organizationId = organization?.id ?? '';
+
+  return { organizationSlug, organizationId, organization };
 }
 
 // ─── Slug validation helpers ────────────────────────────────
@@ -71,6 +87,17 @@ interface UseSlugCheckOptions {
   excludeProjectId?: string;
   /** The current persisted slug (skip check when unchanged). */
   originalSlug?: string;
+  /** Workspace organization id for org-scoped slug checks. */
+  orgId?: string | null;
+}
+
+interface UseOrganizationSlugCheckOptions {
+  excludeOrganizationId?: string;
+  originalSlug?: string;
+}
+
+function sanitizeSlugInput(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9-]/g, '');
 }
 
 /**
@@ -82,7 +109,7 @@ interface UseSlugCheckOptions {
  * ```
  */
 export function useSlugCheck(options: UseSlugCheckOptions = {}) {
-  const { excludeProjectId, originalSlug } = options;
+  const { excludeProjectId, originalSlug, orgId } = options;
 
   const [slug, setSlug] = useState(originalSlug ?? '');
   const [slugStatus, setSlugStatus] = useState<SlugStatus>('idle');
@@ -93,7 +120,7 @@ export function useSlugCheck(options: UseSlugCheckOptions = {}) {
   // Allow parent to reset slug (e.g. when project loads)
   const setSlugValue = useCallback(
     (value: string) => {
-      const cleaned = value.toLowerCase().replace(/[^a-z0-9-]/g, '');
+      const cleaned = sanitizeSlugInput(value);
       setSlug(cleaned);
 
       // Cancel pending checks
@@ -123,7 +150,7 @@ export function useSlugCheck(options: UseSlugCheckOptions = {}) {
         const controller = new AbortController();
         abortRef.current = controller;
         try {
-          const result = await api.checkSlugAvailability(cleaned, excludeProjectId);
+          const result = await api.checkSlugAvailability(cleaned, excludeProjectId, orgId);
           if (controller.signal.aborted) return;
           if (result.available) {
             setSlugStatus('available');
@@ -140,7 +167,7 @@ export function useSlugCheck(options: UseSlugCheckOptions = {}) {
         }
       }, DEBOUNCE_MS);
     },
-    [originalSlug, excludeProjectId]
+    [originalSlug, excludeProjectId, orgId]
   );
 
   // Clean-up on unmount
@@ -152,6 +179,77 @@ export function useSlugCheck(options: UseSlugCheckOptions = {}) {
   }, []);
 
   /** Whether the slug is in a blocking error state (taken or invalid). */
+  const slugBlocked = slugStatus === 'taken' || slugStatus === 'invalid';
+
+  return { slug, setSlugValue, slugStatus, slugError, slugBlocked, setSlug };
+}
+
+export function useOrganizationSlugCheck(options: UseOrganizationSlugCheckOptions = {}) {
+  const { excludeOrganizationId, originalSlug } = options;
+
+  const [slug, setSlug] = useState(originalSlug ?? '');
+  const [slugStatus, setSlugStatus] = useState<SlugStatus>('idle');
+  const [slugError, setSlugError] = useState('');
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const setSlugValue = useCallback(
+    (value: string) => {
+      const cleaned = sanitizeSlugInput(value);
+      setSlug(cleaned);
+
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      if (abortRef.current) abortRef.current.abort();
+
+      if (!cleaned || cleaned === originalSlug) {
+        setSlugStatus(!cleaned ? 'invalid' : 'idle');
+        setSlugError(!cleaned ? 'Slug is required' : '');
+        return;
+      }
+
+      const formatErr = getSlugFormatError(cleaned);
+      if (formatErr) {
+        setSlugStatus('invalid');
+        setSlugError(formatErr);
+        return;
+      }
+
+      setSlugStatus('checking');
+      setSlugError('');
+
+      debounceRef.current = setTimeout(async () => {
+        const controller = new AbortController();
+        abortRef.current = controller;
+        try {
+          const result = await api.checkOrganizationSlugAvailability(
+            cleaned,
+            excludeOrganizationId
+          );
+          if (controller.signal.aborted) return;
+          if (result.available) {
+            setSlugStatus('available');
+            setSlugError('');
+          } else {
+            setSlugStatus('taken');
+            setSlugError('This slug is already taken');
+          }
+        } catch {
+          if (controller.signal.aborted) return;
+          setSlugStatus('idle');
+          setSlugError('');
+        }
+      }, DEBOUNCE_MS);
+    },
+    [excludeOrganizationId, originalSlug]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      if (abortRef.current) abortRef.current.abort();
+    };
+  }, []);
+
   const slugBlocked = slugStatus === 'taken' || slugStatus === 'invalid';
 
   return { slug, setSlugValue, slugStatus, slugError, slugBlocked, setSlug };

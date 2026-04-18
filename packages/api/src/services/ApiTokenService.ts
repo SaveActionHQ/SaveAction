@@ -6,8 +6,15 @@
  */
 
 import { createHash, randomBytes } from 'crypto';
-import type { ApiTokenRepository, SafeApiToken } from '../repositories/ApiTokenRepository.js';
+import type {
+  ApiTokenRepository,
+  SafeApiToken,
+  ApiTokenWithHash,
+} from '../repositories/ApiTokenRepository.js';
+import type { OrganizationRepository } from '../repositories/OrganizationRepository.js';
+import type { ProjectRepository } from '../repositories/ProjectRepository.js';
 import {
+  PROJECT_ACCESS_ALL,
   TOKEN_PREFIX_LIVE,
   type ApiTokenScope,
   type ApiTokenResponse,
@@ -44,8 +51,18 @@ export const ApiTokenErrors = {
     'TOKEN_LIMIT_REACHED',
     400
   ),
+  ORG_ADMIN_REQUIRED: new ApiTokenError(
+    'Organization admin or owner access is required to manage organization tokens',
+    'ORG_ADMIN_REQUIRED',
+    403
+  ),
   INSUFFICIENT_SCOPE: new ApiTokenError('Insufficient token scope', 'INSUFFICIENT_SCOPE', 403),
   NOT_AUTHORIZED: new ApiTokenError('Not authorized to manage this token', 'NOT_AUTHORIZED', 403),
+  INVALID_PROJECT_SELECTION: new ApiTokenError(
+    'One or more selected projects are outside the allowed token scope',
+    'INVALID_PROJECT_SELECTION',
+    400
+  ),
 } as const;
 
 /**
@@ -56,6 +73,11 @@ export interface ApiTokenServiceConfig {
   maxTokensPerUser: number;
   /** Token random bytes length (default: 32) */
   tokenLength: number;
+}
+
+export interface ApiTokenServiceOptions extends Partial<ApiTokenServiceConfig> {
+  organizationRepository?: OrganizationRepository;
+  projectRepository?: ProjectRepository;
 }
 
 /**
@@ -72,6 +94,7 @@ const DEFAULT_CONFIG: ApiTokenServiceConfig = {
 function toResponse(token: SafeApiToken): ApiTokenResponse {
   return {
     id: token.id,
+    orgId: token.orgId,
     name: token.name,
     tokenPrefix: token.tokenPrefix,
     tokenSuffix: token.tokenSuffix,
@@ -90,26 +113,92 @@ function toResponse(token: SafeApiToken): ApiTokenResponse {
  */
 export class ApiTokenService {
   private readonly config: ApiTokenServiceConfig;
+  private readonly organizationRepository?: OrganizationRepository;
+  private readonly projectRepository?: ProjectRepository;
 
   constructor(
     private readonly tokenRepository: ApiTokenRepository,
-    config?: Partial<ApiTokenServiceConfig>
+    options?: ApiTokenServiceOptions
   ) {
-    this.config = { ...DEFAULT_CONFIG, ...config };
+    this.config = {
+      maxTokensPerUser: options?.maxTokensPerUser ?? DEFAULT_CONFIG.maxTokensPerUser,
+      tokenLength: options?.tokenLength ?? DEFAULT_CONFIG.tokenLength,
+    };
+    this.organizationRepository = options?.organizationRepository;
+    this.projectRepository = options?.projectRepository;
+  }
+
+  private async requireOrgAdmin(userId: string, orgId: string): Promise<void> {
+    if (!this.organizationRepository) {
+      throw new Error(
+        'ApiTokenService requires an OrganizationRepository for org token management'
+      );
+    }
+
+    const membership = await this.organizationRepository.findByIdForUser(userId, orgId);
+    if (!membership || (membership.role !== 'owner' && membership.role !== 'admin')) {
+      throw ApiTokenErrors.ORG_ADMIN_REQUIRED;
+    }
+  }
+
+  private async validateRequestedProjectIds(
+    userId: string,
+    projectIds: string[],
+    orgId: string | null
+  ): Promise<void> {
+    if (projectIds.includes(PROJECT_ACCESS_ALL)) {
+      return;
+    }
+
+    if (!this.projectRepository) {
+      return;
+    }
+
+    const projectRepository = this.projectRepository;
+    const allowedProjectIds = orgId
+      ? await projectRepository.listProjectIdsByOrg(orgId)
+      : await projectRepository.listPersonalProjectIds(userId);
+    const invalidProjectIds = projectIds.filter(
+      (projectId) => !allowedProjectIds.includes(projectId)
+    );
+
+    if (invalidProjectIds.length > 0) {
+      throw ApiTokenErrors.INVALID_PROJECT_SELECTION;
+    }
+  }
+
+  private async resolveAuthorizedProjectIds(token: ApiTokenWithHash): Promise<string[]> {
+    if (!token.projectIds.includes(PROJECT_ACCESS_ALL)) {
+      return token.projectIds;
+    }
+
+    if (!this.projectRepository) {
+      return token.projectIds;
+    }
+
+    const projectRepository = this.projectRepository;
+
+    return token.orgId
+      ? projectRepository.listProjectIdsByOrg(token.orgId)
+      : projectRepository.listPersonalProjectIds(token.userId);
   }
 
   /**
-   * Generate a new API token
+   * Generate a new personal API token
    *
    * Token format: sa_live_<32 random hex chars>
    * Total length: 8 (prefix) + 64 (hex) = 72 characters
    */
   async createToken(userId: string, data: CreateTokenRequest): Promise<ApiTokenCreateResponse> {
+    const projectIds = data.projectIds ?? [PROJECT_ACCESS_ALL];
+
     // Check token limit
     const activeCount = await this.tokenRepository.countActiveByUserId(userId);
     if (activeCount >= this.config.maxTokensPerUser) {
       throw ApiTokenErrors.TOKEN_LIMIT_REACHED;
     }
+
+    await this.validateRequestedProjectIds(userId, projectIds, null);
 
     // Generate random token
     const randomPart = randomBytes(this.config.tokenLength).toString('hex');
@@ -124,18 +213,57 @@ export class ApiTokenService {
     // Create token in database
     const token = await this.tokenRepository.create({
       userId,
+      orgId: null,
       name: data.name,
       tokenHash,
       tokenPrefix: TOKEN_PREFIX_LIVE,
       tokenSuffix,
       scopes: data.scopes,
-      projectIds: data.projectIds,
+      projectIds,
       expiresAt: data.expiresAt || null,
     });
 
     return {
       ...toResponse(token),
       token: fullToken, // Only returned on creation
+    };
+  }
+
+  async createOrganizationToken(
+    userId: string,
+    orgId: string,
+    data: CreateTokenRequest
+  ): Promise<ApiTokenCreateResponse> {
+    await this.requireOrgAdmin(userId, orgId);
+    const projectIds = data.projectIds ?? [PROJECT_ACCESS_ALL];
+
+    const activeCount = await this.tokenRepository.countActiveByOrganizationId(orgId);
+    if (activeCount >= this.config.maxTokensPerUser) {
+      throw ApiTokenErrors.TOKEN_LIMIT_REACHED;
+    }
+
+    await this.validateRequestedProjectIds(userId, projectIds, orgId);
+
+    const randomPart = randomBytes(this.config.tokenLength).toString('hex');
+    const fullToken = `${TOKEN_PREFIX_LIVE}${randomPart}`;
+    const tokenHash = this.hashToken(fullToken);
+    const tokenSuffix = randomPart.slice(-4);
+
+    const token = await this.tokenRepository.create({
+      userId,
+      orgId,
+      name: data.name,
+      tokenHash,
+      tokenPrefix: TOKEN_PREFIX_LIVE,
+      tokenSuffix,
+      scopes: data.scopes,
+      projectIds,
+      expiresAt: data.expiresAt || null,
+    });
+
+    return {
+      ...toResponse(token),
+      token: fullToken,
     };
   }
 
@@ -165,9 +293,10 @@ export class ApiTokenService {
     return {
       id: dbToken.id,
       userId: dbToken.userId,
+      orgId: dbToken.orgId,
       name: dbToken.name,
       scopes: dbToken.scopes as ApiTokenScope[],
-      projectIds: dbToken.projectIds,
+      projectIds: await this.resolveAuthorizedProjectIds(dbToken),
     };
   }
 
@@ -195,6 +324,26 @@ export class ApiTokenService {
     };
   }
 
+  async listOrganizationTokens(userId: string, orgId: string): Promise<ApiTokenListResponse> {
+    await this.requireOrgAdmin(userId, orgId);
+    const tokens = await this.tokenRepository.findByOrganizationId(orgId);
+
+    return {
+      tokens: tokens.map(toResponse),
+      total: tokens.length,
+    };
+  }
+
+  async listActiveOrganizationTokens(userId: string, orgId: string): Promise<ApiTokenListResponse> {
+    await this.requireOrgAdmin(userId, orgId);
+    const tokens = await this.tokenRepository.findActiveByOrganizationId(orgId);
+
+    return {
+      tokens: tokens.map(toResponse),
+      total: tokens.length,
+    };
+  }
+
   /**
    * Get a specific token by ID
    * User must own the token
@@ -206,7 +355,27 @@ export class ApiTokenService {
       throw ApiTokenErrors.TOKEN_NOT_FOUND;
     }
 
-    if (token.userId !== userId) {
+    if (token.userId !== userId || token.orgId !== null) {
+      throw ApiTokenErrors.NOT_AUTHORIZED;
+    }
+
+    return toResponse(token);
+  }
+
+  async getOrganizationToken(
+    tokenId: string,
+    userId: string,
+    orgId: string
+  ): Promise<ApiTokenResponse> {
+    await this.requireOrgAdmin(userId, orgId);
+
+    const token = await this.tokenRepository.findById(tokenId);
+
+    if (!token) {
+      throw ApiTokenErrors.TOKEN_NOT_FOUND;
+    }
+
+    if (token.orgId !== orgId) {
       throw ApiTokenErrors.NOT_AUTHORIZED;
     }
 
@@ -233,6 +402,28 @@ export class ApiTokenService {
     return toResponse(token);
   }
 
+  async revokeOrganizationToken(
+    tokenId: string,
+    userId: string,
+    orgId: string,
+    reason?: string
+  ): Promise<ApiTokenResponse> {
+    await this.requireOrgAdmin(userId, orgId);
+
+    const belongs = await this.tokenRepository.belongsToOrganization(tokenId, orgId);
+    if (!belongs) {
+      throw ApiTokenErrors.NOT_AUTHORIZED;
+    }
+
+    const token = await this.tokenRepository.revoke(tokenId, reason);
+
+    if (!token) {
+      throw ApiTokenErrors.TOKEN_NOT_FOUND;
+    }
+
+    return toResponse(token);
+  }
+
   /**
    * Delete a token permanently
    * User must own the token
@@ -240,6 +431,21 @@ export class ApiTokenService {
   async deleteToken(tokenId: string, userId: string): Promise<void> {
     // Check ownership
     const belongs = await this.tokenRepository.belongsToUser(tokenId, userId);
+    if (!belongs) {
+      throw ApiTokenErrors.NOT_AUTHORIZED;
+    }
+
+    const deleted = await this.tokenRepository.delete(tokenId);
+
+    if (!deleted) {
+      throw ApiTokenErrors.TOKEN_NOT_FOUND;
+    }
+  }
+
+  async deleteOrganizationToken(tokenId: string, userId: string, orgId: string): Promise<void> {
+    await this.requireOrgAdmin(userId, orgId);
+
+    const belongs = await this.tokenRepository.belongsToOrganization(tokenId, orgId);
     if (!belongs) {
       throw ApiTokenErrors.NOT_AUTHORIZED;
     }

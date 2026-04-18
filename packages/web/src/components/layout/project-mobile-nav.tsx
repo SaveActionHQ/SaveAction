@@ -17,11 +17,12 @@ import {
   ChevronRight,
   FileText,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { canManageProject, cn } from '@/lib/utils';
 import { Logo } from './logo';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useAuth, useUser } from '@/components/providers/auth-provider';
+import { useProjects } from '@/components/providers/project-provider';
 import { api, TestSuiteWithStats, Test } from '@/lib/api';
 
 interface ProjectMobileNavProps {
@@ -57,11 +58,21 @@ export function ProjectMobileNav({
   const pathname = usePathname();
   const user = useUser();
   const { logout } = useAuth();
+  const { activeWorkspace, allProjects, organizations } = useProjects();
   const [isLoggingOut, setIsLoggingOut] = React.useState(false);
   const [suites, setSuites] = React.useState<SuiteWithTests[]>([]);
   const [suitesLoading, setSuitesLoading] = React.useState(false);
+  const contextLabel = activeWorkspace.type === 'organization' ? 'Organization' : 'Personal';
 
-  const basePath = `/projects/${projectSlug}`;
+  const basePath = `/projects/${projectSlug || projectId}`;
+  const project = React.useMemo(
+    () => allProjects.find((candidate) => candidate.id === projectId || candidate.slug === projectSlug) ?? null,
+    [allProjects, projectId, projectSlug]
+  );
+  const organizationRole = project?.orgId
+    ? organizations.find((organization) => organization.id === project.orgId)?.role
+    : undefined;
+  const canManageProjectSettings = canManageProject(project, organizationRole);
 
   const topNavItems: NavItem[] = [
     { href: basePath, label: 'Overview', icon: LayoutDashboard },
@@ -71,7 +82,9 @@ export function ProjectMobileNav({
     { href: `${basePath}/runs`, label: 'Run History', icon: Play },
     { href: `${basePath}/schedules`, label: 'Schedules', icon: Clock },
     { href: `${basePath}/library`, label: 'Library', icon: Library },
-    { href: `${basePath}/settings`, label: 'Project Settings', icon: Settings },
+    ...(canManageProjectSettings
+      ? [{ href: `${basePath}/settings`, label: 'Project Settings', icon: Settings }]
+      : []),
   ];
 
   const isNavActive = (href: string) => {
@@ -81,13 +94,14 @@ export function ProjectMobileNav({
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
-  const userInitials = React.useMemo(() => {
-    if (!user?.name) return 'U';
-    const names = user.name.split(' ');
-    return names.length >= 2
-      ? `${names[0][0]}${names[1][0]}`.toUpperCase()
-      : names[0].substring(0, 2).toUpperCase();
-  }, [user?.name]);
+  const userInitials = !user?.name
+    ? 'U'
+    : (() => {
+        const names = user.name.split(' ');
+        return names.length >= 2
+          ? `${names[0][0]}${names[1][0]}`.toUpperCase()
+          : names[0].substring(0, 2).toUpperCase();
+      })();
 
   // Load suites when nav opens
   React.useEffect(() => {
@@ -117,8 +131,7 @@ export function ProjectMobileNav({
     if (open) {
       onClose();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
+  }, [onClose, open, pathname]);
 
   React.useEffect(() => {
     if (open) {
@@ -247,6 +260,12 @@ export function ProjectMobileNav({
           >
             <div className="text-left">
               <p className="text-xs font-medium uppercase text-muted-foreground">
+                {contextLabel}
+              </p>
+              <p className="mt-1 text-sm font-medium truncate text-foreground">
+                {activeWorkspace.name}
+              </p>
+              <p className="mt-3 text-xs font-medium uppercase text-muted-foreground">
                 Project
               </p>
               <p className="mt-1 text-sm font-semibold truncate">
@@ -380,7 +399,7 @@ export function ProjectMobileNav({
               onClick={onClose}
             >
               <ArrowLeft className="h-5 w-5" />
-              <span>All Projects</span>
+              <span>Projects</span>
             </Link>
           </div>
         </nav>

@@ -11,6 +11,7 @@ export default tseslint.config(
       '**/coverage/**',
       '**/*.js',
       '**/*.mjs',
+      'packages/web/**', // Web package has its own ESLint config (eslint.config.mjs)
     ],
   },
   {

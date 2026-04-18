@@ -14,6 +14,7 @@ import {
   type ScheduleTargetType,
 } from '../db/schema/schedules.js';
 import type { Database } from '../db/index.js';
+import { projectIdAccessExistsCondition } from './project-access.js';
 
 /**
  * Schedule creation data
@@ -326,6 +327,29 @@ export class ScheduleRepository {
     return schedule ? toSafeSchedule(schedule) : null;
   }
 
+  async findByIdAndUser(
+    id: string,
+    userId: string,
+    options?: { includeDeleted?: boolean }
+  ): Promise<SafeSchedule | null> {
+    const conditions = [
+      eq(schedules.id, id),
+      projectIdAccessExistsCondition(userId, schedules.projectId),
+    ];
+
+    if (!options?.includeDeleted) {
+      conditions.push(isNull(schedules.deletedAt));
+    }
+
+    const [schedule] = await this.db
+      .select()
+      .from(schedules)
+      .where(and(...conditions))
+      .limit(1);
+
+    return schedule ? toSafeSchedule(schedule) : null;
+  }
+
   /**
    * Find schedule by BullMQ job key
    */
@@ -353,7 +377,7 @@ export class ScheduleRepository {
     const sortOrder = pagination?.sortOrder ?? 'desc';
 
     // Build conditions
-    const conditions = [eq(schedules.userId, filters.userId)];
+    const conditions = [projectIdAccessExistsCondition(filters.userId, schedules.projectId)];
 
     if (!filters.includeDeleted) {
       conditions.push(isNull(schedules.deletedAt));
@@ -578,7 +602,12 @@ export class ScheduleRepository {
     const [{ count }] = await this.db
       .select({ count: sql<number>`count(*)::int` })
       .from(schedules)
-      .where(and(eq(schedules.userId, userId), isNull(schedules.deletedAt)));
+      .where(
+        and(
+          projectIdAccessExistsCondition(userId, schedules.projectId),
+          isNull(schedules.deletedAt)
+        )
+      );
 
     return count;
   }

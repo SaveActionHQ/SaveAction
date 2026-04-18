@@ -36,6 +36,8 @@ interface JwtPluginOptions {
 export interface RequestApiToken {
   /** Token ID */
   id: string;
+  /** Organization that owns this token, or null for personal tokens */
+  orgId: string | null;
   /** Granted scopes */
   scopes: ApiTokenScope[];
   /** Accessible project IDs ("*" means all) */
@@ -150,6 +152,7 @@ const jwtPlugin: FastifyPluginAsync<JwtPluginOptions> = async (fastify, options)
           request.jwtPayload = payload;
           request.apiToken = {
             id: validated.id,
+            orgId: validated.orgId,
             scopes: validated.scopes,
             projectIds: validated.projectIds,
           };
@@ -210,6 +213,7 @@ async function authenticateApiToken(
     // Attach API token metadata for scope/project checking
     request.apiToken = {
       id: validated.id,
+      orgId: validated.orgId,
       scopes: validated.scopes,
       projectIds: validated.projectIds,
     };

@@ -1,12 +1,13 @@
 'use client';
 
 import * as React from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ProjectSidebar } from '@/components/layout/project-sidebar';
 import { ProjectMobileNav } from '@/components/layout/project-mobile-nav';
 import { ProjectHeader } from '@/components/layout/project-header';
 import { ProjectSwitcher } from '@/components/projects/project-switcher';
 import { useAuth } from '@/components/providers/auth-provider';
-import { ProjectProvider } from '@/components/providers/project-provider';
+import { useProjects } from '@/components/providers/project-provider';
 import { useProjectFromSlug } from '@/lib/hooks';
 import { ErrorBoundary } from '@/components/shared/error-boundary';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -55,9 +56,29 @@ function ProjectSkeleton() {
 }
 
 function ProjectLayoutInner({ children }: ProjectLayoutProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { projectSlug, projectId, project } = useProjectFromSlug();
+  const { activeProject, setActiveProject } = useProjects();
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
   const [switcherOpen, setSwitcherOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    if (project && activeProject?.id !== project.id) {
+      setActiveProject(project);
+    }
+  }, [activeProject?.id, project, setActiveProject]);
+
+  React.useEffect(() => {
+    if (!project || projectSlug === project.slug) {
+      return;
+    }
+
+    const nextPath = pathname.replace(`/projects/${projectSlug}`, `/projects/${project.slug}`);
+    const query = searchParams.toString();
+    router.replace(query ? `${nextPath}?${query}` : nextPath, { scroll: false });
+  }, [pathname, project, projectSlug, router, searchParams]);
 
   const handleMobileNavClose = React.useCallback(() => {
     setMobileNavOpen(false);
@@ -80,7 +101,7 @@ function ProjectLayoutInner({ children }: ProjectLayoutProps) {
       {/* Desktop Sidebar */}
       <ProjectSidebar
         projectId={projectId}
-        projectSlug={projectSlug}
+        projectSlug={project?.slug ?? projectSlug}
         projectName={project?.name}
         className="hidden lg:flex"
         onSwitchProject={handleOpenSwitcher}
@@ -89,7 +110,7 @@ function ProjectLayoutInner({ children }: ProjectLayoutProps) {
       {/* Mobile Navigation */}
       <ProjectMobileNav
         projectId={projectId}
-        projectSlug={projectSlug}
+        projectSlug={project?.slug ?? projectSlug}
         projectName={project?.name}
         open={mobileNavOpen}
         onClose={handleMobileNavClose}
@@ -100,7 +121,7 @@ function ProjectLayoutInner({ children }: ProjectLayoutProps) {
       <ProjectSwitcher
         open={switcherOpen}
         onClose={handleCloseSwitcher}
-        currentProjectId={projectId}
+        currentProjectId={project?.id ?? projectId}
       />
 
       {/* Main Content */}
@@ -122,8 +143,9 @@ function ProjectLayoutInner({ children }: ProjectLayoutProps) {
 
 export default function ProjectLayout({ children }: ProjectLayoutProps) {
   const { isLoading, isAuthenticated } = useAuth();
+  const { isLoading: isProjectsLoading } = useProjects();
 
-  if (isLoading) {
+  if (isLoading || (isAuthenticated && isProjectsLoading)) {
     return <ProjectSkeleton />;
   }
 
@@ -132,8 +154,8 @@ export default function ProjectLayout({ children }: ProjectLayoutProps) {
   }
 
   return (
-    <ProjectProvider>
+    <React.Suspense fallback={<ProjectSkeleton />}>
       <ProjectLayoutInner>{children}</ProjectLayoutInner>
-    </ProjectProvider>
+    </React.Suspense>
   );
 }

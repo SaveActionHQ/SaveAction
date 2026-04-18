@@ -17,9 +17,9 @@ import type {
   PaginationOptions,
   PaginatedResult,
 } from '../repositories/RunRepository.js';
-import type { RecordingRepository } from '../repositories/RecordingRepository.js';
-import type { TestRepository } from '../repositories/TestRepository.js';
-import type { TestSuiteRepository } from '../repositories/TestSuiteRepository.js';
+import type { RecordingRepository, SafeRecording } from '../repositories/RecordingRepository.js';
+import type { TestRepository, SafeTest } from '../repositories/TestRepository.js';
+import type { TestSuiteRepository, SafeTestSuite } from '../repositories/TestSuiteRepository.js';
 import type { RunBrowserResultRepository } from '../repositories/RunBrowserResultRepository.js';
 import type { JobQueueManager } from '../queues/JobQueueManager.js';
 import type { TestRunJobData } from '../queues/types.js';
@@ -208,6 +208,8 @@ export interface RunnerServiceOptions {
  * Runner Service class
  */
 export class RunnerService {
+  private static readonly FORBIDDEN = Symbol('RUNNER_FORBIDDEN');
+
   constructor(
     private readonly runRepository: RunRepository,
     private readonly recordingRepository: RecordingRepository,
@@ -218,6 +220,107 @@ export class RunnerService {
     private readonly browserResultRepository?: RunBrowserResultRepository
   ) {
     // Options will be used in future for building run configuration
+  }
+
+  private async findAccessibleRecording(
+    userId: string,
+    recordingId: string
+  ): Promise<SafeRecording | typeof RunnerService.FORBIDDEN | null> {
+    if (typeof this.recordingRepository.findByIdAndUser === 'function') {
+      const accessible = await this.recordingRepository.findByIdAndUser(recordingId, userId);
+      if (accessible) {
+        return accessible;
+      }
+    }
+
+    const recording = await this.recordingRepository.findById(recordingId);
+    if (!recording) {
+      return null;
+    }
+
+    if (recording.userId !== userId) {
+      return RunnerService.FORBIDDEN;
+    }
+
+    return recording;
+  }
+
+  private async findAccessibleRun(
+    userId: string,
+    runId: string,
+    includeDeleted = false
+  ): Promise<SafeRun | typeof RunnerService.FORBIDDEN | null> {
+    if (typeof this.runRepository.findByIdAndUser === 'function') {
+      const accessible = await this.runRepository.findByIdAndUser(runId, userId, includeDeleted);
+      if (accessible) {
+        return accessible;
+      }
+    }
+
+    const run = await this.runRepository.findById(runId, includeDeleted);
+    if (!run) {
+      return null;
+    }
+
+    if (run.userId !== userId) {
+      return RunnerService.FORBIDDEN;
+    }
+
+    return run;
+  }
+
+  private async findAccessibleTest(
+    userId: string,
+    testId: string
+  ): Promise<SafeTest | typeof RunnerService.FORBIDDEN | null> {
+    if (!this.testRepository) {
+      return null;
+    }
+
+    if (typeof this.testRepository.findByIdAndUser === 'function') {
+      const accessible = await this.testRepository.findByIdAndUser(testId, userId);
+      if (accessible) {
+        return accessible;
+      }
+    }
+
+    const test = await this.testRepository.findById(testId);
+    if (!test) {
+      return null;
+    }
+
+    if (test.userId !== userId) {
+      return RunnerService.FORBIDDEN;
+    }
+
+    return test;
+  }
+
+  private async findAccessibleSuite(
+    userId: string,
+    suiteId: string
+  ): Promise<SafeTestSuite | typeof RunnerService.FORBIDDEN | null> {
+    if (!this.testSuiteRepository) {
+      return null;
+    }
+
+    if (typeof this.testSuiteRepository.findByIdAndUser === 'function') {
+      const accessible = await this.testSuiteRepository.findByIdAndUser(suiteId, userId);
+      if (accessible) {
+        return accessible;
+      }
+    }
+
+    const suite = await this.testSuiteRepository.findById(suiteId);
+    if (!suite) {
+      return null;
+    }
+
+    if (suite.userId !== userId) {
+      return RunnerService.FORBIDDEN;
+    }
+
+    return suite;
   }
 
   // ========================================
@@ -232,11 +335,11 @@ export class RunnerService {
     const validated = createRunSchema.parse(request);
 
     // Verify recording exists and user owns it
-    const recording = await this.recordingRepository.findById(validated.recordingId);
+    const recording = await this.findAccessibleRecording(userId, validated.recordingId);
     if (!recording) {
       throw RunErrors.RECORDING_NOT_FOUND;
     }
-    if (recording.userId !== userId) {
+    if (recording === RunnerService.FORBIDDEN) {
       throw RunErrors.NOT_AUTHORIZED;
     }
 
@@ -320,11 +423,11 @@ export class RunnerService {
     }
 
     // Get the test and verify ownership
-    const test = await this.testRepository.findById(validated.testId);
+    const test = await this.findAccessibleTest(userId, validated.testId);
     if (!test) {
       throw RunErrors.TEST_NOT_FOUND;
     }
-    if (test.userId !== userId) {
+    if (test === RunnerService.FORBIDDEN) {
       throw RunErrors.NOT_AUTHORIZED;
     }
     if (test.projectId !== projectId) {
@@ -455,11 +558,11 @@ export class RunnerService {
     }
 
     // Get suite and verify ownership
-    const suite = await this.testSuiteRepository.findById(validated.suiteId);
+    const suite = await this.findAccessibleSuite(userId, validated.suiteId);
     if (!suite) {
       throw RunErrors.SUITE_NOT_FOUND;
     }
-    if (suite.userId !== userId) {
+    if (suite === RunnerService.FORBIDDEN) {
       throw RunErrors.NOT_AUTHORIZED;
     }
     if (suite.projectId !== projectId) {
@@ -536,11 +639,11 @@ export class RunnerService {
    * Get run by ID
    */
   async getRunById(userId: string, runId: string, includeDeleted = false): Promise<SafeRun> {
-    const run = await this.runRepository.findById(runId, includeDeleted);
+    const run = await this.findAccessibleRun(userId, runId, includeDeleted);
     if (!run) {
       throw RunErrors.NOT_FOUND;
     }
-    if (run.userId !== userId) {
+    if (run === RunnerService.FORBIDDEN) {
       throw RunErrors.NOT_AUTHORIZED;
     }
     return run;
@@ -665,11 +768,11 @@ export class RunnerService {
    * Restore a soft-deleted run
    */
   async restoreRun(userId: string, runId: string): Promise<SafeRun> {
-    const run = await this.runRepository.findById(runId, true);
+    const run = await this.findAccessibleRun(userId, runId, true);
     if (!run) {
       throw RunErrors.NOT_FOUND;
     }
-    if (run.userId !== userId) {
+    if (run === RunnerService.FORBIDDEN) {
       throw RunErrors.NOT_AUTHORIZED;
     }
     if (!run.deletedAt) {
@@ -687,11 +790,11 @@ export class RunnerService {
    * Permanently delete a run
    */
   async permanentlyDeleteRun(userId: string, runId: string): Promise<void> {
-    const run = await this.runRepository.findById(runId, true);
+    const run = await this.findAccessibleRun(userId, runId, true);
     if (!run) {
       throw RunErrors.NOT_FOUND;
     }
-    if (run.userId !== userId) {
+    if (run === RunnerService.FORBIDDEN) {
       throw RunErrors.NOT_AUTHORIZED;
     }
 
@@ -855,11 +958,11 @@ export class RunnerService {
     limit = 10
   ): Promise<RunSummary[]> {
     // Verify recording ownership
-    const recording = await this.recordingRepository.findById(recordingId);
+    const recording = await this.findAccessibleRecording(userId, recordingId);
     if (!recording) {
       throw RunErrors.RECORDING_NOT_FOUND;
     }
-    if (recording.userId !== userId) {
+    if (recording === RunnerService.FORBIDDEN) {
       throw RunErrors.NOT_AUTHORIZED;
     }
 

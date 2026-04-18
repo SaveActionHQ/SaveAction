@@ -115,6 +115,7 @@ describe('Database Schema', () => {
 
     // Verify all tables are exported
     expect(schema.users).toBeDefined();
+    expect(schema.extensionAuthSessions).toBeDefined();
     expect(schema.apiTokens).toBeDefined();
     expect(schema.recordings).toBeDefined();
     expect(schema.runs).toBeDefined();
@@ -134,6 +135,7 @@ describe('Database Schema', () => {
     expect(schema.scheduleStatusEnum).toBeDefined();
     expect(schema.webhookEventEnum).toBeDefined();
     expect(schema.webhookStatusEnum).toBeDefined();
+    expect(schema.extensionAuthSessionStatusEnum).toBeDefined();
   });
 
   it('should export allTables constant', async () => {
@@ -142,6 +144,10 @@ describe('Database Schema', () => {
     expect(schema.allTables).toEqual({
       users: 'users',
       apiTokens: 'api_tokens',
+      organizations: 'organizations',
+      orgMembers: 'org_members',
+      orgInvites: 'org_invites',
+      extensionAuthSessions: 'extension_auth_sessions',
       projects: 'projects',
       recordings: 'recordings',
       runs: 'runs',

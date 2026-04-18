@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  Building2,
   FolderOpen,
   Settings,
   ChevronLeft,
@@ -25,6 +26,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { href: '/projects', label: 'All Projects', icon: FolderOpen },
+  { href: '/organizations', label: 'Organizations', icon: Building2 },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
 

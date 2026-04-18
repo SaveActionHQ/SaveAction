@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { api, User, ApiClientError } from '@/lib/api';
+import { getSafeRedirectPath } from '@/lib/utils';
 
 // Auth context state
 interface AuthState {
@@ -25,13 +26,30 @@ type AuthContextType = AuthState & AuthActions;
 // Create context
 const AuthContext = React.createContext<AuthContextType | undefined>(undefined);
 
+const AUTH_CONTEXT_FALLBACK: AuthContextType = {
+  user: null,
+  isLoading: true,
+  isAuthenticated: false,
+  login: async () => {},
+  register: async () => {},
+  logout: async () => {},
+  refreshUser: async () => {},
+};
+
 // Provider props
 interface AuthProviderProps {
   children: React.ReactNode;
 }
 
 // Public routes that don't require authentication
-const PUBLIC_ROUTES = ['/login', '/register', '/forgot-password', '/reset-password'];
+const PUBLIC_ROUTES = [
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/invites',
+  '/connect',
+];
 
 // Auth routes where logged-in users should be redirected to dashboard
 const AUTH_ROUTES = ['/login', '/register'];
@@ -42,7 +60,7 @@ const AUTH_ROUTES = ['/login', '/register'];
  * Manages authentication state and provides auth methods to children.
  * Automatically redirects based on auth status.
  */
-export function AuthProvider({ children }: AuthProviderProps) {
+function AuthProviderContent({ children }: AuthProviderProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [state, setState] = React.useState<AuthState>({
@@ -50,6 +68,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
     isLoading: true,
     isAuthenticated: false,
   });
+  const authRedirectPath = React.useMemo(
+    () =>
+      typeof window === 'undefined'
+        ? '/projects'
+        : getSafeRedirectPath(new URLSearchParams(window.location.search).get('redirect')),
+    [pathname]
+  );
 
   // Subscribe to session expired events from API client
   React.useEffect(() => {
@@ -115,10 +140,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
       // Redirect to login if not authenticated and on protected route
       router.replace(`/login?redirect=${encodeURIComponent(pathname || '/projects')}`);
     } else if (state.isAuthenticated && isAuthRoute) {
-      // Redirect to projects list if authenticated and on login/register page
-      router.replace('/projects');
+      // Redirect authenticated users away from login/register, honoring any in-app redirect target.
+      router.replace(authRedirectPath);
     }
-  }, [state.isAuthenticated, state.isLoading, pathname, router]);
+  }, [state.isAuthenticated, state.isLoading, pathname, router, authRedirectPath]);
 
   // Login action
   const login = React.useCallback(async (email: string, password: string) => {
@@ -211,6 +236,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function AuthProvider({ children }: AuthProviderProps) {
+  return (
+    <React.Suspense
+      fallback={<AuthContext.Provider value={AUTH_CONTEXT_FALLBACK}>{children}</AuthContext.Provider>}
+    >
+      <AuthProviderContent>{children}</AuthProviderContent>
+    </React.Suspense>
+  );
 }
 
 /**

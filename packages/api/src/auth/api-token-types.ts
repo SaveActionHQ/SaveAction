@@ -155,10 +155,7 @@ export const createTokenSchema = z.object({
     .array(z.enum(API_TOKEN_SCOPES))
     .min(1, 'At least one scope is required')
     .default(['recordings:read', 'runs:read']),
-  projectIds: z
-    .array(z.string())
-    .min(1, 'At least one project must be selected')
-    .default(['*']),
+  projectIds: z.array(z.string()).min(1, 'At least one project must be selected').default(['*']),
   expiresAt: z
     .string()
     .datetime()
@@ -184,6 +181,7 @@ export type RevokeTokenRequest = z.infer<typeof revokeTokenSchema>;
  */
 export interface ApiTokenResponse {
   id: string;
+  orgId: string | null;
   name: string;
   tokenPrefix: string;
   tokenSuffix: string;
@@ -218,6 +216,7 @@ export interface ApiTokenListResponse {
 export interface ValidatedApiToken {
   id: string;
   userId: string;
+  orgId: string | null;
   name: string;
   scopes: ApiTokenScope[];
   projectIds: string[];

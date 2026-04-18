@@ -50,6 +50,34 @@
       "when": 1773565338188,
       "tag": "0006_bitter_the_hood",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1776105170038,
+      "tag": "0007_lovely_blob",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1776445880833,
+      "tag": "0008_clear_arclight",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1776494754965,
+      "tag": "0009_tiresome_pestilence",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1776518164230,
+      "tag": "0010_lean_siren",
+      "breakpoints": true
     }
   ]
 }

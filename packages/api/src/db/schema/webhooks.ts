@@ -10,6 +10,7 @@ import {
   jsonb,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
+import { organizations } from './organizations.js';
 import { users } from './users.js';
 
 /**
@@ -72,6 +73,8 @@ export const webhooks = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
+
+    orgId: uuid('org_id').references(() => organizations.id, { onDelete: 'cascade' }),
 
     // Webhook configuration
     name: varchar('name', { length: 255 }).notNull(),
@@ -138,7 +141,12 @@ export const webhooks = pgTable(
     // User's webhooks (settings page)
     index('webhooks_user_id_idx')
       .on(table.userId)
-      .where(sql`${table.deletedAt} IS NULL`),
+      .where(sql`${table.orgId} IS NULL AND ${table.deletedAt} IS NULL`),
+
+    // Organization webhooks (organization settings page)
+    index('webhooks_org_id_idx')
+      .on(table.orgId)
+      .where(sql`${table.orgId} IS NOT NULL AND ${table.deletedAt} IS NULL`),
 
     // Active webhooks for event dispatch
     index('webhooks_active_idx')
@@ -153,7 +161,12 @@ export const webhooks = pgTable(
     // URL uniqueness per user (partial - only non-deleted)
     index('webhooks_user_url_idx')
       .on(table.userId, table.url)
-      .where(sql`${table.deletedAt} IS NULL`),
+      .where(sql`${table.orgId} IS NULL AND ${table.deletedAt} IS NULL`),
+
+    // URL lookup for organization-scoped webhooks
+    index('webhooks_org_url_idx')
+      .on(table.orgId, table.url)
+      .where(sql`${table.orgId} IS NOT NULL AND ${table.deletedAt} IS NULL`),
   ]
 );
 

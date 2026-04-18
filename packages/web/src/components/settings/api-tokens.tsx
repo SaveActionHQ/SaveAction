@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,6 +17,7 @@ import {
 import { Select } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/providers/toast-provider';
+import { useProjects } from '@/components/providers/project-provider';
 import {
   api,
   ApiToken,
@@ -229,9 +231,13 @@ function formatRelativeTime(date: string | null | undefined): string {
   return formatDate(date);
 }
 
-function formatProjectAccess(projectIds: string[] | undefined, projects: Project[]): string {
+function formatProjectAccess(
+  projectIds: string[] | undefined,
+  projects: Project[],
+  allProjectsLabel: string
+): string {
   if (!projectIds || projectIds.length === 0) return 'No projects';
-  if (projectIds.includes(PROJECT_ACCESS_ALL)) return 'All projects';
+  if (projectIds.includes(PROJECT_ACCESS_ALL)) return allProjectsLabel;
   const names = projectIds
     .map((id) => projects.find((p) => p.id === id)?.name)
     .filter(Boolean);
@@ -296,11 +302,21 @@ const INITIAL_FORM_DATA: CreateTokenFormData = {
 // Main Component
 // ============================================================
 
-export function ApiTokensSettings() {
+interface ApiTokensSettingsProps {
+  organization?: {
+    id: string;
+    name: string;
+    slug: string;
+  };
+}
+
+export function ApiTokensSettings({ organization }: ApiTokensSettingsProps) {
   const { addToast } = useToast();
+  const { organizations } = useProjects();
   const [tokens, setTokens] = React.useState<ApiToken[]>([]);
   const [projects, setProjects] = React.useState<Project[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
   const [isCreating, setIsCreating] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
   const [isRevoking, setIsRevoking] = React.useState(false);
@@ -321,33 +337,59 @@ export function ApiTokensSettings() {
   // Token to revoke/delete
   const [selectedToken, setSelectedToken] = React.useState<ApiToken | null>(null);
 
+  const organizationId = organization?.id ?? null;
+  const isOrganizationContext = Boolean(organizationId);
+  const ownerLabel = organization?.name ?? 'Personal';
+  const title = isOrganizationContext ? 'Organization API Tokens' : 'Personal API Tokens';
+  const description = isOrganizationContext
+    ? `Manage tokens for ${ownerLabel}. Organization admins can create, revoke, and rotate these credentials.`
+    : 'Manage tokens for scripts and integrations that should only reach your personal projects.';
+  const createTitle = isOrganizationContext ? 'Create Organization Token' : 'Create Personal Token';
+  const allProjectsLabel = isOrganizationContext
+    ? 'All organization projects'
+    : 'All personal projects';
+  const projectScopeDescription = isOrganizationContext
+    ? 'Choose which projects in this organization this token can access'
+    : 'Choose which personal projects this token can access';
+
   // ========== Data fetching ==========
 
   const fetchTokens = React.useCallback(async () => {
     try {
-      const response = await api.listApiTokens();
+      setLoadError(null);
+      const response = organizationId
+        ? await api.listOrganizationApiTokens(organizationId)
+        : await api.listApiTokens();
       setTokens(response.tokens);
     } catch (error) {
-      addToast({
-        type: 'error',
-        title: 'Failed to load tokens',
-        description: error instanceof Error ? error.message : 'Unknown error',
-      });
+      setTokens([]);
+      setLoadError(error instanceof Error ? error.message : 'Unknown error');
     } finally {
       setIsLoading(false);
     }
-  }, [addToast]);
+  }, [organizationId]);
 
   const fetchProjects = React.useCallback(async () => {
     try {
-      const response = await api.listProjects({ limit: 100 });
+      const response = await api.listProjects(
+        organizationId
+          ? { limit: 100, workspaceType: 'organization', orgId: organizationId }
+          : { limit: 100, workspaceType: 'personal' }
+      );
       setProjects(response.data);
     } catch {
       // Silently fail - projects list is optional for token display
     }
-  }, []);
+  }, [organizationId]);
+
+  const retryLoad = React.useCallback(() => {
+    setIsLoading(true);
+    void fetchTokens();
+    void fetchProjects();
+  }, [fetchProjects, fetchTokens]);
 
   React.useEffect(() => {
+    setIsLoading(true);
     fetchTokens();
     fetchProjects();
   }, [fetchTokens, fetchProjects]);
@@ -381,12 +423,19 @@ export function ApiTokensSettings() {
       const projectIds =
         formData.projectAccess === 'all' ? [PROJECT_ACCESS_ALL] : formData.selectedProjectIds;
 
-      const token = await api.createApiToken({
-        name: formData.name.trim(),
-        scopes: formData.scopes,
-        projectIds,
-        expiresAt,
-      });
+      const token = organization
+        ? await api.createOrganizationApiToken(organization.id, {
+            name: formData.name.trim(),
+            scopes: formData.scopes,
+            projectIds,
+            expiresAt,
+          })
+        : await api.createApiToken({
+            name: formData.name.trim(),
+            scopes: formData.scopes,
+            projectIds,
+            expiresAt,
+          });
 
       setCreatedToken(token);
       setShowCreateDialog(false);
@@ -419,7 +468,11 @@ export function ApiTokensSettings() {
     if (!selectedToken) return;
     setIsRevoking(true);
     try {
-      await api.revokeApiToken(selectedToken.id);
+      if (organization) {
+        await api.revokeOrganizationApiToken(organization.id, selectedToken.id);
+      } else {
+        await api.revokeApiToken(selectedToken.id);
+      }
       addToast({ type: 'success', title: 'Token revoked' });
       setShowRevokeDialog(false);
       setSelectedToken(null);
@@ -439,7 +492,11 @@ export function ApiTokensSettings() {
     if (!selectedToken) return;
     setIsDeleting(true);
     try {
-      await api.deleteApiToken(selectedToken.id);
+      if (organization) {
+        await api.deleteOrganizationApiToken(organization.id, selectedToken.id);
+      } else {
+        await api.deleteApiToken(selectedToken.id);
+      }
       addToast({ type: 'success', title: 'Token deleted' });
       setShowDeleteDialog(false);
       setSelectedToken(null);
@@ -508,9 +565,9 @@ export function ApiTokensSettings() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <KeyIcon className="h-5 w-5" />
-            API Tokens
+            {title}
           </CardTitle>
-          <CardDescription>Manage API tokens for programmatic access</CardDescription>
+          <CardDescription>{description}</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-center py-8">
@@ -529,22 +586,38 @@ export function ApiTokensSettings() {
             <div>
               <CardTitle className="flex items-center gap-2">
                 <KeyIcon className="h-5 w-5" />
-                API Tokens
+                {title}
               </CardTitle>
-              <CardDescription>Manage API tokens for programmatic access</CardDescription>
+              <CardDescription>{description}</CardDescription>
             </div>
-            <Button onClick={() => setShowCreateDialog(true)}>
-              <PlusIcon className="h-4 w-4 mr-2" />
-              Create Token
-            </Button>
+            {!loadError ? (
+              <Button onClick={() => setShowCreateDialog(true)}>
+                <PlusIcon className="h-4 w-4 mr-2" />
+                {isOrganizationContext ? 'Create Org Token' : 'Create Token'}
+              </Button>
+            ) : null}
           </div>
         </CardHeader>
         <CardContent>
-          {activeTokens.length === 0 && revokedTokens.length === 0 ? (
+          {loadError ? (
+            <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4">
+              <p className="text-sm font-medium text-destructive">Failed to load tokens</p>
+              <p className="mt-1 text-sm text-muted-foreground">{loadError}</p>
+              <Button variant="outline" size="sm" className="mt-4" onClick={retryLoad}>
+                Retry
+              </Button>
+            </div>
+          ) : activeTokens.length === 0 && revokedTokens.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <KeyIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p className="font-medium">No API tokens</p>
-              <p className="text-sm mt-1">Create a token to access the API programmatically</p>
+              <p className="font-medium">
+                {isOrganizationContext ? 'No organization tokens' : 'No personal tokens'}
+              </p>
+              <p className="text-sm mt-1">
+                {isOrganizationContext
+                  ? 'Create a token for automation that should stay inside this organization.'
+                  : 'Create a token to access your personal projects programmatically.'}
+              </p>
             </div>
           ) : (
             <div className="space-y-6">
@@ -560,6 +633,7 @@ export function ApiTokensSettings() {
                         key={token.id}
                         token={token}
                         projects={projects}
+                        allProjectsLabel={allProjectsLabel}
                         onRevoke={() => {
                           setSelectedToken(token);
                           setShowRevokeDialog(true);
@@ -617,6 +691,35 @@ export function ApiTokensSettings() {
         </CardContent>
       </Card>
 
+      {!isOrganizationContext && organizations.length > 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Organization Tokens</CardTitle>
+            <CardDescription>
+              Organization-owned tokens are managed inside each organization by its admins.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {organizations.map((entry) => (
+              <div
+                key={entry.id}
+                className="flex flex-col gap-3 rounded-lg border border-border p-4 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div>
+                  <p className="font-medium">{entry.name}</p>
+                  <p className="text-sm text-muted-foreground">
+                    Manage shared tokens for {entry.name} in the organization area.
+                  </p>
+                </div>
+                <Button asChild variant="outline" size="sm">
+                  <Link href={`/organizations/${entry.slug}?tab=tokens`}>Open Organization Tokens</Link>
+                </Button>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      ) : null}
+
       {/* ==================== Create Token Dialog ==================== */}
       <Dialog
         open={showCreateDialog}
@@ -624,7 +727,7 @@ export function ApiTokensSettings() {
           setShowCreateDialog(false);
           setFormData(INITIAL_FORM_DATA);
         }}
-        className="max-w-2xl"
+        className="max-w-2xl max-h-[90vh] overflow-y-auto"
       >
         <DialogHeader
           onClose={() => {
@@ -632,9 +735,11 @@ export function ApiTokensSettings() {
             setFormData(INITIAL_FORM_DATA);
           }}
         >
-          <DialogTitle>Create API Token</DialogTitle>
+          <DialogTitle>{createTitle}</DialogTitle>
           <DialogDescription>
-            Generate a new token with specific permissions and project access
+            {isOrganizationContext
+              ? `Generate a shared token for ${ownerLabel} with explicit permissions and project access.`
+              : 'Generate a personal token with explicit permissions and project access.'}
           </DialogDescription>
         </DialogHeader>
         <DialogContent>
@@ -653,7 +758,7 @@ export function ApiTokensSettings() {
             <div className="space-y-3">
               <label className="text-sm font-medium">Project Access</label>
               <p className="text-xs text-muted-foreground">
-                Choose which projects this token can access
+                {projectScopeDescription}
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -668,9 +773,11 @@ export function ApiTokensSettings() {
                 >
                   <GlobeIcon className="h-5 w-5 text-muted-foreground shrink-0" />
                   <div>
-                    <div className="text-sm font-medium">All Projects</div>
+                    <div className="text-sm font-medium">{allProjectsLabel}</div>
                     <div className="text-xs text-muted-foreground">
-                      Access all current and future projects
+                      {isOrganizationContext
+                        ? 'Access every current project in this organization'
+                        : 'Access every current personal project'}
                     </div>
                   </div>
                 </button>
@@ -688,7 +795,9 @@ export function ApiTokensSettings() {
                   <div>
                     <div className="text-sm font-medium">Specific Projects</div>
                     <div className="text-xs text-muted-foreground">
-                      Limit access to selected projects
+                      {isOrganizationContext
+                        ? 'Limit access to selected organization projects'
+                        : 'Limit access to selected personal projects'}
                     </div>
                   </div>
                 </button>
@@ -698,7 +807,9 @@ export function ApiTokensSettings() {
               {formData.projectAccess === 'specific' && (
                 <div className="space-y-2 pl-1">
                   {projects.length === 0 ? (
-                    <p className="text-xs text-muted-foreground italic">No projects found</p>
+                    <p className="text-xs text-muted-foreground italic">
+                      {isOrganizationContext ? 'No organization projects found' : 'No personal projects found'}
+                    </p>
                   ) : (
                     <div className="grid grid-cols-2 gap-1.5 max-h-32 overflow-y-auto">
                       {projects.map((project) => (
@@ -873,13 +984,16 @@ export function ApiTokensSettings() {
             </div>
             <div className="text-xs text-muted-foreground space-y-1">
               <p>
+                <strong>Owner:</strong> {ownerLabel}
+              </p>
+              <p>
                 <strong>Name:</strong> {createdToken?.name}
               </p>
               <p>
                 <strong>Access:</strong>{' '}
                 {createdToken?.projectIds?.includes(PROJECT_ACCESS_ALL)
-                  ? 'All projects'
-                  : formatProjectAccess(createdToken?.projectIds, projects)}
+                  ? allProjectsLabel
+                  : formatProjectAccess(createdToken?.projectIds, projects, allProjectsLabel)}
               </p>
               <p>
                 <strong>Permissions:</strong> {createdToken?.scopes.join(', ')}
@@ -945,11 +1059,13 @@ export function ApiTokensSettings() {
 function TokenCard({
   token,
   projects,
+  allProjectsLabel,
   onRevoke,
   onDelete,
 }: {
   token: ApiToken;
   projects: Project[];
+  allProjectsLabel: string;
   onRevoke: () => void;
   onDelete: () => void;
 }) {
@@ -988,12 +1104,12 @@ function TokenCard({
             {token.projectIds?.includes(PROJECT_ACCESS_ALL) ? (
               <>
                 <GlobeIcon className="h-3 w-3" />
-                <span>All projects</span>
+                <span>{allProjectsLabel}</span>
               </>
             ) : (
               <>
                 <FolderIcon className="h-3 w-3" />
-                <span>{formatProjectAccess(token.projectIds, projects)}</span>
+                <span>{formatProjectAccess(token.projectIds, projects, allProjectsLabel)}</span>
               </>
             )}
           </div>

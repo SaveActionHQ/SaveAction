@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  Building2,
   FolderOpen,
   Settings,
   X,
@@ -28,6 +29,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { href: '/projects', label: 'All Projects', icon: FolderOpen },
+  { href: '/organizations', label: 'Organizations', icon: Building2 },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
@@ -49,7 +51,6 @@ export function GlobalMobileNav({ open, onClose }: GlobalMobileNavProps) {
     if (open) {
       onClose();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
   React.useEffect(() => {

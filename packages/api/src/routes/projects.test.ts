@@ -373,10 +373,13 @@ describe('Project Routes', () => {
           from: vi.fn().mockReturnValue({
             where: vi.fn().mockReturnValue({
               limit: vi.fn().mockImplementation(() => {
-                // First call: findByIdAndUser - project exists
-                // Second call: isNameAvailable - no conflict found
-                if (currentCall === 1) return Promise.resolve([mockProject]);
-                return Promise.resolve([]); // Name available
+                // First call: service access check - project exists
+                // Second call: name availability - no conflict found
+                // Third call: repository update access check - project exists
+                if (currentCall === 1 || currentCall === 3) {
+                  return Promise.resolve([mockProject]);
+                }
+                return Promise.resolve([]);
               }),
             }),
           }),

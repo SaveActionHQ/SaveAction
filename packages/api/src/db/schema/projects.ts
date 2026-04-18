@@ -10,6 +10,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { users } from './users.js';
+import { organizations } from './organizations.js';
 
 /**
  * Projects table - Top-level container for grouping recordings
@@ -32,10 +33,16 @@ export const projects = pgTable(
     // Primary key
     id: uuid('id').primaryKey().defaultRandom(),
 
-    // Owner reference
+    // Creator reference.
+    //
+    // Personal projects are owned by this user.
+    // Organization projects are owned by orgId; userId remains creator/audit metadata.
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
+
+    // Organization ownership reference (nullable for personal projects)
+    orgId: uuid('org_id').references(() => organizations.id, { onDelete: 'cascade' }),
 
     // Project metadata
     name: varchar('name', { length: 255 }).notNull(),
@@ -61,25 +68,42 @@ export const projects = pgTable(
       .$onUpdate(() => new Date()),
   },
   (table) => [
-    // User's projects (most common query)
+    // Personal workspace projects (most common query)
     index('projects_user_id_idx')
       .on(table.userId)
-      .where(sql`${table.deletedAt} IS NULL`),
+      .where(sql`${table.orgId} IS NULL AND ${table.deletedAt} IS NULL`),
 
-    // Unique project name per user (case-insensitive, excludes soft-deleted)
+    // Organization workspace projects
+    index('projects_org_id_idx')
+      .on(table.orgId)
+      .where(sql`${table.orgId} IS NOT NULL AND ${table.deletedAt} IS NULL`),
+
+    // Unique personal project name per user (case-insensitive, excludes soft-deleted)
     uniqueIndex('projects_user_name_unique_idx')
       .on(table.userId, sql`LOWER(${table.name})`)
-      .where(sql`${table.deletedAt} IS NULL`),
+      .where(sql`${table.orgId} IS NULL AND ${table.deletedAt} IS NULL`),
 
-    // Unique slug per user (case-insensitive, used in URLs, excludes soft-deleted)
+    // Unique org project name within an organization
+    uniqueIndex('projects_org_name_unique_idx')
+      .on(table.orgId, sql`LOWER(${table.name})`)
+      .where(sql`${table.orgId} IS NOT NULL AND ${table.deletedAt} IS NULL`),
+
+    // Unique personal slug per user (case-insensitive, excludes soft-deleted)
     uniqueIndex('projects_user_slug_unique_idx')
       .on(table.userId, sql`LOWER(${table.slug})`)
-      .where(sql`${table.deletedAt} IS NULL`),
+      .where(sql`${table.orgId} IS NULL AND ${table.deletedAt} IS NULL`),
 
-    // Find default project for user
+    // Unique org slug within an organization
+    uniqueIndex('projects_org_slug_unique_idx')
+      .on(table.orgId, sql`LOWER(${table.slug})`)
+      .where(sql`${table.orgId} IS NOT NULL AND ${table.deletedAt} IS NULL`),
+
+    // Find default personal project for user
     index('projects_user_default_idx')
       .on(table.userId, table.isDefault)
-      .where(sql`${table.isDefault} = true AND ${table.deletedAt} IS NULL`),
+      .where(
+        sql`${table.orgId} IS NULL AND ${table.isDefault} = true AND ${table.deletedAt} IS NULL`
+      ),
 
     // Soft delete cleanup
     index('projects_deleted_at_idx')

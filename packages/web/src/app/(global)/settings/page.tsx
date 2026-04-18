@@ -3,7 +3,12 @@
 import * as React from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { ApiTokensSettings, ProfileSettings, SecuritySettings, WebhooksSettings } from '@/components/settings';
+import {
+  ApiTokensSettings,
+  ProfileSettings,
+  SecuritySettings,
+  WebhooksSettings,
+} from '@/components/settings';
 
 function KeyIcon({ className }: { className?: string }) {
   return (
@@ -89,7 +94,7 @@ function WebhookIcon({ className }: { className?: string }) {
 const TABS = ['profile', 'tokens', 'security', 'webhooks'] as const;
 type TabValue = (typeof TABS)[number];
 
-export default function SettingsPage() {
+function SettingsPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -116,7 +121,7 @@ export default function SettingsPage() {
 
       {/* Settings Tabs */}
       <Tabs value={currentTab} onValueChange={handleTabChange}>
-        <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-flex">
+        <TabsList className="grid w-full grid-cols-2 gap-2 lg:grid-cols-4 lg:w-auto lg:inline-flex">
           <TabsTrigger value="profile" className="gap-2">
             <UserIcon className="h-4 w-4" />
             <span className="hidden sm:inline">Profile</span>
@@ -152,5 +157,13 @@ export default function SettingsPage() {
         </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+export default function SettingsPage() {
+  return (
+    <React.Suspense fallback={null}>
+      <SettingsPageContent />
+    </React.Suspense>
   );
 }

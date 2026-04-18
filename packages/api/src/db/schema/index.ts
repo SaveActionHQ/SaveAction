@@ -8,6 +8,30 @@
 // Users
 export { users, type User, type NewUser } from './users.js';
 
+// Organizations
+export {
+  organizations,
+  orgMembers,
+  orgInvites,
+  orgRoleEnum,
+  orgInviteStatusEnum,
+  type Organization,
+  type NewOrganization,
+  type OrgMember,
+  type NewOrgMember,
+  type OrgInvite,
+  type NewOrgInvite,
+} from './organizations.js';
+
+// Extension auth sessions
+export {
+  extensionAuthSessions,
+  extensionAuthSessionStatusEnum,
+  type ExtensionAuthSession,
+  type NewExtensionAuthSession,
+  type ExtensionAuthSessionStatus,
+} from './extension-auth.js';
+
 // Projects
 export {
   projects,
@@ -102,6 +126,10 @@ export {
  */
 export const allTables = {
   users: 'users',
+  organizations: 'organizations',
+  orgMembers: 'org_members',
+  orgInvites: 'org_invites',
+  extensionAuthSessions: 'extension_auth_sessions',
   projects: 'projects',
   apiTokens: 'api_tokens',
   recordings: 'recordings',

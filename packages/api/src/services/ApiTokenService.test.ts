@@ -21,6 +21,7 @@ describe('ApiTokenService', () => {
   const mockSafeToken: SafeApiToken = {
     id: mockTokenId,
     userId: mockUserId,
+    orgId: null,
     name: 'CI Token',
     tokenPrefix: 'sa_live_',
     tokenSuffix: 'xyz1',

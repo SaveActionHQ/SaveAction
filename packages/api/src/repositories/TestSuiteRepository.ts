@@ -9,13 +9,10 @@
  */
 
 import { eq, and, isNull, sql, desc, asc, ilike } from 'drizzle-orm';
-import {
-  testSuites,
-  type TestSuite,
-  type NewTestSuite,
-} from '../db/schema/test-suites.js';
+import { testSuites, type TestSuite, type NewTestSuite } from '../db/schema/test-suites.js';
 import { tests } from '../db/schema/tests.js';
 import type { Database } from '../db/index.js';
+import { projectIdAccessExistsCondition } from './project-access.js';
 
 /**
  * Default suite name (created automatically per project)
@@ -176,10 +173,10 @@ export class TestSuiteRepository {
     includeDeleted = false
   ): Promise<SafeTestSuite | null> {
     const conditions = includeDeleted
-      ? and(eq(testSuites.id, id), eq(testSuites.userId, userId))
+      ? and(eq(testSuites.id, id), projectIdAccessExistsCondition(userId, testSuites.projectId))
       : and(
           eq(testSuites.id, id),
-          eq(testSuites.userId, userId),
+          projectIdAccessExistsCondition(userId, testSuites.projectId),
           isNull(testSuites.deletedAt)
         );
 
@@ -210,10 +207,7 @@ export class TestSuiteRepository {
   /**
    * Find a suite by name within a project (case-insensitive)
    */
-  async findByNameAndProject(
-    name: string,
-    projectId: string
-  ): Promise<SafeTestSuite | null> {
+  async findByNameAndProject(name: string, projectId: string): Promise<SafeTestSuite | null> {
     const result = await this.db
       .select()
       .from(testSuites)
@@ -241,7 +235,7 @@ export class TestSuiteRepository {
 
     // Build conditions
     const conditions = [
-      eq(testSuites.userId, filters.userId),
+      projectIdAccessExistsCondition(filters.userId, testSuites.projectId),
       eq(testSuites.projectId, filters.projectId),
     ];
 
@@ -299,16 +293,13 @@ export class TestSuiteRepository {
   /**
    * Get all suites for a project (simple list, ordered by displayOrder)
    */
-  async findAllByProject(
-    userId: string,
-    projectId: string
-  ): Promise<SafeTestSuite[]> {
+  async findAllByProject(userId: string, projectId: string): Promise<SafeTestSuite[]> {
     const result = await this.db
       .select()
       .from(testSuites)
       .where(
         and(
-          eq(testSuites.userId, userId),
+          projectIdAccessExistsCondition(userId, testSuites.projectId),
           eq(testSuites.projectId, projectId),
           isNull(testSuites.deletedAt)
         )
@@ -321,10 +312,7 @@ export class TestSuiteRepository {
   /**
    * Get suites with test counts and pass/fail stats
    */
-  async findAllWithStats(
-    userId: string,
-    projectId: string
-  ): Promise<TestSuiteWithStats[]> {
+  async findAllWithStats(userId: string, projectId: string): Promise<TestSuiteWithStats[]> {
     const result = await this.db
       .select({
         id: testSuites.id,
@@ -341,13 +329,10 @@ export class TestSuiteRepository {
         failedCount: sql<number>`count(case when ${tests.lastRunStatus} = 'failed' then 1 end)::int`,
       })
       .from(testSuites)
-      .leftJoin(
-        tests,
-        and(eq(tests.suiteId, testSuites.id), isNull(tests.deletedAt))
-      )
+      .leftJoin(tests, and(eq(tests.suiteId, testSuites.id), isNull(tests.deletedAt)))
       .where(
         and(
-          eq(testSuites.userId, userId),
+          projectIdAccessExistsCondition(userId, testSuites.projectId),
           eq(testSuites.projectId, projectId),
           isNull(testSuites.deletedAt)
         )
@@ -389,7 +374,7 @@ export class TestSuiteRepository {
       .where(
         and(
           eq(testSuites.id, id),
-          eq(testSuites.userId, userId),
+          projectIdAccessExistsCondition(userId, testSuites.projectId),
           isNull(testSuites.deletedAt)
         )
       )
@@ -401,11 +386,7 @@ export class TestSuiteRepository {
   /**
    * Reorder suites within a project
    */
-  async reorder(
-    userId: string,
-    projectId: string,
-    orderedIds: string[]
-  ): Promise<void> {
+  async reorder(userId: string, projectId: string, orderedIds: string[]): Promise<void> {
     // Use a transaction to update all display orders
     await this.db.transaction(async (tx) => {
       for (let i = 0; i < orderedIds.length; i++) {
@@ -415,7 +396,7 @@ export class TestSuiteRepository {
           .where(
             and(
               eq(testSuites.id, orderedIds[i]),
-              eq(testSuites.userId, userId),
+              projectIdAccessExistsCondition(userId, testSuites.projectId),
               eq(testSuites.projectId, projectId),
               isNull(testSuites.deletedAt)
             )
@@ -437,7 +418,7 @@ export class TestSuiteRepository {
       .where(
         and(
           eq(testSuites.id, id),
-          eq(testSuites.userId, userId),
+          projectIdAccessExistsCondition(userId, testSuites.projectId),
           // Cannot delete default suite
           sql`LOWER(${testSuites.name}) != LOWER(${DEFAULT_SUITE_NAME})`,
           isNull(testSuites.deletedAt)
@@ -455,7 +436,9 @@ export class TestSuiteRepository {
     const result = await this.db
       .update(testSuites)
       .set({ deletedAt: null })
-      .where(and(eq(testSuites.id, id), eq(testSuites.userId, userId)))
+      .where(
+        and(eq(testSuites.id, id), projectIdAccessExistsCondition(userId, testSuites.projectId))
+      )
       .returning();
 
     return result[0] ? toSafeTestSuite(result[0]) : null;
@@ -470,7 +453,7 @@ export class TestSuiteRepository {
       .from(testSuites)
       .where(
         and(
-          eq(testSuites.userId, userId),
+          projectIdAccessExistsCondition(userId, testSuites.projectId),
           eq(testSuites.projectId, projectId),
           isNull(testSuites.deletedAt)
         )
@@ -482,11 +465,7 @@ export class TestSuiteRepository {
   /**
    * Check if a suite name is available within a project
    */
-  async isNameAvailable(
-    projectId: string,
-    name: string,
-    excludeId?: string
-  ): Promise<boolean> {
+  async isNameAvailable(projectId: string, name: string, excludeId?: string): Promise<boolean> {
     const conditions = [
       eq(testSuites.projectId, projectId),
       sql`LOWER(${testSuites.name}) = LOWER(${name})`,
@@ -508,10 +487,7 @@ export class TestSuiteRepository {
   /**
    * Get or create the default suite for a project
    */
-  async getOrCreateDefaultSuite(
-    userId: string,
-    projectId: string
-  ): Promise<SafeTestSuite> {
+  async getOrCreateDefaultSuite(userId: string, projectId: string): Promise<SafeTestSuite> {
     const existing = await this.findDefaultSuite(projectId);
     if (existing) return existing;
     return this.createDefaultSuite(userId, projectId);

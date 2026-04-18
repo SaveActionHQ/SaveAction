@@ -279,6 +279,14 @@ describe('ProjectRepository', () => {
 
   describe('softDelete', () => {
     it('should soft delete a project', async () => {
+      mockDb.select.mockReturnValue({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({
+            limit: vi.fn().mockResolvedValue([{ ...mockDb._mockProject, isDefault: false }]),
+          }),
+        }),
+      });
+
       const result = await repository.softDelete('proj-123', 'user-123');
 
       expect(result).toBe(true);

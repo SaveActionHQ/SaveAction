@@ -13,6 +13,7 @@ describe('ApiTokenRepository', () => {
   const mockToken = {
     id: '550e8400-e29b-41d4-a716-446655440001',
     userId: '550e8400-e29b-41d4-a716-446655440000',
+    orgId: null,
     name: 'CI Token',
     tokenHash: 'abc123hash',
     tokenPrefix: 'sa_live_',
@@ -31,6 +32,7 @@ describe('ApiTokenRepository', () => {
   const mockSafeToken = {
     id: mockToken.id,
     userId: mockToken.userId,
+    orgId: mockToken.orgId,
     name: mockToken.name,
     tokenPrefix: mockToken.tokenPrefix,
     tokenSuffix: mockToken.tokenSuffix,

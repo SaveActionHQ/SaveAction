@@ -13,6 +13,7 @@ import {
   type RecordingData,
 } from '../db/schema/recordings.js';
 import type { Database } from '../db/index.js';
+import { projectIdAccessExistsCondition } from './project-access.js';
 
 /**
  * Recording creation data
@@ -205,6 +206,26 @@ export class RecordingRepository {
   }
 
   /**
+   * Find a recording by ID and verify project access
+   */
+  async findByIdAndUser(
+    id: string,
+    userId: string,
+    includeDeleted = false
+  ): Promise<SafeRecording | null> {
+    const conditions = includeDeleted
+      ? and(eq(recordings.id, id), projectIdAccessExistsCondition(userId, recordings.projectId))
+      : and(
+          eq(recordings.id, id),
+          projectIdAccessExistsCondition(userId, recordings.projectId),
+          isNull(recordings.deletedAt)
+        );
+
+    const result = await this.db.select().from(recordings).where(conditions).limit(1);
+    return result[0] ? toSafeRecording(result[0]) : null;
+  }
+
+  /**
    * Find a recording by original ID and user
    */
   async findByOriginalId(userId: string, originalId: string): Promise<SafeRecording | null> {
@@ -213,7 +234,7 @@ export class RecordingRepository {
       .from(recordings)
       .where(
         and(
-          eq(recordings.userId, userId),
+          projectIdAccessExistsCondition(userId, recordings.projectId),
           eq(recordings.originalId, originalId),
           isNull(recordings.deletedAt)
         )
@@ -234,7 +255,7 @@ export class RecordingRepository {
     const offset = (page - 1) * limit;
 
     // Build conditions
-    const conditions = [eq(recordings.userId, filters.userId)];
+    const conditions = [projectIdAccessExistsCondition(filters.userId, recordings.projectId)];
 
     if (!filters.includeDeleted) {
       conditions.push(isNull(recordings.deletedAt));
@@ -361,7 +382,11 @@ export class RecordingRepository {
       .select()
       .from(recordings)
       .where(
-        and(eq(recordings.id, id), eq(recordings.userId, userId), isNull(recordings.deletedAt))
+        and(
+          eq(recordings.id, id),
+          projectIdAccessExistsCondition(userId, recordings.projectId),
+          isNull(recordings.deletedAt)
+        )
       )
       .limit(1);
 
@@ -413,7 +438,11 @@ export class RecordingRepository {
       .update(recordings)
       .set({ deletedAt: new Date() })
       .where(
-        and(eq(recordings.id, id), eq(recordings.userId, userId), isNull(recordings.deletedAt))
+        and(
+          eq(recordings.id, id),
+          projectIdAccessExistsCondition(userId, recordings.projectId),
+          isNull(recordings.deletedAt)
+        )
       )
       .returning({ id: recordings.id });
 
@@ -430,7 +459,7 @@ export class RecordingRepository {
       .where(
         and(
           eq(recordings.id, id),
-          eq(recordings.userId, userId),
+          projectIdAccessExistsCondition(userId, recordings.projectId),
           sql`${recordings.deletedAt} IS NOT NULL`
         )
       )
@@ -445,7 +474,9 @@ export class RecordingRepository {
   async hardDelete(id: string, userId: string): Promise<boolean> {
     const result = await this.db
       .delete(recordings)
-      .where(and(eq(recordings.id, id), eq(recordings.userId, userId)))
+      .where(
+        and(eq(recordings.id, id), projectIdAccessExistsCondition(userId, recordings.projectId))
+      )
       .returning({ id: recordings.id });
 
     return result.length > 0;
@@ -456,8 +487,11 @@ export class RecordingRepository {
    */
   async countByUserId(userId: string, includeDeleted = false): Promise<number> {
     const conditions = includeDeleted
-      ? eq(recordings.userId, userId)
-      : and(eq(recordings.userId, userId), isNull(recordings.deletedAt));
+      ? projectIdAccessExistsCondition(userId, recordings.projectId)
+      : and(
+          projectIdAccessExistsCondition(userId, recordings.projectId),
+          isNull(recordings.deletedAt)
+        );
 
     const result = await this.db
       .select({ count: sql<number>`count(*)::int` })
@@ -474,7 +508,9 @@ export class RecordingRepository {
     const result = await this.db
       .select({ id: recordings.id })
       .from(recordings)
-      .where(and(eq(recordings.id, id), eq(recordings.userId, userId)))
+      .where(
+        and(eq(recordings.id, id), projectIdAccessExistsCondition(userId, recordings.projectId))
+      )
       .limit(1);
 
     return result.length > 0;
@@ -487,7 +523,12 @@ export class RecordingRepository {
     const result = await this.db
       .select({ tags: recordings.tags })
       .from(recordings)
-      .where(and(eq(recordings.userId, userId), isNull(recordings.deletedAt)));
+      .where(
+        and(
+          projectIdAccessExistsCondition(userId, recordings.projectId),
+          isNull(recordings.deletedAt)
+        )
+      );
 
     // Aggregate unique tags
     const tagSet = new Set<string>();
@@ -523,7 +564,7 @@ export class RecordingRepository {
       .from(recordings)
       .where(
         and(
-          eq(recordings.userId, userId),
+          projectIdAccessExistsCondition(userId, recordings.projectId),
           isNull(recordings.deletedAt),
           sql`${recordings.tags}::jsonb @> ${JSON.stringify([tag])}::jsonb`
         )

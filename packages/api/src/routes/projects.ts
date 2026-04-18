@@ -13,6 +13,7 @@ import {
   updateProjectSchema,
   listProjectsQuerySchema,
 } from '../services/ProjectService.js';
+import { OrganizationRepository } from '../repositories/OrganizationRepository.js';
 import { ProjectRepository } from '../repositories/ProjectRepository.js';
 import type { Database } from '../db/index.js';
 import { requireScopes } from '../plugins/jwt.js';
@@ -71,7 +72,8 @@ const projectRoutes: FastifyPluginAsync<ProjectRoutesOptions> = async (fastify, 
 
   // Create repository and service
   const projectRepository = new ProjectRepository(db);
-  const projectService = new ProjectService(projectRepository, {
+  const organizationRepository = new OrganizationRepository(db);
+  const projectService = new ProjectService(projectRepository, organizationRepository, {
     maxProjectsPerUser,
   });
 
@@ -99,6 +101,7 @@ const projectRoutes: FastifyPluginAsync<ProjectRoutesOptions> = async (fastify, 
           required: ['name'],
           properties: {
             name: { type: 'string', minLength: 1, maxLength: 255 },
+            orgId: { type: 'string', format: 'uuid', nullable: true },
             slug: { type: 'string', minLength: 1, maxLength: 255 },
             description: { type: 'string', maxLength: 2000, nullable: true },
             color: { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$', nullable: true },
@@ -113,6 +116,7 @@ const projectRoutes: FastifyPluginAsync<ProjectRoutesOptions> = async (fastify, 
                 type: 'object',
                 properties: {
                   id: { type: 'string' },
+                  orgId: { type: 'string', nullable: true },
                   name: { type: 'string' },
                   slug: { type: 'string' },
                   description: { type: 'string', nullable: true },
@@ -155,6 +159,9 @@ const projectRoutes: FastifyPluginAsync<ProjectRoutesOptions> = async (fastify, 
         querystring: {
           type: 'object',
           properties: {
+            workspaceType: { type: 'string', enum: ['all', 'personal', 'organization'] },
+            orgId: { type: 'string', format: 'uuid' },
+            organizationId: { type: 'string', format: 'uuid' },
             page: { type: 'integer', minimum: 1 },
             limit: { type: 'integer', minimum: 1, maximum: 100 },
             search: { type: 'string', maxLength: 255 },
@@ -169,11 +176,26 @@ const projectRoutes: FastifyPluginAsync<ProjectRoutesOptions> = async (fastify, 
       try {
         const userId = (request.user as { sub: string }).sub;
         const query = listProjectsQuerySchema.parse(request.query);
+
+        // API tokens must be confined to their own scope — prevent cross-org/personal leakage
+        if (request.apiToken) {
+          if (request.apiToken.orgId) {
+            query.workspaceType = 'organization';
+            query.orgId = request.apiToken.orgId;
+          } else {
+            query.workspaceType = 'personal';
+            query.orgId = undefined;
+          }
+        }
+
         const result = await projectService.listProjects(userId, query);
 
         return reply.send({
           success: true,
-          data: result.data,
+          data: result.data.map((project) => ({
+            ...project,
+            organizationId: project.orgId,
+          })),
           pagination: result.pagination,
         });
       } catch (error) {
@@ -198,6 +220,7 @@ const projectRoutes: FastifyPluginAsync<ProjectRoutesOptions> = async (fastify, 
                 type: 'object',
                 properties: {
                   id: { type: 'string' },
+                  orgId: { type: 'string', nullable: true },
                   name: { type: 'string' },
                   slug: { type: 'string' },
                   description: { type: 'string', nullable: true },
@@ -252,6 +275,7 @@ const projectRoutes: FastifyPluginAsync<ProjectRoutesOptions> = async (fastify, 
                 type: 'object',
                 properties: {
                   id: { type: 'string' },
+                  orgId: { type: 'string', nullable: true },
                   name: { type: 'string' },
                   slug: { type: 'string' },
                   description: { type: 'string', nullable: true },
@@ -300,6 +324,7 @@ const projectRoutes: FastifyPluginAsync<ProjectRoutesOptions> = async (fastify, 
         body: {
           type: 'object',
           properties: {
+            orgId: { type: 'string', format: 'uuid', nullable: true },
             name: { type: 'string', minLength: 1, maxLength: 255 },
             slug: { type: 'string', minLength: 1, maxLength: 255 },
             description: { type: 'string', maxLength: 2000, nullable: true },
@@ -315,6 +340,7 @@ const projectRoutes: FastifyPluginAsync<ProjectRoutesOptions> = async (fastify, 
                 type: 'object',
                 properties: {
                   id: { type: 'string' },
+                  orgId: { type: 'string', nullable: true },
                   name: { type: 'string' },
                   slug: { type: 'string' },
                   description: { type: 'string', nullable: true },
@@ -405,6 +431,7 @@ const projectRoutes: FastifyPluginAsync<ProjectRoutesOptions> = async (fastify, 
           type: 'object',
           properties: {
             excludeProjectId: { type: 'string' },
+            orgId: { type: 'string', format: 'uuid' },
           },
         },
         response: {
@@ -427,10 +454,12 @@ const projectRoutes: FastifyPluginAsync<ProjectRoutesOptions> = async (fastify, 
     async (request, reply) => {
       try {
         const userId = (request.user as { sub: string }).sub;
+        const query = request.query as { excludeProjectId?: string; orgId?: string };
         const available = await projectService.checkSlugAvailability(
           userId,
           request.params.slug,
-          request.query.excludeProjectId
+          query.orgId,
+          query.excludeProjectId
         );
 
         return reply.send({
@@ -468,6 +497,7 @@ const projectRoutes: FastifyPluginAsync<ProjectRoutesOptions> = async (fastify, 
                 type: 'object',
                 properties: {
                   id: { type: 'string' },
+                  orgId: { type: 'string', nullable: true },
                   name: { type: 'string' },
                   slug: { type: 'string' },
                   description: { type: 'string', nullable: true },

@@ -19,6 +19,7 @@ import {
 } from '../db/schema/tests.js';
 import { testSuites } from '../db/schema/test-suites.js';
 import type { Database } from '../db/index.js';
+import { projectIdAccessExistsCondition } from './project-access.js';
 
 /**
  * Test creation data
@@ -290,8 +291,12 @@ export class TestRepository {
     includeDeleted = false
   ): Promise<SafeTest | null> {
     const conditions = includeDeleted
-      ? and(eq(tests.id, id), eq(tests.userId, userId))
-      : and(eq(tests.id, id), eq(tests.userId, userId), isNull(tests.deletedAt));
+      ? and(eq(tests.id, id), projectIdAccessExistsCondition(userId, tests.projectId))
+      : and(
+          eq(tests.id, id),
+          projectIdAccessExistsCondition(userId, tests.projectId),
+          isNull(tests.deletedAt)
+        );
 
     const result = await this.db.select().from(tests).where(conditions).limit(1);
 
@@ -326,7 +331,10 @@ export class TestRepository {
     const offset = (page - 1) * limit;
 
     // Build conditions
-    const conditions = [eq(tests.userId, filters.userId), eq(tests.projectId, filters.projectId)];
+    const conditions = [
+      projectIdAccessExistsCondition(filters.userId, tests.projectId),
+      eq(tests.projectId, filters.projectId),
+    ];
 
     if (!filters.includeDeleted) {
       conditions.push(isNull(tests.deletedAt));
@@ -424,7 +432,13 @@ export class TestRepository {
     const result = await this.db
       .select()
       .from(tests)
-      .where(and(eq(tests.userId, userId), eq(tests.suiteId, suiteId), isNull(tests.deletedAt)))
+      .where(
+        and(
+          projectIdAccessExistsCondition(userId, tests.projectId),
+          eq(tests.suiteId, suiteId),
+          isNull(tests.deletedAt)
+        )
+      )
       .orderBy(asc(tests.displayOrder), asc(tests.name));
 
     return result.map(toSafeTest);
@@ -437,7 +451,13 @@ export class TestRepository {
     const result = await this.db
       .select()
       .from(tests)
-      .where(and(eq(tests.userId, userId), eq(tests.projectId, projectId), isNull(tests.deletedAt)))
+      .where(
+        and(
+          projectIdAccessExistsCondition(userId, tests.projectId),
+          eq(tests.projectId, projectId),
+          isNull(tests.deletedAt)
+        )
+      )
       .orderBy(asc(tests.displayOrder), asc(tests.name));
 
     return result.map(toSafeTest);
@@ -486,7 +506,13 @@ export class TestRepository {
     const result = await this.db
       .update(tests)
       .set(updateData)
-      .where(and(eq(tests.id, id), eq(tests.userId, userId), isNull(tests.deletedAt)))
+      .where(
+        and(
+          eq(tests.id, id),
+          projectIdAccessExistsCondition(userId, tests.projectId),
+          isNull(tests.deletedAt)
+        )
+      )
       .returning();
 
     return result[0] ? toSafeTest(result[0]) : null;
@@ -528,7 +554,13 @@ export class TestRepository {
     const result = await this.db
       .update(tests)
       .set({ suiteId: targetSuiteId })
-      .where(and(inArray(tests.id, testIds), eq(tests.userId, userId), isNull(tests.deletedAt)))
+      .where(
+        and(
+          inArray(tests.id, testIds),
+          projectIdAccessExistsCondition(userId, tests.projectId),
+          isNull(tests.deletedAt)
+        )
+      )
       .returning();
 
     return result.length;
@@ -546,7 +578,7 @@ export class TestRepository {
           .where(
             and(
               eq(tests.id, orderedIds[i]),
-              eq(tests.userId, userId),
+              projectIdAccessExistsCondition(userId, tests.projectId),
               eq(tests.suiteId, suiteId),
               isNull(tests.deletedAt)
             )
@@ -564,7 +596,13 @@ export class TestRepository {
     const result = await this.db
       .update(tests)
       .set({ deletedAt: now })
-      .where(and(eq(tests.id, id), eq(tests.userId, userId), isNull(tests.deletedAt)))
+      .where(
+        and(
+          eq(tests.id, id),
+          projectIdAccessExistsCondition(userId, tests.projectId),
+          isNull(tests.deletedAt)
+        )
+      )
       .returning();
 
     return result.length > 0;
@@ -577,7 +615,7 @@ export class TestRepository {
     const result = await this.db
       .update(tests)
       .set({ deletedAt: null })
-      .where(and(eq(tests.id, id), eq(tests.userId, userId)))
+      .where(and(eq(tests.id, id), projectIdAccessExistsCondition(userId, tests.projectId)))
       .returning();
 
     return result[0] ? toSafeTest(result[0]) : null;
@@ -591,7 +629,11 @@ export class TestRepository {
       .select({ count: sql<number>`count(*)::int` })
       .from(tests)
       .where(
-        and(eq(tests.userId, userId), eq(tests.projectId, projectId), isNull(tests.deletedAt))
+        and(
+          projectIdAccessExistsCondition(userId, tests.projectId),
+          eq(tests.projectId, projectId),
+          isNull(tests.deletedAt)
+        )
       );
 
     return result[0]?.count || 0;
@@ -604,7 +646,13 @@ export class TestRepository {
     const result = await this.db
       .select({ count: sql<number>`count(*)::int` })
       .from(tests)
-      .where(and(eq(tests.userId, userId), eq(tests.suiteId, suiteId), isNull(tests.deletedAt)));
+      .where(
+        and(
+          projectIdAccessExistsCondition(userId, tests.projectId),
+          eq(tests.suiteId, suiteId),
+          isNull(tests.deletedAt)
+        )
+      );
 
     return result[0]?.count || 0;
   }

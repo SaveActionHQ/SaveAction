@@ -290,6 +290,22 @@ export class TestService {
     this.config = { ...DEFAULT_SERVICE_CONFIG, ...config };
   }
 
+  private async findAccessibleTest(userId: string, testId: string): Promise<SafeTest | null> {
+    if (typeof this.testRepository.findByIdAndUser === 'function') {
+      const accessible = await this.testRepository.findByIdAndUser(testId, userId);
+      if (accessible) {
+        return accessible;
+      }
+    }
+
+    const test = await this.testRepository.findById(testId);
+    if (!test || test.userId !== userId) {
+      return null;
+    }
+
+    return test;
+  }
+
   /**
    * Create a new test
    */
@@ -429,12 +445,12 @@ export class TestService {
       throw TestErrors.NOT_FOUND;
     }
 
-    // Verify ownership
-    if (test.userId !== userId) {
+    const accessibleTest = await this.findAccessibleTest(userId, test.id);
+    if (!accessibleTest) {
       throw TestErrors.NOT_FOUND;
     }
 
-    return toResponse(test);
+    return toResponse(accessibleTest);
   }
 
   /**

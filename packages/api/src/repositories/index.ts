@@ -19,6 +19,19 @@ export type {
   ProjectWithStats,
 } from './ProjectRepository.js';
 
+export { OrganizationRepository } from './OrganizationRepository.js';
+export type {
+  OrganizationCreateData,
+  OrganizationUpdateData,
+  OrgMemberCreateData,
+  OrgInviteCreateData,
+  OrgInviteUpdateData,
+  SafeOrganization,
+  OrganizationMembership,
+  SafeOrgMember,
+  SafeOrgInvite,
+} from './OrganizationRepository.js';
+
 export { ApiTokenRepository } from './ApiTokenRepository.js';
 export type { ApiTokenCreateData, SafeApiToken, ApiTokenWithHash } from './ApiTokenRepository.js';
 

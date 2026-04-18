@@ -21,7 +21,7 @@ export function ProjectSwitcher({
   currentProjectId,
 }: ProjectSwitcherProps) {
   const router = useRouter();
-  const { projects } = useProjects();
+  const { activeWorkspace, projects, setActiveProject } = useProjects();
   const [search, setSearch] = React.useState('');
   const inputRef = React.useRef<HTMLInputElement>(null);
 
@@ -48,6 +48,7 @@ export function ProjectSwitcher({
   }, [projects, search]);
 
   const handleSelect = (project: Project) => {
+    setActiveProject(project);
     onClose();
     router.push(`/projects/${project.slug}`);
   };
@@ -92,6 +93,10 @@ export function ProjectSwitcher({
         <DialogTitle>Switch Project</DialogTitle>
       </DialogHeader>
 
+      <p className="mb-3 text-xs text-muted-foreground">
+          Showing projects in {activeWorkspace.name}.
+      </p>
+
       {/* Search */}
       <div className="relative mb-3">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -110,12 +115,12 @@ export function ProjectSwitcher({
       </div>
 
       {/* Project list */}
-      <div className="max-h-[300px] overflow-y-auto -mx-1">
+      <div className="max-h-75 overflow-y-auto -mx-1">
         {filteredProjects.length === 0 ? (
           <div className="py-8 text-center">
             <FolderOpen className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
             <p className="text-sm text-muted-foreground">
-              {search ? 'No projects match your search' : 'No projects yet'}
+                {search ? 'No projects match your search' : 'No projects in this workspace'}
             </p>
           </div>
         ) : (
@@ -153,6 +158,11 @@ export function ProjectSwitcher({
                         {project.description}
                       </p>
                     )}
+                    <div className="mt-1 flex items-center gap-2">
+                      <span className="text-[10px] font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded shrink-0">
+                        {project.orgId ? 'Org' : 'Personal'}
+                      </span>
+                    </div>
                   </div>
 
                   {/* Current indicator */}
@@ -160,12 +170,13 @@ export function ProjectSwitcher({
                     <Check className="h-4 w-4 text-primary shrink-0" />
                   )}
 
-                  {/* Default badge */}
-                  {project.isDefault && (
-                    <span className="text-[10px] font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded shrink-0">
-                      Default
-                    </span>
-                  )}
+                  <div className="flex items-center gap-1 shrink-0">
+                    {project.isDefault && (
+                      <span className="text-[10px] font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded shrink-0">
+                        Default
+                      </span>
+                    )}
+                  </div>
                 </button>
               );
             })}

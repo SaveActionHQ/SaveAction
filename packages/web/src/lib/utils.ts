@@ -132,6 +132,73 @@ export function isClient(): boolean {
 }
 
 /**
+ * Allow redirects only to in-app relative paths.
+ */
+export function getSafeRedirectPath(
+  redirect: string | null | undefined,
+  fallback: string = '/projects'
+): string {
+  if (!redirect) {
+    return fallback;
+  }
+
+  if (!redirect.startsWith('/') || redirect.startsWith('//')) {
+    return fallback;
+  }
+
+  return redirect;
+}
+
+type ProjectAccessLike = {
+  orgId?: string | null;
+  accessRole?: 'owner' | 'admin' | 'contribute' | 'read' | 'member' | 'viewer' | null;
+};
+
+type RoleLike = ProjectAccessLike['accessRole'];
+
+/**
+ * Organization-scoped project settings require admin or owner access.
+ */
+export function canManageProject(
+  project: ProjectAccessLike | null | undefined,
+  fallbackRole?: RoleLike
+): boolean {
+  if (!project) {
+    return false;
+  }
+
+  if (!project.orgId) {
+    return true;
+  }
+
+  const resolvedRole = project.accessRole ?? fallbackRole;
+
+  return resolvedRole === 'owner' || resolvedRole === 'admin';
+}
+
+/**
+ * Avoid showing owner access for org projects when role data has not loaded yet.
+ */
+export function getProjectAccessLabel(
+  project: ProjectAccessLike | null | undefined,
+  fallbackRole?: RoleLike
+): string {
+  if (!project) {
+    return '—';
+  }
+
+  if (project.accessRole) {
+    return project.accessRole;
+  }
+
+  if (!project.orgId) {
+    return 'owner';
+  }
+
+  return fallbackRole ?? '—';
+}
+
+/**
  * Get status badge variant based on run status.
  */
 export function getStatusVariant(

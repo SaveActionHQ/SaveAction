@@ -189,6 +189,23 @@ export class ScheduleService {
     this.maxSchedulesPerUser = options?.maxSchedulesPerUser ?? 50;
   }
 
+  private async findAccessibleSchedule(
+    userId: string,
+    scheduleId: string,
+    options?: { includeDeleted?: boolean }
+  ): Promise<SafeSchedule | null> {
+    if (typeof this.scheduleRepository.findByIdAndUser === 'function') {
+      return this.scheduleRepository.findByIdAndUser(scheduleId, userId, options);
+    }
+
+    const schedule = await this.scheduleRepository.findById(scheduleId, options);
+    if (!schedule || schedule.userId !== userId) {
+      return null;
+    }
+
+    return schedule;
+  }
+
   /**
    * Validate cron expression
    */
@@ -364,14 +381,10 @@ export class ScheduleService {
    * Get schedule by ID
    */
   async getSchedule(userId: string, scheduleId: string): Promise<SafeSchedule> {
-    const schedule = await this.scheduleRepository.findById(scheduleId);
+    const schedule = await this.findAccessibleSchedule(userId, scheduleId);
 
     if (!schedule) {
       throw ScheduleErrors.NOT_FOUND;
-    }
-
-    if (schedule.userId !== userId) {
-      throw ScheduleErrors.NOT_AUTHORIZED;
     }
 
     return schedule;
@@ -396,14 +409,10 @@ export class ScheduleService {
     scheduleId: string,
     input: UpdateScheduleInput
   ): Promise<SafeSchedule> {
-    const schedule = await this.scheduleRepository.findById(scheduleId);
+    const schedule = await this.findAccessibleSchedule(userId, scheduleId);
 
     if (!schedule) {
       throw ScheduleErrors.NOT_FOUND;
-    }
-
-    if (schedule.userId !== userId) {
-      throw ScheduleErrors.NOT_AUTHORIZED;
     }
 
     // Validate cron expression if provided
@@ -502,14 +511,10 @@ export class ScheduleService {
    * Toggle schedule status (active/paused)
    */
   async toggleSchedule(userId: string, scheduleId: string): Promise<SafeSchedule> {
-    const schedule = await this.scheduleRepository.findById(scheduleId);
+    const schedule = await this.findAccessibleSchedule(userId, scheduleId);
 
     if (!schedule) {
       throw ScheduleErrors.NOT_FOUND;
-    }
-
-    if (schedule.userId !== userId) {
-      throw ScheduleErrors.NOT_AUTHORIZED;
     }
 
     // Only allow toggling between active and paused
@@ -583,14 +588,10 @@ export class ScheduleService {
    * Delete a schedule (soft delete)
    */
   async deleteSchedule(userId: string, scheduleId: string): Promise<void> {
-    const schedule = await this.scheduleRepository.findById(scheduleId);
+    const schedule = await this.findAccessibleSchedule(userId, scheduleId);
 
     if (!schedule) {
       throw ScheduleErrors.NOT_FOUND;
-    }
-
-    if (schedule.userId !== userId) {
-      throw ScheduleErrors.NOT_AUTHORIZED;
     }
 
     // Remove BullMQ repeatable job if exists (must pass timezone + jobId to match BullMQ key)
@@ -611,7 +612,7 @@ export class ScheduleService {
     }
 
     // Cancel any pending/running runs triggered by this schedule
-    await this.cancelActiveRunsForSchedule(schedule.userId, scheduleId);
+    await this.cancelActiveRunsForSchedule(userId, scheduleId);
 
     await this.scheduleRepository.softDelete(scheduleId);
   }
@@ -658,14 +659,12 @@ export class ScheduleService {
    * Restore a soft-deleted schedule
    */
   async restoreSchedule(userId: string, scheduleId: string): Promise<SafeSchedule> {
-    const schedule = await this.scheduleRepository.findById(scheduleId, { includeDeleted: true });
+    const schedule = await this.findAccessibleSchedule(userId, scheduleId, {
+      includeDeleted: true,
+    });
 
     if (!schedule) {
       throw ScheduleErrors.NOT_FOUND;
-    }
-
-    if (schedule.userId !== userId) {
-      throw ScheduleErrors.NOT_AUTHORIZED;
     }
 
     if (!schedule.deletedAt) {
@@ -685,14 +684,12 @@ export class ScheduleService {
    * Permanently delete a schedule
    */
   async permanentDeleteSchedule(userId: string, scheduleId: string): Promise<void> {
-    const schedule = await this.scheduleRepository.findById(scheduleId, { includeDeleted: true });
+    const schedule = await this.findAccessibleSchedule(userId, scheduleId, {
+      includeDeleted: true,
+    });
 
     if (!schedule) {
       throw ScheduleErrors.NOT_FOUND;
-    }
-
-    if (schedule.userId !== userId) {
-      throw ScheduleErrors.NOT_AUTHORIZED;
     }
 
     // Remove BullMQ job if exists (must pass timezone + jobId to match BullMQ key)

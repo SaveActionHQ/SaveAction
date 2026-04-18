@@ -66,6 +66,11 @@ const VALID_EVENTS = [
   'api_token.expired',
 ] as const;
 
+interface WebhookDispatchScope {
+  userId?: string;
+  orgId?: string | null;
+}
+
 export const createWebhookSchema = z.object({
   name: z.string().min(1).max(255),
   url: z.string().url().max(2048),
@@ -107,7 +112,7 @@ export interface WebhookRunPayload {
 
 // ─── Service ─────────────────────────────────────────────────────────────────
 
-const MAX_WEBHOOKS_PER_USER = 20;
+const MAX_WEBHOOKS_PER_SCOPE = 20;
 
 export class WebhookService {
   constructor(private readonly repo: WebhookRepository) {}
@@ -123,9 +128,9 @@ export class WebhookService {
       throw WebhookErrors.INVALID_URL;
     }
 
-    // Enforce per-user limit
+    // Enforce per-scope limit for personal webhooks
     const count = await this.repo.countByUser(userId);
-    if (count >= MAX_WEBHOOKS_PER_USER) {
+    if (count >= MAX_WEBHOOKS_PER_SCOPE) {
       throw WebhookErrors.LIMIT_EXCEEDED;
     }
 
@@ -133,6 +138,37 @@ export class WebhookService {
 
     return this.repo.create({
       userId,
+      name: data.name,
+      url: data.url,
+      secret,
+      description: data.description,
+      events: data.events ? [...data.events] : [],
+      customHeaders: data.customHeaders,
+      maxRetries: data.maxRetries,
+      retryDelayMs: data.retryDelayMs,
+      timeoutMs: data.timeoutMs,
+      suspendAfterFailures: data.suspendAfterFailures,
+    });
+  }
+
+  async createForOrganization(userId: string, orgId: string, input: unknown): Promise<SafeWebhook> {
+    const data = createWebhookSchema.parse(input);
+
+    const urlObj = new URL(data.url);
+    if (urlObj.protocol !== 'http:' && urlObj.protocol !== 'https:') {
+      throw WebhookErrors.INVALID_URL;
+    }
+
+    const count = await this.repo.countByOrganization(orgId);
+    if (count >= MAX_WEBHOOKS_PER_SCOPE) {
+      throw WebhookErrors.LIMIT_EXCEEDED;
+    }
+
+    const secret = data.secret ?? randomBytes(32).toString('hex');
+
+    return this.repo.create({
+      userId,
+      orgId,
       name: data.name,
       url: data.url,
       secret,
@@ -160,10 +196,32 @@ export class WebhookService {
     );
   }
 
+  async listForOrganization(
+    orgId: string,
+    filters?: { status?: string },
+    pagination?: PaginationOptions
+  ): Promise<PaginatedResult<SafeWebhook>> {
+    return this.repo.list(
+      {
+        orgId,
+        status: filters?.status as SafeWebhook['status'] | undefined,
+      },
+      pagination
+    );
+  }
+
   async getById(userId: string, id: string): Promise<SafeWebhook> {
     const webhook = await this.repo.findById(id);
     if (!webhook) throw WebhookErrors.NOT_FOUND;
-    if (webhook.userId !== userId) throw WebhookErrors.NOT_AUTHORIZED;
+    if (webhook.orgId !== null || webhook.userId !== userId) {
+      throw WebhookErrors.NOT_AUTHORIZED;
+    }
+    return webhook;
+  }
+
+  async getByIdForOrganization(orgId: string, id: string): Promise<SafeWebhook> {
+    const webhook = await this.repo.findById(id);
+    if (!webhook || webhook.orgId !== orgId) throw WebhookErrors.NOT_FOUND;
     return webhook;
   }
 
@@ -180,7 +238,39 @@ export class WebhookService {
 
     const existing = await this.repo.findById(id);
     if (!existing) throw WebhookErrors.NOT_FOUND;
-    if (existing.userId !== userId) throw WebhookErrors.NOT_AUTHORIZED;
+    if (existing.orgId !== null || existing.userId !== userId) {
+      throw WebhookErrors.NOT_AUTHORIZED;
+    }
+
+    const updated = await this.repo.update(id, {
+      name: data.name,
+      url: data.url,
+      description: data.description,
+      events: data.events ? [...data.events] : undefined,
+      status: data.status,
+      customHeaders: data.customHeaders,
+      maxRetries: data.maxRetries,
+      retryDelayMs: data.retryDelayMs,
+      timeoutMs: data.timeoutMs,
+      suspendAfterFailures: data.suspendAfterFailures,
+    });
+
+    if (!updated) throw WebhookErrors.NOT_FOUND;
+    return updated;
+  }
+
+  async updateForOrganization(orgId: string, id: string, input: unknown): Promise<SafeWebhook> {
+    const data = updateWebhookSchema.parse(input);
+
+    if (data.url) {
+      const urlObj = new URL(data.url);
+      if (urlObj.protocol !== 'http:' && urlObj.protocol !== 'https:') {
+        throw WebhookErrors.INVALID_URL;
+      }
+    }
+
+    const existing = await this.repo.findById(id);
+    if (!existing || existing.orgId !== orgId) throw WebhookErrors.NOT_FOUND;
 
     const updated = await this.repo.update(id, {
       name: data.name,
@@ -202,7 +292,16 @@ export class WebhookService {
   async delete(userId: string, id: string): Promise<void> {
     const existing = await this.repo.findById(id);
     if (!existing) throw WebhookErrors.NOT_FOUND;
-    if (existing.userId !== userId) throw WebhookErrors.NOT_AUTHORIZED;
+    if (existing.orgId !== null || existing.userId !== userId) {
+      throw WebhookErrors.NOT_AUTHORIZED;
+    }
+
+    await this.repo.softDelete(id);
+  }
+
+  async deleteForOrganization(orgId: string, id: string): Promise<void> {
+    const existing = await this.repo.findById(id);
+    if (!existing || existing.orgId !== orgId) throw WebhookErrors.NOT_FOUND;
 
     await this.repo.softDelete(id);
   }
@@ -214,7 +313,20 @@ export class WebhookService {
   ): Promise<PaginatedResult<SafeWebhookDelivery>> {
     const webhook = await this.repo.findById(webhookId);
     if (!webhook) throw WebhookErrors.NOT_FOUND;
-    if (webhook.userId !== userId) throw WebhookErrors.NOT_AUTHORIZED;
+    if (webhook.orgId !== null || webhook.userId !== userId) {
+      throw WebhookErrors.NOT_AUTHORIZED;
+    }
+
+    return this.repo.listDeliveries(webhookId, pagination);
+  }
+
+  async listDeliveriesForOrganization(
+    orgId: string,
+    webhookId: string,
+    pagination?: PaginationOptions
+  ): Promise<PaginatedResult<SafeWebhookDelivery>> {
+    const webhook = await this.repo.findById(webhookId);
+    if (!webhook || webhook.orgId !== orgId) throw WebhookErrors.NOT_FOUND;
 
     return this.repo.listDeliveries(webhookId, pagination);
   }
@@ -226,7 +338,22 @@ export class WebhookService {
   ): Promise<SafeWebhookDelivery> {
     const webhook = await this.repo.findById(webhookId);
     if (!webhook) throw WebhookErrors.NOT_FOUND;
-    if (webhook.userId !== userId) throw WebhookErrors.NOT_AUTHORIZED;
+    if (webhook.orgId !== null || webhook.userId !== userId) {
+      throw WebhookErrors.NOT_AUTHORIZED;
+    }
+
+    const delivery = await this.repo.findDeliveryById(webhookId, deliveryId);
+    if (!delivery) throw WebhookErrors.DELIVERY_NOT_FOUND;
+    return delivery;
+  }
+
+  async getDeliveryForOrganization(
+    orgId: string,
+    webhookId: string,
+    deliveryId: string
+  ): Promise<SafeWebhookDelivery> {
+    const webhook = await this.repo.findById(webhookId);
+    if (!webhook || webhook.orgId !== orgId) throw WebhookErrors.NOT_FOUND;
 
     const delivery = await this.repo.findDeliveryById(webhookId, deliveryId);
     if (!delivery) throw WebhookErrors.DELIVERY_NOT_FOUND;
@@ -240,13 +367,28 @@ export class WebhookService {
   async testDelivery(userId: string, webhookId: string): Promise<SafeWebhookDelivery> {
     const webhook = await this.repo.findById(webhookId);
     if (!webhook) throw WebhookErrors.NOT_FOUND;
-    if (webhook.userId !== userId) throw WebhookErrors.NOT_AUTHORIZED;
+    if (webhook.orgId !== null || webhook.userId !== userId) {
+      throw WebhookErrors.NOT_AUTHORIZED;
+    }
 
     const payload = {
-      id: randomBytes(8).toString('hex'),
-      event: 'ping',
-      createdAt: new Date().toISOString(),
-      data: { webhookId, message: 'This is a test delivery from SaveAction' },
+      webhookId,
+      message: 'This is a test delivery from SaveAction',
+    };
+
+    return this._deliver(webhook, 'ping', null, payload, 1, false);
+  }
+
+  async testDeliveryForOrganization(
+    orgId: string,
+    webhookId: string
+  ): Promise<SafeWebhookDelivery> {
+    const webhook = await this.repo.findById(webhookId);
+    if (!webhook || webhook.orgId !== orgId) throw WebhookErrors.NOT_FOUND;
+
+    const payload = {
+      webhookId,
+      message: 'This is a test delivery from SaveAction',
     };
 
     return this._deliver(webhook, 'ping', null, payload, 1, false);
@@ -263,7 +405,30 @@ export class WebhookService {
   ): Promise<SafeWebhookDelivery> {
     const webhook = await this.repo.findById(webhookId);
     if (!webhook) throw WebhookErrors.NOT_FOUND;
-    if (webhook.userId !== userId) throw WebhookErrors.NOT_AUTHORIZED;
+    if (webhook.orgId !== null || webhook.userId !== userId) {
+      throw WebhookErrors.NOT_AUTHORIZED;
+    }
+
+    const original = await this.repo.findDeliveryById(webhookId, deliveryId);
+    if (!original) throw WebhookErrors.DELIVERY_NOT_FOUND;
+
+    return this._deliver(
+      webhook,
+      original.eventType,
+      original.eventId,
+      original.payload,
+      original.attemptNumber + 1,
+      false
+    );
+  }
+
+  async redeliverForOrganization(
+    orgId: string,
+    webhookId: string,
+    deliveryId: string
+  ): Promise<SafeWebhookDelivery> {
+    const webhook = await this.repo.findById(webhookId);
+    if (!webhook || webhook.orgId !== orgId) throw WebhookErrors.NOT_FOUND;
 
     const original = await this.repo.findDeliveryById(webhookId, deliveryId);
     if (!original) throw WebhookErrors.DELIVERY_NOT_FOUND;
@@ -281,22 +446,38 @@ export class WebhookService {
   // ── Dispatch ──────────────────────────────────────────────────────────────
 
   /**
-   * Dispatch an event to all matching webhooks for a user.
+   * Dispatch an event to all matching webhooks for the provided scope.
    * Fire-and-forget: errors are swallowed so the caller is never blocked.
    */
   dispatchEvent(userId: string, eventType: string, eventId: string | null, payload: unknown): void {
     // Explicit fire-and-forget — intentionally not awaited
-    void this._dispatchEventAsync(userId, eventType, eventId, payload);
+    void this._dispatchScopedEventAsync({ userId }, eventType, eventId, payload);
   }
 
-  private async _dispatchEventAsync(
-    userId: string,
+  dispatchScopedEvent(
+    scope: WebhookDispatchScope,
+    eventType: string,
+    eventId: string | null,
+    payload: unknown
+  ): void {
+    void this._dispatchScopedEventAsync(scope, eventType, eventId, payload);
+  }
+
+  private async _dispatchScopedEventAsync(
+    scope: WebhookDispatchScope,
     eventType: string,
     eventId: string | null,
     payload: unknown
   ): Promise<void> {
     try {
-      const webhooks = await this.repo.findMatchingWebhooks(userId, eventType);
+      const personalWebhooks = scope.userId
+        ? await this.repo.findMatchingWebhooks(scope.userId, eventType)
+        : [];
+      const organizationWebhooks = scope.orgId
+        ? await this.repo.findMatchingOrganizationWebhooks(scope.orgId, eventType)
+        : [];
+      const webhooks = [...personalWebhooks, ...organizationWebhooks];
+
       await Promise.allSettled(
         webhooks.map((webhook) => this._deliver(webhook, eventType, eventId, payload, 1, true))
       );
