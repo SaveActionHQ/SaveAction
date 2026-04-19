@@ -116,6 +116,32 @@
       background: #007bff;
       color: white;
     }
+    .autocomplete {
+      position: relative;
+      max-width: 320px;
+    }
+    .suggestions {
+      list-style: none;
+      margin: 4px 0 0;
+      padding: 0;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      background: #fff;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
+    }
+    .suggestions.hidden {
+      display: none;
+    }
+    .suggestion-item {
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+    .suggestion-item + .suggestion-item {
+      border-top: 1px solid #eee;
+    }
+    .suggestion-item:hover {
+      background: #f5f8ff;
+    }
   </style>
 </head>
 <body>
@@ -215,6 +241,20 @@
     <div id="selected-item" style="margin-top: 10px;">Selected: <span>None</span></div>
   </div>
 
+  <!-- Autocomplete Tests -->
+  <div class="section" id="autocomplete-section">
+    <h2>Autocomplete Tests</h2>
+    <label for="autocomplete-search">Search location</label>
+    <div class="autocomplete">
+      <input type="text" id="autocomplete-search" autocomplete="off" placeholder="Type a city">
+      <ul id="autocomplete-suggestions" class="suggestions hidden">
+        <li class="suggestion-item">Barking, Essex</li>
+        <li class="suggestion-item">Barnet, London</li>
+      </ul>
+    </div>
+    <div id="autocomplete-result" class="result"></div>
+  </div>
+
   <!-- Anchor Target -->
   <div id="anchor-target" style="margin-top: 500px; padding: 20px; background: #ffc107;">
     <h3>Anchor Target</h3>
@@ -239,6 +279,8 @@
       scrollContainer.addEventListener('scroll', () => {
         document.getElementById('scroll-position').textContent = scrollContainer.scrollTop;
       });
+
+      setupAutocomplete();
     });
 
     // Click handlers
@@ -293,6 +335,70 @@
       // Add selected to clicked
       element.classList.add('selected');
       document.querySelector('#selected-item span').textContent = element.textContent;
+    }
+
+    function setupAutocomplete() {
+      const input = document.getElementById('autocomplete-search');
+      const suggestions = document.getElementById('autocomplete-suggestions');
+      const result = document.getElementById('autocomplete-result');
+      const items = Array.from(suggestions.querySelectorAll('.suggestion-item'));
+      let hideTimer = null;
+
+      function clearHideTimer() {
+        if (hideTimer) {
+          clearTimeout(hideTimer);
+          hideTimer = null;
+        }
+      }
+
+      function hideSuggestions() {
+        clearHideTimer();
+        suggestions.classList.add('hidden');
+      }
+
+      function scheduleHide() {
+        clearHideTimer();
+        hideTimer = setTimeout(() => {
+          suggestions.classList.add('hidden');
+        }, 1500);
+      }
+
+      function showSuggestions() {
+        if (!input.value.trim()) {
+          hideSuggestions();
+          return;
+        }
+
+        suggestions.classList.remove('hidden');
+        scheduleHide();
+      }
+
+      input.addEventListener('input', showSuggestions);
+      input.addEventListener('focus', showSuggestions);
+      input.addEventListener('click', showSuggestions);
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          hideSuggestions();
+          return;
+        }
+
+        scheduleHide();
+      });
+      input.addEventListener('blur', () => {
+        setTimeout(hideSuggestions, 50);
+      });
+
+      suggestions.addEventListener('mouseenter', clearHideTimer);
+      suggestions.addEventListener('mouseleave', scheduleHide);
+
+      items.forEach((item) => {
+        item.addEventListener('click', () => {
+          const selectedText = item.textContent.trim();
+          input.value = selectedText;
+          hideSuggestions();
+          showResult('autocomplete-result', 'success', `Selected: ${selectedText}`);
+        });
+      });
     }
 
     // Utility function
