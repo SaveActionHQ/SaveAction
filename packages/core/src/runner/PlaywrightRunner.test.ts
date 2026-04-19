@@ -260,6 +260,65 @@ describe('PlaywrightRunner', () => {
     });
   });
 
+  describe('transient dropdown clicks', () => {
+    it('should preserve transient dropdown targets before clicking', async () => {
+      const transientRunner = new PlaywrightRunner({}, mockReporter);
+      const runnerAny = transientRunner as any;
+
+      const mockLocator: Locator = {
+        waitFor: vi.fn().mockResolvedValue(undefined),
+        click: vi.fn().mockResolvedValue(undefined),
+        boundingBox: vi.fn(),
+      } as unknown as Locator;
+
+      runnerAny.elementLocator = {
+        findElement: vi.fn().mockResolvedValue(mockLocator),
+      };
+      runnerAny.observeAndReactAfterClick = vi.fn().mockResolvedValue(undefined);
+
+      const pressSpy = vi.fn().mockResolvedValue(undefined);
+      const mouseClickSpy = vi.fn().mockResolvedValue(undefined);
+
+      const mockPage: Page = {
+        url: vi.fn().mockReturnValue('https://example.com'),
+        keyboard: {
+          press: pressSpy,
+        },
+        waitForTimeout: vi.fn().mockResolvedValue(undefined),
+        mouse: {
+          click: mouseClickSpy,
+        },
+      } as unknown as Page;
+
+      const action: ClickAction = {
+        id: 'act_dropdown',
+        type: 'click',
+        timestamp: Date.now(),
+        url: 'https://example.com',
+        tagName: 'li',
+        selector: {
+          text: 'Barking, Essex',
+          css: '#autocomplete-suggestions > li.suggestion-item:nth-child(1)',
+          priority: ['text', 'css'],
+        },
+        text: 'Barking, Essex',
+        coordinates: { x: 12, y: 8 },
+        coordinatesRelativeTo: 'element',
+        button: 'left',
+        clickCount: 1,
+        modifiers: [],
+        isInDropdown: true,
+      };
+
+      await runnerAny.executeClick(mockPage, mockPage, action);
+
+      expect(pressSpy).not.toHaveBeenCalled();
+      expect(mockLocator.click).toHaveBeenCalled();
+      expect(mouseClickSpy).not.toHaveBeenCalled();
+      expect(mockLocator.boundingBox).not.toHaveBeenCalled();
+    });
+  });
+
   describe('error handling', () => {
     it('should track failed actions', () => {
       const result = {

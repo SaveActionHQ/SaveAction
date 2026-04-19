@@ -195,6 +195,34 @@ describe('ElementLocator', () => {
       expect(mockPage.waitForTimeout).toHaveBeenCalledWith(1000);
     });
 
+    it('should not dismiss transient dropdown selectors with Escape during recovery', async () => {
+      const selector: SelectorStrategy = {
+        css: '#autocomplete-suggestions > li.suggestion-item:nth-child(1)',
+        priority: ['css'],
+      };
+
+      const failingLocator = {
+        count: vi.fn().mockResolvedValue(0),
+      } as unknown as Locator;
+
+      const succeedingLocator = {
+        count: vi.fn().mockResolvedValue(1),
+        first: vi.fn().mockReturnThis(),
+        waitFor: vi.fn().mockResolvedValue(undefined),
+        isVisible: vi.fn().mockResolvedValue(true),
+      } as unknown as Locator;
+
+      (mockPage.locator as any)
+        .mockReturnValueOnce(failingLocator)
+        .mockReturnValueOnce(failingLocator)
+        .mockReturnValueOnce(succeedingLocator);
+
+      const result = await locator.findElement(mockPage, selector);
+
+      expect(result).toBe(succeedingLocator);
+      expect(mockPage.keyboard.press).not.toHaveBeenCalled();
+    });
+
     it('should throw error after max retries exceeded', async () => {
       const selector: SelectorStrategy = {
         id: 'missing-button',

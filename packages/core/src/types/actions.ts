@@ -121,6 +121,12 @@ export interface ClickAction extends BaseAction {
   expectsNavigation?: boolean; // False for AJAX forms that don't cause page navigation
   isAjaxForm?: boolean; // True for forms that submit via AJAX without redirecting
   clickType?: 'standard' | 'submit' | 'toggle-input' | 'dropdown-trigger'; // Type classification
+
+  // Transient dropdown/autocomplete context from the recorder
+  isInDropdown?: boolean;
+  requiresParentOpen?: boolean;
+  parentTrigger?: SelectorStrategy;
+  parentSelector?: SelectorStrategy;
 }
 
 /**

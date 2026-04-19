@@ -6,6 +6,7 @@ import {
   type BrowserContext,
   type Page,
   type Frame,
+  type Locator,
 } from 'playwright';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -672,9 +673,17 @@ export class PlaywrightRunner {
           if (i > 0) {
             const prevAction = this.processedRecording!.actions[i - 1];
             const timeDelta = action.timestamp - prevAction.timestamp;
+            const preserveTransientDropdown = this.shouldPreserveTransientDropdown(
+              prevAction,
+              action
+            );
+
+            if (preserveTransientDropdown) {
+              console.log(`   ⚡ Preserving transient dropdown state for replay`);
+            }
 
             // If there's a gap > 2 seconds after an input action, wait for dynamic content
-            if (timeDelta > 2000 && prevAction.type === 'input') {
+            if (!preserveTransientDropdown && timeDelta > 2000 && prevAction.type === 'input') {
               const waitMs = Math.min(timeDelta * 0.5, 3000); // Wait up to half the gap, max 3s
               console.log(
                 `   ⏳ Waiting ${waitMs}ms for dynamic content after input (gap: ${timeDelta}ms)...`
@@ -693,7 +702,7 @@ export class PlaywrightRunner {
 
             // If there's a gap > 1 second after ANY action, respect part of that timing
             // This preserves natural user pauses (reading, thinking, waiting for animations)
-            else if (timeDelta > 1000) {
+            else if (!preserveTransientDropdown && timeDelta > 1000) {
               const naturalPause = Math.min(timeDelta * 0.3, 2000); // Wait 30% of gap, max 2s
               console.log(`   ⏸️  Natural pause: ${naturalPause}ms (user was reading/waiting)`);
               await page.waitForTimeout(naturalPause);
@@ -2254,6 +2263,7 @@ export class PlaywrightRunner {
     action: ClickAction
   ): Promise<void> {
     const urlBeforeClick = page.url();
+    const preserveTransientDropdown = this.isTransientDropdownAction(action);
 
     // DEFENSIVE FIX: Convert right-clicks on <select> elements to left-clicks
     // Browser generates synthetic right-click events when opening native dropdowns
@@ -2266,6 +2276,10 @@ export class PlaywrightRunner {
     }
 
     try {
+      if (preserveTransientDropdown) {
+        await this.ensureDropdownContext(context, action);
+      }
+
       // Phase 2: Check if action requires modal to be open
       if (action.modalContext?.requiresModalState) {
         const modalId = action.modalContext.modalId;
@@ -2311,8 +2325,10 @@ export class PlaywrightRunner {
       await element.waitFor({ state: 'visible', timeout: this.options.timeout });
 
       // Dismiss any overlays that might be blocking the element
-      await page.keyboard.press('Escape').catch(() => {});
-      await page.waitForTimeout(100);
+      if (!preserveTransientDropdown) {
+        await page.keyboard.press('Escape').catch(() => {});
+        await page.waitForTimeout(100);
+      }
 
       // ============================================================
       // HUMAN-LIKE CLICK: Click first, then observe and react
@@ -2364,6 +2380,16 @@ export class PlaywrightRunner {
     const buttonOption =
       effectiveButton === 'left' ? 'left' : effectiveButton === 'right' ? 'right' : 'middle';
 
+    if (this.isTransientDropdownAction(action)) {
+      await element.click({
+        button: buttonOption,
+        clickCount: action.clickCount,
+        timeout: this.options.timeout,
+        force: false,
+      });
+      return;
+    }
+
     if (action.coordinates && action.coordinatesRelativeTo === 'element') {
       const box = await element.boundingBox();
       if (box) {
@@ -2384,6 +2410,153 @@ export class PlaywrightRunner {
       timeout: this.options.timeout,
       force: false,
     });
+  }
+
+  /**
+   * Detect clicks targeting transient autocomplete/dropdown content.
+   */
+  private isTransientDropdownAction(action: ClickAction): boolean {
+    return (
+      action.isInDropdown === true ||
+      action.requiresParentOpen === true ||
+      !!action.parentTrigger ||
+      !!action.parentSelector ||
+      this.isTransientDropdownSelector(action.selector)
+    );
+  }
+
+  /**
+   * Detect selectors targeting transient autocomplete/dropdown content.
+   */
+  private isTransientDropdownSelector(selector?: SelectorStrategy): boolean {
+    if (!selector) {
+      return false;
+    }
+
+    const selectorText = [
+      selector.id,
+      selector.css,
+      selector.xpath,
+      selector.xpathAbsolute,
+      selector.text,
+      selector.textContains,
+      selector.position?.parent,
+    ]
+      .filter((value): value is string => typeof value === 'string' && value.length > 0)
+      .join(' ')
+      .toLowerCase();
+
+    return /(autocomplete|suggestion|suggestions|listbox|dropdown|menu-item|typeahead|combobox)/.test(
+      selectorText
+    );
+  }
+
+  /**
+   * Skip artificial replay waits when the next click depends on transient UI staying open.
+   */
+  private shouldPreserveTransientDropdown(
+    previousAction: Action | null,
+    currentAction: Action
+  ): boolean {
+    if (
+      !previousAction ||
+      !isClickAction(currentAction) ||
+      !this.isTransientDropdownAction(currentAction)
+    ) {
+      return false;
+    }
+
+    if (previousAction.type === 'input' || previousAction.type === 'hover') {
+      return true;
+    }
+
+    if (!isClickAction(previousAction)) {
+      return false;
+    }
+
+    if (this.selectorsMatch(previousAction.selector, currentAction.selector)) {
+      return true;
+    }
+
+    return (
+      (!!currentAction.parentTrigger &&
+        this.selectorsMatch(previousAction.selector, currentAction.parentTrigger)) ||
+      (!!currentAction.parentSelector &&
+        this.selectorsMatch(previousAction.selector, currentAction.parentSelector))
+    );
+  }
+
+  /**
+   * Re-open transient dropdown parents when the recorded click depends on them staying open.
+   */
+  private async ensureDropdownContext(context: Page | Frame, action: ClickAction): Promise<void> {
+    if (!this.isTransientDropdownAction(action) || !action.requiresParentOpen) {
+      return;
+    }
+
+    const parentVisible = await this.isSelectorVisible(context, action.parentSelector);
+    if (parentVisible) {
+      return;
+    }
+
+    const triggerSelector = action.parentTrigger ?? action.parentSelector;
+    if (!triggerSelector) {
+      return;
+    }
+
+    const trigger = await this.tryFindElement(context, triggerSelector);
+    if (!trigger) {
+      return;
+    }
+
+    await trigger.waitFor({ state: 'visible', timeout: Math.min(this.options.timeout, 3000) });
+
+    const tagName = await trigger
+      .evaluate((element) => element.tagName.toLowerCase())
+      .catch(() => '');
+    if (tagName === 'input' || tagName === 'textarea') {
+      await trigger.focus().catch(() => {});
+    }
+
+    await trigger.click({ timeout: Math.min(this.options.timeout, 2000) }).catch(() => {});
+    await context.waitForTimeout(150);
+  }
+
+  /**
+   * Check if a selector currently resolves to a visible element.
+   */
+  private async isSelectorVisible(
+    context: Page | Frame,
+    selector?: SelectorStrategy
+  ): Promise<boolean> {
+    if (!selector) {
+      return false;
+    }
+
+    const element = await this.tryFindElement(context, selector);
+    if (!element) {
+      return false;
+    }
+
+    return element.isVisible().catch(() => false);
+  }
+
+  /**
+   * Best-effort selector lookup for dropdown recovery without aborting the main click flow.
+   */
+  private async tryFindElement(
+    context: Page | Frame,
+    selector?: SelectorStrategy
+  ): Promise<Locator | null> {
+    if (!selector) {
+      return null;
+    }
+
+    try {
+      return await this.elementLocator.findElement(context, selector);
+    } catch {
+      return null;
+    }
   }
 
   /**
