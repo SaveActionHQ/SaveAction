@@ -60,6 +60,22 @@ export interface TestRunProcessorOptions {
   webhookService?: WebhookService;
 }
 
+const MIN_OVERALL_RUN_TIMEOUT_MS = 60_000;
+const MAX_OVERALL_RUN_TIMEOUT_MS = 2 * 60 * 60 * 1000;
+const OVERALL_RUN_TIMEOUT_BUFFER_MS = 15_000;
+
+function calculateOverallRunTimeoutMs(actionCount: number, stepTimeoutMs: number): number {
+  const boundedActionCount = Math.max(actionCount, 1);
+  const boundedStepTimeoutMs = Math.max(stepTimeoutMs, 1_000);
+  const computedTimeoutMs =
+    boundedActionCount * boundedStepTimeoutMs + OVERALL_RUN_TIMEOUT_BUFFER_MS;
+
+  return Math.min(
+    MAX_OVERALL_RUN_TIMEOUT_MS,
+    Math.max(MIN_OVERALL_RUN_TIMEOUT_MS, computedTimeoutMs)
+  );
+}
+
 /**
  * Custom reporter that tracks action results and publishes progress events
  */
@@ -651,6 +667,7 @@ export function createTestRunProcessor(
     }>;
   }> {
     const startTime = Date.now();
+    const overallRunTimeoutMs = calculateOverallRunTimeoutMs(params.actionCount, params.timeout);
     const reporter = new ProgressTrackingReporter(
       params.runId,
       runRepository,
@@ -658,6 +675,29 @@ export function createTestRunProcessor(
       params.browser,
       params.recordingUrl
     );
+    const executionAbortController = new AbortController();
+    const forwardAbort = () => {
+      executionAbortController.abort(
+        params.abortSignal.reason ?? 'CANCELLED: Run was cancelled by user'
+      );
+    };
+
+    if (params.abortSignal.aborted) {
+      forwardAbort();
+    } else {
+      params.abortSignal.addEventListener('abort', forwardAbort, { once: true });
+    }
+
+    const overallTimeoutHandle = setTimeout(() => {
+      if (!executionAbortController.signal.aborted) {
+        console.warn(
+          `[Worker] Run ${params.runId} on ${params.browser} exceeded overall timeout (${overallRunTimeoutMs}ms), aborting execution...`
+        );
+        executionAbortController.abort(
+          `TIMEOUT: Overall run timeout exceeded after ${overallRunTimeoutMs}ms`
+        );
+      }
+    }, overallRunTimeoutMs);
 
     // Build actions summary for SSE (so frontend knows all actions up front)
     const actionsSummary =
@@ -687,119 +727,124 @@ export function createTestRunProcessor(
       screenshotMode: params.screenshotMode,
       screenshotDir: options.screenshotStoragePath ?? './storage/screenshots',
       runId: params.runId,
-      abortSignal: params.abortSignal,
+      abortSignal: executionAbortController.signal,
       variables: params.variables,
       testFilesDir: params.testFilesDir,
     };
 
     // Execute
     const runner = new PlaywrightRunner(runOptions, reporter);
-    const result = await runner.execute(params.recordingData);
+    try {
+      const result = await runner.execute(params.recordingData);
 
-    // Upload video and screenshots to storage service (if S3, moves from local disk to object storage)
-    const storage = options.storage;
-    if (storage) {
-      // Upload video
-      if (result.video) {
-        try {
-          const videoBuffer = await fs.readFile(result.video);
-          const videoFilename = path.basename(result.video);
-          const videoKey = `videos/${videoFilename}`;
-          await storage.upload(videoKey, videoBuffer, 'video/webm');
-          result.video = videoKey;
-        } catch {
-          // Non-critical: video upload failure shouldn't fail the run
-          console.warn(`Failed to upload video to storage: ${result.video}`);
-        }
-      }
-
-      // Upload screenshots
-      if (result.screenshots && result.screenshots.length > 0) {
-        const uploadedScreenshots: string[] = [];
-        for (const screenshotLocalPath of result.screenshots) {
+      // Upload video and screenshots to storage service (if S3, moves from local disk to object storage)
+      const storage = options.storage;
+      if (storage) {
+        // Upload video
+        if (result.video) {
           try {
-            const screenshotBuffer = await fs.readFile(screenshotLocalPath);
-            const screenshotFilename = path.basename(screenshotLocalPath);
-            const screenshotKey = `screenshots/${screenshotFilename}`;
-            await storage.upload(screenshotKey, screenshotBuffer, 'image/png');
-            uploadedScreenshots.push(screenshotKey);
+            const videoBuffer = await fs.readFile(result.video);
+            const videoFilename = path.basename(result.video);
+            const videoKey = `videos/${videoFilename}`;
+            await storage.upload(videoKey, videoBuffer, 'video/webm');
+            result.video = videoKey;
           } catch {
-            // Keep original path as fallback
-            uploadedScreenshots.push(screenshotLocalPath);
+            // Non-critical: video upload failure shouldn't fail the run
+            console.warn(`Failed to upload video to storage: ${result.video}`);
           }
         }
-        result.screenshots = uploadedScreenshots;
-      }
 
-      // Upload error screenshots
-      if (result.errors) {
-        for (const error of result.errors) {
-          if (error.screenshotPath) {
+        // Upload screenshots
+        if (result.screenshots && result.screenshots.length > 0) {
+          const uploadedScreenshots: string[] = [];
+          for (const screenshotLocalPath of result.screenshots) {
             try {
-              const buf = await fs.readFile(error.screenshotPath);
-              const filename = path.basename(error.screenshotPath);
-              const key = `screenshots/${filename}`;
-              await storage.upload(key, buf, 'image/png');
-              error.screenshotPath = key;
+              const screenshotBuffer = await fs.readFile(screenshotLocalPath);
+              const screenshotFilename = path.basename(screenshotLocalPath);
+              const screenshotKey = `screenshots/${screenshotFilename}`;
+              await storage.upload(screenshotKey, screenshotBuffer, 'image/png');
+              uploadedScreenshots.push(screenshotKey);
             } catch {
-              // Keep original path
+              // Keep original path as fallback
+              uploadedScreenshots.push(screenshotLocalPath);
+            }
+          }
+          result.screenshots = uploadedScreenshots;
+        }
+
+        // Upload error screenshots
+        if (result.errors) {
+          for (const error of result.errors) {
+            if (error.screenshotPath) {
+              try {
+                const buf = await fs.readFile(error.screenshotPath);
+                const filename = path.basename(error.screenshotPath);
+                const key = `screenshots/${filename}`;
+                await storage.upload(key, buf, 'image/png');
+                error.screenshotPath = key;
+              } catch {
+                // Keep original path
+              }
             }
           }
         }
       }
-    }
 
-    // Extract screenshot paths
-    const screenshotPathsMap = new Map<string, string>();
-    if (result.errors) {
-      for (const error of result.errors) {
-        if (error.screenshotPath) {
-          screenshotPathsMap.set(error.actionId, error.screenshotPath);
+      // Extract screenshot paths
+      const screenshotPathsMap = new Map<string, string>();
+      if (result.errors) {
+        for (const error of result.errors) {
+          if (error.screenshotPath) {
+            screenshotPathsMap.set(error.actionId, error.screenshotPath);
+          }
         }
       }
-    }
-    if (result.screenshots && result.screenshots.length > 0) {
-      for (const screenshotPath of result.screenshots) {
-        const filename = screenshotPath.split(/[/\\]/).pop() || '';
-        // Match both old format: {runId}-{index}-{actionId}.png
-        // and new format: {runId}-{browser}-{index}-{actionId}.png
-        const match = filename.match(/-(act_\d+)\.png$/);
-        if (match) {
-          screenshotPathsMap.set(match[1], screenshotPath);
+      if (result.screenshots && result.screenshots.length > 0) {
+        for (const screenshotPath of result.screenshots) {
+          const filename = screenshotPath.split(/[/\\]/).pop() || '';
+          // Match both old format: {runId}-{index}-{actionId}.png
+          // and new format: {runId}-{browser}-{index}-{actionId}.png
+          const match = filename.match(/-(act_\d+)\.png$/);
+          if (match) {
+            screenshotPathsMap.set(match[1], screenshotPath);
+          }
         }
       }
+      reporter.setScreenshotPaths(screenshotPathsMap);
+
+      const duration = Date.now() - startTime;
+      const actionResults = reporter.getResults();
+      const actionsExecuted = actionResults.filter((a) => a.status !== 'skipped').length;
+      const actionsFailed = actionResults.filter((a) => a.status === 'failed').length;
+
+      let finalStatus: 'passed' | 'failed' | 'cancelled';
+      if (result.status === 'cancelled') {
+        finalStatus = 'cancelled';
+      } else if (result.status === 'success') {
+        finalStatus = 'passed';
+      } else {
+        finalStatus = 'failed';
+      }
+
+      return {
+        status: finalStatus,
+        duration,
+        actionsExecuted,
+        actionsFailed,
+        actionsSkipped: params.actionCount - actionsExecuted,
+        assertionsTotal: result.assertionsTotal ?? 0,
+        assertionsPassed: result.assertionsPassed ?? 0,
+        assertionsFailed: result.assertionsFailed ?? 0,
+        videoPath: result.video,
+        screenshotPaths: result.screenshots,
+        errorMessage: result.errors?.[0]?.error,
+        errorActionId: result.errors?.[0]?.actionId,
+        actionResults,
+      };
+    } finally {
+      clearTimeout(overallTimeoutHandle);
+      params.abortSignal.removeEventListener('abort', forwardAbort);
     }
-    reporter.setScreenshotPaths(screenshotPathsMap);
-
-    const duration = Date.now() - startTime;
-    const actionResults = reporter.getResults();
-    const actionsExecuted = actionResults.filter((a) => a.status !== 'skipped').length;
-    const actionsFailed = actionResults.filter((a) => a.status === 'failed').length;
-
-    let finalStatus: 'passed' | 'failed' | 'cancelled';
-    if (result.status === 'cancelled') {
-      finalStatus = 'cancelled';
-    } else if (result.status === 'success') {
-      finalStatus = 'passed';
-    } else {
-      finalStatus = 'failed';
-    }
-
-    return {
-      status: finalStatus,
-      duration,
-      actionsExecuted,
-      actionsFailed,
-      actionsSkipped: params.actionCount - actionsExecuted,
-      assertionsTotal: result.assertionsTotal ?? 0,
-      assertionsPassed: result.assertionsPassed ?? 0,
-      assertionsFailed: result.assertionsFailed ?? 0,
-      videoPath: result.video,
-      screenshotPaths: result.screenshots,
-      errorMessage: result.errors?.[0]?.error,
-      errorActionId: result.errors?.[0]?.actionId,
-      actionResults,
-    };
   }
 
   /**
@@ -1529,7 +1574,15 @@ export function createTestRunProcessor(
         const run = await runRepository.findById(runId);
         if (run?.status === 'cancelled') {
           console.log(`[Worker] Run ${runId} was cancelled, aborting...`);
-          abortController.abort();
+          abortController.abort('CANCELLED: Run was cancelled by user');
+          return;
+        }
+
+        if (run && run.status !== 'queued' && run.status !== 'running') {
+          console.log(
+            `[Worker] Run ${runId} moved to terminal status '${run.status}', aborting active execution...`
+          );
+          abortController.abort(`ABORTED: Run status changed to ${run.status}`);
         }
       } catch {
         // Ignore errors during cancellation check

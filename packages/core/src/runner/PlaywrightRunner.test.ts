@@ -715,6 +715,51 @@ describe('PlaywrightRunner', () => {
 
       expect(() => checkCancellation()).toThrow('CANCELLED: Run was cancelled by user');
     });
+
+    it('should throw the custom abort reason when provided', () => {
+      const abortController = new AbortController();
+      const runnerWithSignal = new PlaywrightRunner(
+        { abortSignal: abortController.signal },
+        mockReporter
+      );
+
+      abortController.abort('ABORTED: Run status changed to failed');
+
+      const checkCancellation = (runnerWithSignal as any).checkCancellation.bind(runnerWithSignal);
+
+      expect(() => checkCancellation()).toThrow('ABORTED: Run status changed to failed');
+    });
+
+    it('should close active resources during abort cleanup', async () => {
+      const abortController = new AbortController();
+      const runnerWithSignal = new PlaywrightRunner(
+        { abortSignal: abortController.signal },
+        mockReporter
+      );
+
+      const mockPage: Page = {
+        isClosed: vi.fn().mockReturnValue(false),
+        close: vi.fn().mockResolvedValue(undefined),
+      } as unknown as Page;
+
+      const mockContext: BrowserContext = {
+        close: vi.fn().mockResolvedValue(undefined),
+      } as unknown as BrowserContext;
+
+      const mockBrowser: Browser = {
+        close: vi.fn().mockResolvedValue(undefined),
+      } as unknown as Browser;
+
+      (runnerWithSignal as any).pageRegistry.set(0, mockPage);
+      (runnerWithSignal as any).activeContext = mockContext;
+      (runnerWithSignal as any).activeBrowser = mockBrowser;
+
+      await (runnerWithSignal as any).closeActiveResources();
+
+      expect(mockPage.close).toHaveBeenCalled();
+      expect(mockContext.close).toHaveBeenCalled();
+      expect(mockBrowser.close).toHaveBeenCalled();
+    });
   });
 
   describe('screenshot capture', () => {
