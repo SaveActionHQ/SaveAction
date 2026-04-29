@@ -94,6 +94,12 @@ export class PlaywrightRunner {
   // Multi-tab support: registry of open pages by tab index
   private pageRegistry: Map<number, Page> = new Map();
 
+  // Active Playwright resources for abort-triggered cleanup
+  private activeBrowser: Browser | null = null;
+  private activeContext: BrowserContext | null = null;
+  private resourceCleanupPromise: Promise<void> | null = null;
+  private abortHandler?: () => void;
+
   constructor(options: RunOptions = {}, reporter?: Reporter) {
     this.options = {
       headless: options.headless ?? true,
@@ -202,10 +208,109 @@ export class PlaywrightRunner {
   }
 
   /**
+   * Register an abort listener once resources begin to exist.
+   * This lets cancellation tear down Playwright immediately instead of
+   * waiting until the next action boundary.
+   */
+  private registerAbortHandler(): void {
+    if (!this.abortSignal || this.abortHandler) {
+      return;
+    }
+
+    this.abortHandler = () => {
+      void this.closeActiveResources();
+    };
+
+    this.abortSignal.addEventListener('abort', this.abortHandler, { once: true });
+
+    if (this.abortSignal.aborted) {
+      this.abortHandler();
+    }
+  }
+
+  /**
+   * Remove the abort listener after execution completes.
+   */
+  private unregisterAbortHandler(): void {
+    if (!this.abortSignal || !this.abortHandler) {
+      return;
+    }
+
+    this.abortSignal.removeEventListener('abort', this.abortHandler);
+    this.abortHandler = undefined;
+  }
+
+  /**
+   * Close any active Playwright resources.
+   * Safe to call multiple times from abort handling and normal cleanup.
+   */
+  private async closeActiveResources(): Promise<void> {
+    if (this.resourceCleanupPromise) {
+      return this.resourceCleanupPromise;
+    }
+
+    this.resourceCleanupPromise = (async () => {
+      const registeredPages = Array.from(this.pageRegistry.values());
+      this.pageRegistry.clear();
+
+      for (const registeredPage of registeredPages) {
+        try {
+          if (!registeredPage.isClosed()) {
+            await registeredPage.close();
+          }
+        } catch {
+          // Page may already be closed or in the middle of teardown.
+        }
+      }
+
+      const context = this.activeContext;
+      this.activeContext = null;
+      if (context) {
+        try {
+          await context.close();
+        } catch {
+          // Context teardown is best effort during cancellation.
+        }
+      }
+
+      const browser = this.activeBrowser;
+      this.activeBrowser = null;
+      if (browser) {
+        try {
+          await browser.close();
+        } catch {
+          // Browser teardown is best effort during cancellation.
+        }
+      }
+    })();
+
+    return this.resourceCleanupPromise;
+  }
+
+  /**
    * Check if the run has been cancelled
    */
   private checkCancellation(): void {
     if (this.abortSignal?.aborted) {
+      const abortReason = this.abortSignal.reason;
+
+      if (abortReason instanceof Error) {
+        const isDefaultAbortError =
+          abortReason.name === 'AbortError' || abortReason.message === 'This operation was aborted';
+
+        if (!isDefaultAbortError) {
+          throw abortReason;
+        }
+      }
+
+      if (
+        typeof abortReason === 'string' &&
+        abortReason.length > 0 &&
+        abortReason !== 'This operation was aborted'
+      ) {
+        throw new Error(abortReason);
+      }
+
       throw new Error('CANCELLED: Run was cancelled by user');
     }
   }
@@ -329,6 +434,12 @@ export class PlaywrightRunner {
     let context: BrowserContext | null = null;
     let page: Page | null = null;
 
+    this.activeBrowser = null;
+    this.activeContext = null;
+    this.resourceCleanupPromise = null;
+    this.unregisterAbortHandler();
+    this.checkCancellation();
+
     // Reset dialog handler state for this run
     this.dialogQueue = [];
     this.dialogHandlerRegistered = false;
@@ -391,6 +502,9 @@ export class PlaywrightRunner {
       // Launch browser
       console.log('\n🚀 Phase 2: Launching browser...');
       browser = await this.launchBrowser();
+      this.activeBrowser = browser;
+      this.registerAbortHandler();
+      this.checkCancellation();
 
       // Determine viewport size based on mode and available data
       // In non-headless mode with windowSize, use windowSize for visual accuracy
@@ -413,6 +527,8 @@ export class PlaywrightRunner {
       }
 
       context = await browser.newContext(contextOptions);
+      this.activeContext = context;
+      this.checkCancellation();
 
       // Stealth mode: Hide automation indicators
       // This script runs in browser context, so we use string to avoid TypeScript errors
@@ -462,6 +578,7 @@ export class PlaywrightRunner {
 
       // Create page
       page = await context.newPage();
+      this.checkCancellation();
 
       // Initialize multi-tab page registry
       this.pageRegistry.clear();
@@ -481,12 +598,14 @@ export class PlaywrightRunner {
 
       // Set default timeout
       page.setDefaultTimeout(this.options.timeout);
+      page.setDefaultNavigationTimeout(this.options.timeout);
 
       // Set up dialog handler before any navigation or actions
       this.setupDialogHandler(page, recording.actions);
 
       // Navigate to start URL and record in history
       console.log(`\n🌐 Navigating to ${recording.url}...`);
+      this.checkCancellation();
       await page.goto(recording.url, { waitUntil: 'domcontentloaded' });
       this.navigationHistory.recordNavigation(recording.url);
 
@@ -871,20 +990,8 @@ export class PlaywrightRunner {
       // Add timing info to result
       result.timingEnabled = this.options.enableTiming;
     } finally {
-      // Cleanup: close all registered pages, then context and browser
-      for (const [, registeredPage] of this.pageRegistry.entries()) {
-        if (!registeredPage.isClosed()) {
-          try {
-            await registeredPage.close();
-          } catch {
-            // Page may already be closed
-          }
-        }
-      }
-      this.pageRegistry.clear();
-
-      if (context) await context.close();
-      if (browser) await browser.close();
+      this.unregisterAbortHandler();
+      await this.closeActiveResources();
 
       result.duration = Date.now() - startTime;
       result.screenshots = this.capturedScreenshots;
