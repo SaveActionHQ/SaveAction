@@ -1,27 +1,50 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { list } from './list.js';
 import { promises as fs } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 describe('list command', () => {
-  const testDir = path.join(__dirname, '__test_fixtures_list__');
+  let testDir: string;
   let exitSpy: ReturnType<typeof vi.spyOn>;
   let consoleLogSpy: ReturnType<typeof vi.spyOn>;
   let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(async () => {
-    await fs.mkdir(testDir, { recursive: true });
+    testDir = await fs.mkdtemp(path.join(tmpdir(), 'saveaction-list-'));
     exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
     consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
     consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(async () => {
-    await fs.rm(testDir, { recursive: true, force: true });
     consoleErrorSpy.mockRestore();
     consoleLogSpy.mockRestore();
     exitSpy.mockRestore();
+    await removeTestDir(testDir);
   });
+
+  async function removeTestDir(directory: string, retries: number = 3): Promise<void> {
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      try {
+        await fs.rm(directory, { recursive: true, force: true });
+        return;
+      } catch (error) {
+        if (
+          !(error instanceof Error) ||
+          !(
+            ('code' in error && error.code === 'EBUSY') ||
+            ('code' in error && error.code === 'ENOTEMPTY')
+          ) ||
+          attempt === retries
+        ) {
+          throw error;
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
+      }
+    }
+  }
 
   /**
    * Create a valid recording JSON file
