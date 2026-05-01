@@ -2091,6 +2091,38 @@ export class PlaywrightRunner {
     return null;
   }
 
+  private getModalReplayContext(action: ClickAction): {
+    requiresModalState: boolean;
+    modalId?: string;
+    isInsideModal: boolean;
+  } {
+    const recorderContext = action.context as
+      | {
+          isInsideModal?: boolean;
+          modalId?: string;
+          requiresModalState?: boolean;
+        }
+      | undefined;
+
+    return {
+      requiresModalState:
+        action.modalContext?.requiresModalState === true ||
+        recorderContext?.requiresModalState === true,
+      modalId: action.modalContext?.modalId || recorderContext?.modalId,
+      isInsideModal:
+        action.modalContext?.withinModal === true || recorderContext?.isInsideModal === true,
+    };
+  }
+
+  private shouldDismissOverlaysBeforeClick(action: ClickAction): boolean {
+    if (this.isTransientDropdownAction(action)) {
+      return false;
+    }
+
+    const modalContext = this.getModalReplayContext(action);
+    return !modalContext.isInsideModal && !modalContext.requiresModalState;
+  }
+
   /**
    * Phase 2: Handle modal lifecycle events with graceful error handling
    */
@@ -2101,23 +2133,30 @@ export class PlaywrightRunner {
       return;
     }
 
-    const { event, modalElement } = action;
-
-    // Check if modalElement exists
-    if (!modalElement) {
-      console.warn(`⚠️ Modal lifecycle event "${event}" missing modalElement, skipping`);
-      return;
-    }
-
-    const modalId = modalElement.id || 'anonymous';
-    const modalDesc = modalElement.id || modalElement.classes || 'unknown modal';
+    const { event } = action;
+    const modalAction = action as ModalLifecycleAction & {
+      modalId?: string;
+      modalSelector?: string;
+      initialState?: string;
+    };
+    const modalElement = action.modalElement;
+    const modalId = modalElement?.id || modalAction.modalId || 'anonymous';
+    const modalDesc =
+      modalElement?.id ||
+      modalElement?.classes ||
+      modalAction.initialState ||
+      modalAction.modalSelector ||
+      'unknown modal';
+    const fallbackSelector = modalElement?.id
+      ? `#${modalElement.id}`
+      : modalAction.modalSelector || '[role="dialog"], [role="alertdialog"], .swal2-popup';
 
     switch (event) {
       case 'modal-opened':
         console.log(`🔓 Modal opened: ${modalDesc}`);
 
         // Wait for modal to be visible
-        if (modalElement.id) {
+        if (modalElement?.id) {
           await page
             .waitForSelector(`#${modalElement.id}`, {
               state: 'visible',
@@ -2126,7 +2165,7 @@ export class PlaywrightRunner {
             .catch(() => {
               console.warn(`⚠️ Modal #${modalElement.id} not found, continuing...`);
             });
-        } else if (modalElement.role) {
+        } else if (modalElement?.role) {
           await page
             .waitForSelector(`[role="${modalElement.role}"]`, {
               state: 'visible',
@@ -2134,6 +2173,17 @@ export class PlaywrightRunner {
             })
             .catch(() => {
               console.warn(`⚠️ Modal with role="${modalElement.role}" not found, continuing...`);
+            });
+        } else {
+          await page
+            .waitForSelector(fallbackSelector, {
+              state: 'visible',
+              timeout: 5000,
+            })
+            .catch(() => {
+              console.warn(
+                `⚠️ Modal lifecycle event "${event}" missing modalElement, using fallback selector ${fallbackSelector}`
+              );
             });
         }
 
@@ -2148,7 +2198,7 @@ export class PlaywrightRunner {
         console.log(`🔒 Modal closed: ${modalDesc}`);
 
         // Wait for modal to be hidden
-        if (modalElement.id) {
+        if (modalElement?.id) {
           await page
             .waitForSelector(`#${modalElement.id}`, {
               state: 'hidden',
@@ -2156,6 +2206,15 @@ export class PlaywrightRunner {
             })
             .catch(() => {
               // Modal might be removed from DOM instead of hidden
+              console.log('   Modal removed from DOM');
+            });
+        } else {
+          await page
+            .waitForSelector(fallbackSelector, {
+              state: 'hidden',
+              timeout: 5000,
+            })
+            .catch(() => {
               console.log('   Modal removed from DOM');
             });
         }
@@ -2570,6 +2629,7 @@ export class PlaywrightRunner {
   ): Promise<void> {
     const urlBeforeClick = page.url();
     const preserveTransientDropdown = this.isTransientDropdownAction(action);
+    const modalReplayContext = this.getModalReplayContext(action);
 
     // DEFENSIVE FIX: Convert right-clicks on <select> elements to left-clicks
     // Browser generates synthetic right-click events when opening native dropdowns
@@ -2587,8 +2647,8 @@ export class PlaywrightRunner {
       }
 
       // Phase 2: Check if action requires modal to be open
-      if (action.modalContext?.requiresModalState) {
-        const modalId = action.modalContext.modalId;
+      if (modalReplayContext.requiresModalState) {
+        const modalId = modalReplayContext.modalId;
 
         if (modalId && !this.modalState.get(modalId)) {
           console.warn(`⚠️ Action requires modal "${modalId}" but it's not open, waiting...`);
@@ -2631,7 +2691,7 @@ export class PlaywrightRunner {
       await element.waitFor({ state: 'visible', timeout: this.options.timeout });
 
       // Dismiss any overlays that might be blocking the element
-      if (!preserveTransientDropdown) {
+      if (this.shouldDismissOverlaysBeforeClick(action)) {
         await page.keyboard.press('Escape').catch(() => {});
         await page.waitForTimeout(100);
       }
