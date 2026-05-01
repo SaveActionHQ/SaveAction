@@ -54,6 +54,21 @@ enum ErrorSeverity {
   EXPECTED, // Not really an error (navigation after submit)
 }
 
+interface AuthFlowState {
+  status: 'authenticated' | 'failed';
+  sourceActionId: string;
+  sourceUrl: string;
+  finalUrl: string;
+  reason: string;
+  recordedAt: number;
+}
+
+interface AuthSubmissionOutcome {
+  status: AuthFlowState['status'];
+  finalUrl: string;
+  reason: string;
+}
+
 /**
  * Main Playwright test runner with enhanced error recovery and intelligent navigation
  */
@@ -77,6 +92,9 @@ export class PlaywrightRunner {
   // Navigation stabilization tracking
   private lastNavigationTimestamp: number = 0;
   private skipNextPageValidation: boolean = false;
+
+  // Auth-flow tracking to prevent forced navigation into protected routes after failed login
+  private authFlowState?: AuthFlowState;
 
   // Cancellation support
   private abortSignal?: AbortSignal;
@@ -149,6 +167,125 @@ export class PlaywrightRunner {
   }
 
   /**
+   * Treat submit actions and submit-tagged clicks as equivalent form-submit intents.
+   */
+  private isSubmitLikeAction(action: Action | undefined): boolean {
+    if (!action) {
+      return false;
+    }
+
+    if (action.type === 'submit') {
+      return true;
+    }
+
+    if (!isClickAction(action)) {
+      return false;
+    }
+
+    const clickAction = action as ClickAction & {
+      clickIntent?: { type?: string };
+    };
+
+    return (
+      clickAction.clickType === 'submit' ||
+      clickAction.clickIntent?.type === 'form-submit' ||
+      clickAction.context?.navigationIntent === 'submit-form'
+    );
+  }
+
+  private isAuthSubmissionAction(action: Action): boolean {
+    return this.isAuthPage(action.url) && this.isSubmitLikeAction(action);
+  }
+
+  private isAuthTransitionToProtectedRoute(
+    sourceUrl: string | undefined,
+    currentUrl: string,
+    targetUrl: string
+  ): boolean {
+    const authOrigin =
+      (sourceUrl ? this.isAuthPage(sourceUrl) : false) || this.isAuthPage(currentUrl);
+    return authOrigin && !this.isAuthPage(targetUrl);
+  }
+
+  private async findAuthFailureMessage(page: Page): Promise<string | undefined> {
+    const failurePatterns = [
+      /incorrect/i,
+      /invalid/i,
+      /try again/i,
+      /wrong (?:email|password|credentials)/i,
+      /not authorized/i,
+      /unauthorized/i,
+      /access denied/i,
+      /account locked/i,
+      /does not match/i,
+    ];
+
+    try {
+      const bodyText = (await page.locator('body').innerText()).trim();
+      if (!bodyText) {
+        return undefined;
+      }
+
+      const lines = bodyText
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+
+      for (const pattern of failurePatterns) {
+        const matchingLine = lines.find((line) => pattern.test(line));
+        if (matchingLine) {
+          return matchingLine;
+        }
+      }
+
+      return undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private async evaluateAuthSubmissionOutcome(
+    page: Page,
+    urlBeforeSubmit: string
+  ): Promise<AuthSubmissionOutcome> {
+    await page.waitForTimeout(250);
+    await page.waitForLoadState('networkidle', { timeout: 1500 }).catch(() => {});
+
+    const finalUrl = page.url();
+    const failureMessage = await this.findAuthFailureMessage(page);
+
+    if (failureMessage) {
+      return {
+        status: 'failed',
+        finalUrl,
+        reason: `Inline authentication error detected: ${failureMessage}`,
+      };
+    }
+
+    if (!this.isAuthPage(finalUrl)) {
+      return {
+        status: 'authenticated',
+        finalUrl,
+        reason: `Authenticated destination reached: ${finalUrl}`,
+      };
+    }
+
+    if (this.urlsMatch(finalUrl, urlBeforeSubmit)) {
+      return {
+        status: 'failed',
+        finalUrl,
+        reason: `Authentication did not succeed; remained on auth page ${finalUrl}`,
+      };
+    }
+
+    return {
+      status: 'failed',
+      finalUrl,
+      reason: `Authentication redirected back to an auth page ${finalUrl}`,
+    };
+  }
+
+  /**
    * Set up dialog handler on the page.
    * Pre-scans recording for DialogAction entries and builds a queue of expected responses.
    * Registers page.on('dialog') to match and respond to dialogs during replay.
@@ -157,6 +294,7 @@ export class PlaywrightRunner {
     // Reset dialog handler state for this run
     this.dialogQueue = [];
     this.dialogHandlerRegistered = false;
+    this.authFlowState = undefined;
 
     // Pre-scan recording for dialog actions and build the queue
     this.dialogQueue = actions.filter(isDialogAction);
@@ -836,6 +974,33 @@ export class PlaywrightRunner {
           const urlBeforeAction = activePage.url();
           const actionStartTime = Date.now();
           await this.executeAction(activePage, action);
+
+          if (this.isAuthSubmissionAction(action)) {
+            const authOutcome = await this.evaluateAuthSubmissionOutcome(
+              activePage,
+              urlBeforeAction
+            );
+
+            this.authFlowState = {
+              status: authOutcome.status,
+              sourceActionId: action.id,
+              sourceUrl: urlBeforeAction,
+              finalUrl: authOutcome.finalUrl,
+              reason: authOutcome.reason,
+              recordedAt: Date.now(),
+            };
+
+            if (authOutcome.status === 'failed') {
+              throw new Error(`AUTH_FAILED: ${authOutcome.reason}`);
+            }
+          } else if (
+            !this.isAuthPage(activePage.url()) &&
+            this.authFlowState?.status === 'failed'
+          ) {
+            // If the user manually recovered to a non-auth page, allow normal replay to continue.
+            this.authFlowState = undefined;
+          }
+
           const actionDuration = Date.now() - actionStartTime;
 
           // After tab:switch, update the main page reference to the new active tab
@@ -1151,6 +1316,16 @@ export class PlaywrightRunner {
       const currentUrl = page.url();
       const expectedUrl = action.url;
 
+      if (
+        this.authFlowState?.status === 'failed' &&
+        this.isAuthPage(currentUrl) &&
+        !this.isAuthPage(expectedUrl)
+      ) {
+        console.warn(`⚠️ Blocking page auto-correction after failed auth replay`);
+        console.warn(`   Failure: ${this.authFlowState.reason}`);
+        return false;
+      }
+
       // Compare URLs
       if (this.urlsMatch(currentUrl, expectedUrl)) {
         console.log(`   ✅ URLs match (normalized)`);
@@ -1345,6 +1520,10 @@ export class PlaywrightRunner {
    */
   private classifyError(error: Error): ErrorSeverity {
     const message = error.message.toLowerCase();
+
+    if (message.includes('auth_failed:')) {
+      return ErrorSeverity.FATAL;
+    }
 
     // Fatal errors - cannot continue
     if (
@@ -2055,6 +2234,12 @@ export class PlaywrightRunner {
     const currentUrl = page.url();
     const targetUrl = action.to || action.url;
     const navigationTrigger = action.navigationTrigger;
+    const sourceUrl = action.from || this.authFlowState?.sourceUrl;
+    const authTransitionToProtectedRoute = this.isAuthTransitionToProtectedRoute(
+      sourceUrl,
+      currentUrl,
+      targetUrl
+    );
 
     // CRITICAL: If navigation was triggered by form-submit, it already happened naturally
     // The previous click/submit action waited for the navigation and preserved cookies
@@ -2068,12 +2253,26 @@ export class PlaywrightRunner {
         this.lastNavigationTimestamp = Date.now();
         this.skipNextPageValidation = true;
         return;
-      } else {
-        // Unexpected: we're not where we should be
-        console.warn(`⚠️ Expected to be at ${targetUrl}, but at ${currentUrl}`);
-        console.log('  � Using fallback navigation...');
-        // Fall through to normal navigation logic
       }
+
+      if (authTransitionToProtectedRoute) {
+        if (!this.isAuthPage(currentUrl)) {
+          console.log(`✓ Auth flow already reached authenticated page: ${currentUrl}`);
+          await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
+          this.lastNavigationTimestamp = Date.now();
+          this.skipNextPageValidation = true;
+          return;
+        }
+
+        const reason =
+          this.authFlowState?.reason ||
+          `Authentication did not complete; refusing to force navigation to protected page ${targetUrl} while still on ${currentUrl}`;
+        throw new Error(`AUTH_FAILED: ${reason}`);
+      }
+
+      // Unexpected non-auth form submit mismatch - fall back to generic navigation recovery.
+      console.warn(`⚠️ Expected to be at ${targetUrl}, but at ${currentUrl}`);
+      console.log('  � Using fallback navigation...');
     }
 
     // Check if navigation already happened by recent action (within last 2 seconds)
