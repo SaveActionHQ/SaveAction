@@ -5,6 +5,36 @@ import type { Action, Recording } from '../types/index.js';
  */
 export class NavigationAnalyzer {
   /**
+   * Detect whether an action represents a form submission intent.
+   * Modern recordings often encode submit intent on click actions instead of only emitting
+   * a literal submit action, so replay classification must consider both shapes.
+   */
+  private isSubmitIntentAction(action: Action | undefined): boolean {
+    if (!action) {
+      return false;
+    }
+
+    if (action.type === 'submit') {
+      return true;
+    }
+
+    if (action.type !== 'click') {
+      return false;
+    }
+
+    const clickAction = action as Action & {
+      clickType?: string;
+      clickIntent?: { type?: string };
+    };
+
+    return (
+      clickAction.clickType === 'submit' ||
+      clickAction.clickIntent?.type === 'form-submit' ||
+      clickAction.context?.navigationIntent === 'submit-form'
+    );
+  }
+
+  /**
    * Analyze navigation action to determine real trigger type
    */
   analyzeNavigation(
@@ -24,12 +54,12 @@ export class NavigationAnalyzer {
     if (previousAction) {
       const timeDiff = navigationAction.timestamp - previousAction.timestamp;
 
-      // If previous action was form submit (within 2 seconds)
-      if (previousAction.type === 'submit' && timeDiff < 2000) {
+      // If previous action was a submit or a click explicitly marked as form-submit
+      if (this.isSubmitIntentAction(previousAction) && timeDiff < 2000) {
         return {
           realTrigger: 'form-submit',
           confidence: 'high',
-          reason: 'Previous action was form submit',
+          reason: 'Previous action was a submit-intent interaction',
         };
       }
 

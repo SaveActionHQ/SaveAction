@@ -3,17 +3,19 @@ import { validate } from './validate.js';
 import { z } from 'zod';
 import { existsSync, statSync } from 'node:fs';
 import { promises as fs } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Recording } from '@saveaction/core';
 
+let currentTestDir = '';
+
 describe('validate command', () => {
-  const testDir = path.join(__dirname, '__test_fixtures__');
   let exitSpy: ReturnType<typeof vi.spyOn>;
   let consoleLogSpy: ReturnType<typeof vi.spyOn>;
   let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(async () => {
-    await fs.mkdir(testDir, { recursive: true });
+    currentTestDir = await fs.mkdtemp(path.join(tmpdir(), 'saveaction-validate-'));
     // Mock process.exit to prevent tests from actually exiting
     exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
     // Mock console to silence output during tests
@@ -22,12 +24,34 @@ describe('validate command', () => {
   });
 
   afterEach(async () => {
-    await fs.rm(testDir, { recursive: true, force: true });
     // Restore mocks in reverse order
     consoleErrorSpy.mockRestore();
     consoleLogSpy.mockRestore();
     exitSpy.mockRestore();
+    await removeTestDir(currentTestDir);
   });
+
+  async function removeTestDir(directory: string, retries: number = 3): Promise<void> {
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      try {
+        await fs.rm(directory, { recursive: true, force: true });
+        return;
+      } catch (error) {
+        if (
+          !(error instanceof Error) ||
+          !(
+            ('code' in error && error.code === 'EBUSY') ||
+            ('code' in error && error.code === 'ENOTEMPTY')
+          ) ||
+          attempt === retries
+        ) {
+          throw error;
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
+      }
+    }
+  }
 
   describe('file validation', () => {
     it('should reject non-existent file', async () => {
@@ -87,7 +111,7 @@ describe('validate command', () => {
 
   describe('JSON parsing', () => {
     it('should reject invalid JSON syntax', async () => {
-      const invalidFile = path.join(testDir, 'invalid.json');
+      const invalidFile = path.join(currentTestDir, 'invalid.json');
       await fs.writeFile(invalidFile, '{ invalid json }', 'utf-8');
 
       await validate(invalidFile, {});
@@ -97,7 +121,7 @@ describe('validate command', () => {
     });
 
     it('should reject empty file', async () => {
-      const emptyFile = path.join(testDir, 'empty.json');
+      const emptyFile = path.join(currentTestDir, 'empty.json');
       await fs.writeFile(emptyFile, '', 'utf-8');
 
       await validate(emptyFile, {});
@@ -403,8 +427,7 @@ function createInvalidRecording(missingField: string): any {
  * Write test file to disk and return absolute path
  */
 async function writeTestFile(name: string, content: any): Promise<string> {
-  const testDir = path.join(__dirname, '__test_fixtures__');
-  const filePath = path.join(testDir, name);
+  const filePath = path.join(currentTestDir, name);
   await fs.writeFile(filePath, JSON.stringify(content, null, 2), 'utf-8');
   return filePath;
 }
