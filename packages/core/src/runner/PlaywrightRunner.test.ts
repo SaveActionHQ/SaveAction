@@ -1815,6 +1815,276 @@ describe('PlaywrightRunner', () => {
     });
   });
 
+  describe('modal-aware click handling', () => {
+    it('should use recorder modal context as fallback for modal replay gating', () => {
+      const action: ClickAction = {
+        id: 'act_modal_confirm',
+        type: 'click',
+        timestamp: Date.now(),
+        url: 'https://example.com/panel',
+        tagName: 'button',
+        selector: {
+          css: 'button.swal2-confirm',
+          priority: ['css'],
+        },
+        coordinates: { x: 10, y: 10 },
+        coordinatesRelativeTo: 'element',
+        button: 'left',
+        clickCount: 1,
+        modifiers: [],
+        text: 'Yes, logout!',
+        context: {
+          modalId: 'modal-123',
+          isInsideModal: true,
+          requiresModalState: true,
+        },
+      };
+
+      const modalContext = (runner as any).getModalReplayContext(action);
+
+      expect(modalContext).toEqual({
+        modalId: 'modal-123',
+        isInsideModal: true,
+        requiresModalState: true,
+      });
+    });
+
+    it('should not dismiss modal confirmations with Escape before clicking', async () => {
+      const action: ClickAction = {
+        id: 'act_modal_confirm',
+        type: 'click',
+        timestamp: Date.now(),
+        url: 'https://example.com/panel',
+        tagName: 'button',
+        selector: {
+          css: 'button.swal2-confirm.swal2-styled',
+          priority: ['css'],
+        },
+        coordinates: { x: 10, y: 10 },
+        coordinatesRelativeTo: 'element',
+        button: 'left',
+        clickCount: 1,
+        modifiers: [],
+        text: 'Yes, logout!',
+        context: {
+          modalId: 'modal-123',
+          isInsideModal: true,
+          requiresModalState: true,
+        },
+      };
+
+      const mockElement = {
+        waitFor: vi.fn().mockResolvedValue(undefined),
+        click: vi.fn().mockResolvedValue(undefined),
+        boundingBox: vi.fn().mockResolvedValue(null),
+      };
+
+      const mockPage: Page = {
+        url: vi.fn().mockReturnValue('https://example.com/panel'),
+        keyboard: {
+          press: vi.fn().mockResolvedValue(undefined),
+        },
+        waitForSelector: vi.fn().mockResolvedValue(undefined),
+        waitForTimeout: vi.fn().mockResolvedValue(undefined),
+        mouse: {
+          click: vi.fn().mockResolvedValue(undefined),
+        },
+      } as unknown as Page;
+
+      const mockContext: Page = {
+        ...mockPage,
+      } as unknown as Page;
+
+      (runner as any).elementLocator = {
+        findElement: vi.fn().mockResolvedValue(mockElement),
+      };
+      (runner as any).performClick = vi.fn().mockResolvedValue(undefined);
+      (runner as any).observeAndReactAfterClick = vi.fn().mockResolvedValue(undefined);
+
+      await (runner as any).executeClick(mockPage, mockContext, action);
+
+      expect(mockPage.keyboard.press).not.toHaveBeenCalled();
+      expect(mockPage.waitForSelector).toHaveBeenCalledWith(
+        '#modal-123, [role="dialog"], [role="alertdialog"]',
+        expect.objectContaining({ state: 'visible', timeout: 5000 })
+      );
+      expect((runner as any).performClick).toHaveBeenCalled();
+    });
+
+    it('should track modal lifecycle events using fallback metadata when modalElement is missing', async () => {
+      const mockPage: Page = {
+        waitForSelector: vi.fn().mockResolvedValue(undefined),
+        waitForTimeout: vi.fn().mockResolvedValue(undefined),
+      } as unknown as Page;
+
+      const action = {
+        id: 'act_modal_open',
+        type: 'modal-lifecycle',
+        timestamp: Date.now(),
+        url: 'https://example.com/panel',
+        event: 'modal-opened',
+        modalId: 'modal-123',
+        modalSelector: '.swal2-popup',
+      } as any;
+
+      await (runner as any).handleModalLifecycle(mockPage, action);
+
+      expect(mockPage.waitForSelector).toHaveBeenCalledWith(
+        '.swal2-popup',
+        expect.objectContaining({ state: 'visible', timeout: 5000 })
+      );
+      expect((runner as any).modalState.get('modal-123')).toBe(true);
+    });
+
+    it('should keep waiting for logout clicks until the expected auth destination appears', async () => {
+      const dashboardUrl = 'https://www.mosquepay.co.uk/members/dashboard/';
+      const loginUrl = 'https://www.mosquepay.co.uk/login/';
+      const action: ClickAction = {
+        id: 'act_logout_confirm',
+        type: 'click',
+        timestamp: Date.now(),
+        url: dashboardUrl,
+        tagName: 'button',
+        selector: {
+          css: 'button.swal2-confirm.swal2-styled',
+          priority: ['css'],
+        },
+        coordinates: { x: 10, y: 10 },
+        coordinatesRelativeTo: 'element',
+        button: 'left',
+        clickCount: 1,
+        modifiers: [],
+        text: 'Yes, logout!',
+        context: {
+          modalId: 'modal-123',
+          isInsideModal: true,
+          requiresModalState: true,
+          navigationIntent: 'logout',
+          expectedUrlChange: {
+            type: 'redirect',
+            patterns: ['/', '/login', '/signin'],
+            isSuccessFlow: false,
+          },
+        },
+      };
+
+      let currentUrl = dashboardUrl;
+      let elapsed = 0;
+      const dateNowSpy = vi.spyOn(Date, 'now').mockImplementation(() => elapsed);
+      const recordNavigationSpy = vi
+        .spyOn((runner as any).navigationHistory, 'recordNavigation')
+        .mockImplementation(() => {});
+
+      const mockPage: Page = {
+        url: vi.fn(() => currentUrl),
+        waitForTimeout: vi.fn().mockImplementation(async (ms: number) => {
+          elapsed += ms;
+          if (elapsed >= 3600) {
+            currentUrl = loginUrl;
+          }
+        }),
+        waitForLoadState: vi.fn().mockImplementation(async (state: string) => {
+          if (state === 'networkidle' && currentUrl === dashboardUrl) {
+            throw new Error('network still active');
+          }
+        }),
+      } as unknown as Page;
+
+      try {
+        await (runner as any).observeAndReactAfterClick(mockPage, dashboardUrl, action);
+      } finally {
+        dateNowSpy.mockRestore();
+      }
+
+      expect(elapsed).toBeGreaterThan(3000);
+      expect(recordNavigationSpy).toHaveBeenCalledWith(loginUrl);
+      expect(mockPage.waitForTimeout).toHaveBeenCalledWith(2000);
+    });
+
+    it('should use locator clicks for modal confirmation buttons even when coordinates exist', async () => {
+      const action: ClickAction = {
+        id: 'act_modal_confirm',
+        type: 'click',
+        timestamp: Date.now(),
+        url: 'https://example.com/panel',
+        tagName: 'button',
+        selector: {
+          css: 'button.swal2-confirm.swal2-styled',
+          priority: ['css'],
+        },
+        coordinates: { x: 24, y: 12 },
+        coordinatesRelativeTo: 'element',
+        button: 'left',
+        clickCount: 1,
+        modifiers: [],
+        text: 'Yes, logout!',
+        context: {
+          modalId: 'modal-123',
+          isInsideModal: true,
+          requiresModalState: true,
+        },
+      };
+
+      const mockElement = {
+        click: vi.fn().mockResolvedValue(undefined),
+      };
+
+      const mockPage: Page = {
+        mouse: {
+          click: vi.fn().mockResolvedValue(undefined),
+        },
+      } as unknown as Page;
+
+      (runner as any).options = { timeout: 30000 };
+
+      await (runner as any).performClick(mockPage, mockElement, action, 'left');
+
+      expect(mockElement.click).toHaveBeenCalledWith(
+        expect.objectContaining({
+          button: 'left',
+          clickCount: 1,
+          timeout: 30000,
+          force: false,
+        })
+      );
+      expect(mockPage.mouse.click).not.toHaveBeenCalled();
+    });
+
+    it('should skip modal actions after the modal closes even without dependent actions', async () => {
+      const action: ClickAction = {
+        id: 'act_modal_child',
+        type: 'click',
+        timestamp: Date.now(),
+        url: 'https://example.com/panel',
+        tagName: 'button',
+        selector: {
+          css: 'button.swal2-confirm',
+          priority: ['css'],
+        },
+        coordinates: { x: 5, y: 5 },
+        coordinatesRelativeTo: 'element',
+        button: 'left',
+        clickCount: 1,
+        modifiers: [],
+        text: 'Confirm',
+        context: {
+          isInsideModal: true,
+          modalId: 'modal-123',
+        },
+      };
+
+      const mockPage: Page = {
+        url: vi.fn().mockReturnValue('https://example.com/panel'),
+        locator: vi.fn().mockReturnValue({
+          isVisible: vi.fn().mockResolvedValue(false),
+        }),
+      } as unknown as Page;
+
+      await expect((runner as any).shouldSkipAction(action, mockPage)).resolves.toBe(true);
+      expect(mockPage.locator).toHaveBeenCalledWith('#modal-123');
+    });
+  });
+
   describe('executeDragDrop', () => {
     let mockPage: any;
     let mockContext: any;

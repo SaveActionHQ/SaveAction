@@ -843,7 +843,7 @@ export class PlaywrightRunner {
           }
 
           // Check if action should be skipped based on dependencies or completed groups
-          if (this.shouldSkipAction(action, page)) {
+          if (await this.shouldSkipAction(action, page)) {
             continue;
           }
 
@@ -2756,6 +2756,17 @@ export class PlaywrightRunner {
       return;
     }
 
+    const modalReplayContext = this.getModalReplayContext(action);
+    if (modalReplayContext.isInsideModal || modalReplayContext.requiresModalState) {
+      await element.click({
+        button: buttonOption,
+        clickCount: action.clickCount,
+        timeout: this.options.timeout,
+        force: false,
+      });
+      return;
+    }
+
     if (action.coordinates && action.coordinatesRelativeTo === 'element') {
       const box = await element.boundingBox();
       if (box) {
@@ -2936,8 +2947,10 @@ export class PlaywrightRunner {
   private async observeAndReactAfterClick(
     page: Page,
     urlBeforeClick: string,
-    _action: ClickAction
+    action: ClickAction
   ): Promise<void> {
+    const maxWaitTime = this.getClickObservationTimeout(action);
+
     // Give JavaScript a moment to start any navigation or AJAX
     // This is crucial - some sites have slight delays before navigation starts
     await page.waitForTimeout(50);
@@ -2959,12 +2972,7 @@ export class PlaywrightRunner {
         console.log(`  ✅ Navigation complete: ${finalUrl}`);
       }
 
-      // Extra wait for auth pages to establish session
-      if (this.isAuthPage(urlBeforeClick)) {
-        console.log('  🔐 Auth page detected, waiting for session...');
-        await page.waitForTimeout(1500);
-        await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
-      }
+      await this.waitForSessionStateToSettleAfterClick(page, action, urlBeforeClick, finalUrl);
 
       return;
     }
@@ -2975,7 +2983,6 @@ export class PlaywrightRunner {
     // - DOM updates finishing
 
     // Use a smart polling approach: check for URL changes multiple times
-    const maxWaitTime = 3000; // Maximum 3 seconds to wait
     const checkInterval = 100; // Check every 100ms
     const startTime = Date.now();
 
@@ -2996,7 +3003,7 @@ export class PlaywrightRunner {
       await page.waitForTimeout(checkInterval);
 
       urlAfterClick = page.url();
-      if (urlAfterClick !== urlBeforeClick) {
+      if (this.didClickReachExpectedDestination(action, urlBeforeClick, urlAfterClick)) {
         console.log(`  🔄 Delayed navigation detected: ${urlBeforeClick} → ${urlAfterClick}`);
 
         // Wait for the navigation to complete
@@ -3008,12 +3015,7 @@ export class PlaywrightRunner {
           console.log(`  ✅ Navigation complete: ${finalUrl}`);
         }
 
-        // Extra wait for auth pages
-        if (this.isAuthPage(urlBeforeClick)) {
-          console.log('  🔐 Auth page detected, waiting for session...');
-          await page.waitForTimeout(1500);
-          await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
-        }
+        await this.waitForSessionStateToSettleAfterClick(page, action, urlBeforeClick, finalUrl);
 
         return;
       }
@@ -3032,14 +3034,100 @@ export class PlaywrightRunner {
 
     // Final URL check
     urlAfterClick = page.url();
-    if (urlAfterClick !== urlBeforeClick) {
+    if (this.didClickReachExpectedDestination(action, urlBeforeClick, urlAfterClick)) {
       console.log(`  ✅ Click triggered navigation: ${urlBeforeClick} → ${urlAfterClick}`);
       this.navigationHistory.recordNavigation(urlAfterClick);
+      await this.waitForSessionStateToSettleAfterClick(page, action, urlBeforeClick, urlAfterClick);
     } else {
+      if (this.requiresExpectedClickDestination(action) && urlAfterClick !== urlBeforeClick) {
+        console.warn(
+          `  ⚠️ Click changed URL to ${urlAfterClick}, but it did not match the expected destination yet`
+        );
+      }
+
       // No navigation - this was likely an AJAX action or UI update
       // Add a small delay for any remaining DOM updates
       await page.waitForTimeout(150);
     }
+  }
+
+  private getClickObservationTimeout(action: ClickAction): number {
+    const navigationIntent = action.context?.navigationIntent;
+
+    if (navigationIntent === 'logout' || navigationIntent === 'close-modal-and-redirect') {
+      return 8000;
+    }
+
+    if ((action.context?.expectedUrlChange?.patterns.length ?? 0) > 0) {
+      return 5000;
+    }
+
+    return 3000;
+  }
+
+  private requiresExpectedClickDestination(action: ClickAction): boolean {
+    const navigationIntent = action.context?.navigationIntent;
+    return navigationIntent === 'logout' || navigationIntent === 'close-modal-and-redirect';
+  }
+
+  private didClickReachExpectedDestination(
+    action: ClickAction,
+    urlBeforeClick: string,
+    currentUrl: string
+  ): boolean {
+    if (currentUrl === urlBeforeClick) {
+      return false;
+    }
+
+    const patterns = action.context?.expectedUrlChange?.patterns ?? [];
+    if (!this.requiresExpectedClickDestination(action) || patterns.length === 0) {
+      return true;
+    }
+
+    return patterns.some((pattern) => this.urlMatchesExpectedPattern(currentUrl, pattern));
+  }
+
+  private urlMatchesExpectedPattern(url: string, pattern: string): boolean {
+    const normalizedPattern = pattern.trim().toLowerCase();
+    if (!normalizedPattern) {
+      return false;
+    }
+
+    try {
+      const parsedUrl = new URL(url);
+      const pathname = parsedUrl.pathname.toLowerCase();
+
+      if (normalizedPattern === '/') {
+        return pathname === '/';
+      }
+
+      return (
+        pathname === normalizedPattern ||
+        pathname.startsWith(`${normalizedPattern}/`) ||
+        pathname.includes(normalizedPattern)
+      );
+    } catch {
+      return url.toLowerCase().includes(normalizedPattern);
+    }
+  }
+
+  private async waitForSessionStateToSettleAfterClick(
+    page: Page,
+    action: ClickAction,
+    urlBeforeClick: string,
+    finalUrl: string
+  ): Promise<void> {
+    const navigationIntent = action.context?.navigationIntent;
+    const shouldWaitForAuthState =
+      navigationIntent === 'logout' || this.isAuthPage(urlBeforeClick) || this.isAuthPage(finalUrl);
+
+    if (!shouldWaitForAuthState) {
+      return;
+    }
+
+    console.log('  🔐 Auth state transition detected, waiting for session to settle...');
+    await page.waitForTimeout(navigationIntent === 'logout' ? 2000 : 1500);
+    await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
   }
 
   /**
@@ -3986,7 +4074,7 @@ export class PlaywrightRunner {
   /**
    * Check if action should be skipped based on dependencies
    */
-  private shouldSkipAction(action: Action, page: Page): boolean {
+  private async shouldSkipAction(action: Action, page: Page): Promise<boolean> {
     const context = action.context;
 
     // Check 0: Is this a duplicate click (same element clicked recently)?
@@ -4009,12 +4097,27 @@ export class PlaywrightRunner {
       return true;
     }
 
-    // Check 2: Does this action have dependencies?
+    // Check 2: If action is inside modal, does modal still exist?
+    if (context.isInsideModal && context.modalId) {
+      try {
+        const modalVisible = await page.locator(`#${context.modalId}`).isVisible();
+        if (!modalVisible) {
+          console.log(`⏭️  SKIPPING action ${action.id}: Modal closed`);
+          console.log(`   Modal ID: ${context.modalId}`);
+          return true;
+        }
+      } catch {
+        // Modal check failed, assume it doesn't exist
+        return true;
+      }
+    }
+
+    // Check 3: Does this action have dependencies?
     if (!context.dependentActions || context.dependentActions.length === 0) {
       return false;
     }
 
-    // Check 3: Find the terminal action it depends on
+    // Check 4: Find the terminal action it depends on
     let terminalAction: Action | null = null;
     for (const depId of context.dependentActions) {
       const depAction = this.processedRecording?.actions.find((a) => a.id === depId);
@@ -4026,7 +4129,7 @@ export class PlaywrightRunner {
 
     if (!terminalAction) return false;
 
-    // Check 4: Did the terminal action cause navigation?
+    // Check 5: Did the terminal action cause navigation?
     const currentUrl = page.url();
     const terminalUrl = terminalAction.url;
 
@@ -4037,21 +4140,6 @@ export class PlaywrightRunner {
       console.log(`   From: ${terminalUrl}`);
       console.log(`   To: ${currentUrl}`);
       return true;
-    }
-
-    // Check 5: If action is inside modal, does modal still exist?
-    if (context.isInsideModal && context.modalId) {
-      try {
-        const modalVisible = page.locator(`#${context.modalId}`).isVisible();
-        if (!modalVisible) {
-          console.log(`⏭️  SKIPPING action ${action.id}: Modal closed`);
-          console.log(`   Modal ID: ${context.modalId}`);
-          return true;
-        }
-      } catch {
-        // Modal check failed, assume it doesn't exist
-        return true;
-      }
     }
 
     return false;
