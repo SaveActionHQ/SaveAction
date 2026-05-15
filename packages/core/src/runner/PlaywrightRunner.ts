@@ -2094,6 +2094,7 @@ export class PlaywrightRunner {
   private getModalReplayContext(action: ClickAction): {
     requiresModalState: boolean;
     modalId?: string;
+    modalSelector?: string;
     isInsideModal: boolean;
   } {
     const recorderContext = action.context as
@@ -2101,17 +2102,35 @@ export class PlaywrightRunner {
           isInsideModal?: boolean;
           modalId?: string;
           requiresModalState?: boolean;
+          modalSelector?: string;
         }
+      | undefined;
+    const actionModalContext = action.modalContext as
+      | (typeof action.modalContext & {
+          modalSelector?: string;
+        })
       | undefined;
 
     return {
       requiresModalState:
-        action.modalContext?.requiresModalState === true ||
+        actionModalContext?.requiresModalState === true ||
         recorderContext?.requiresModalState === true,
-      modalId: action.modalContext?.modalId || recorderContext?.modalId,
+      modalId: actionModalContext?.modalId || recorderContext?.modalId,
+      modalSelector: actionModalContext?.modalSelector || recorderContext?.modalSelector,
       isInsideModal:
-        action.modalContext?.withinModal === true || recorderContext?.isInsideModal === true,
+        actionModalContext?.withinModal === true || recorderContext?.isInsideModal === true,
     };
+  }
+
+  private getModalPresenceSelector(modalReplayContext: {
+    modalId?: string;
+    modalSelector?: string;
+  }): string {
+    return (
+      modalReplayContext.modalSelector ||
+      (modalReplayContext.modalId ? `#${modalReplayContext.modalId}` : '') ||
+      '[role="dialog"], [role="alertdialog"], .swal2-popup'
+    );
   }
 
   private shouldDismissOverlaysBeforeClick(action: ClickAction): boolean {
@@ -2649,12 +2668,13 @@ export class PlaywrightRunner {
       // Phase 2: Check if action requires modal to be open
       if (modalReplayContext.requiresModalState) {
         const modalId = modalReplayContext.modalId;
+        const modalPresenceSelector = this.getModalPresenceSelector(modalReplayContext);
 
         if (modalId && !this.modalState.get(modalId)) {
           console.warn(`⚠️ Action requires modal "${modalId}" but it's not open, waiting...`);
 
           await page
-            .waitForSelector(`#${modalId}, [role="dialog"], [role="alertdialog"]`, {
+            .waitForSelector(modalPresenceSelector, {
               state: 'visible',
               timeout: 5000,
             })
@@ -4099,16 +4119,33 @@ export class PlaywrightRunner {
 
     // Check 2: If action is inside modal, does modal still exist?
     if (context.isInsideModal && context.modalId) {
+      const modalReplayContext =
+        action.type === 'click'
+          ? this.getModalReplayContext(action)
+          : {
+              modalId: context.modalId,
+              modalSelector: undefined,
+            };
+      const modalPresenceSelector = this.getModalPresenceSelector(modalReplayContext);
+
       try {
-        const modalVisible = await page.locator(`#${context.modalId}`).isVisible();
+        const modalVisible = await page.locator(modalPresenceSelector).first().isVisible();
         if (!modalVisible) {
+          if (this.modalState.get(context.modalId)) {
+            return false;
+          }
+
           console.log(`⏭️  SKIPPING action ${action.id}: Modal closed`);
           console.log(`   Modal ID: ${context.modalId}`);
           return true;
         }
+
+        this.modalState.set(context.modalId, true);
       } catch {
-        // Modal check failed, assume it doesn't exist
-        return true;
+        if (!this.modalState.get(context.modalId)) {
+          // Modal check failed and we do not have tracked open state.
+          return true;
+        }
       }
     }
 

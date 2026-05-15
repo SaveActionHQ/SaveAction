@@ -1905,7 +1905,7 @@ describe('PlaywrightRunner', () => {
 
       expect(mockPage.keyboard.press).not.toHaveBeenCalled();
       expect(mockPage.waitForSelector).toHaveBeenCalledWith(
-        '#modal-123, [role="dialog"], [role="alertdialog"]',
+        '#modal-123',
         expect.objectContaining({ state: 'visible', timeout: 5000 })
       );
       expect((runner as any).performClick).toHaveBeenCalled();
@@ -2082,6 +2082,56 @@ describe('PlaywrightRunner', () => {
 
       await expect((runner as any).shouldSkipAction(action, mockPage)).resolves.toBe(true);
       expect(mockPage.locator).toHaveBeenCalledWith('#modal-123');
+    });
+
+    it('should not skip modal actions when the recorder uses a modal session id', async () => {
+      const action = {
+        id: 'act_modal_confirm',
+        type: 'click',
+        timestamp: Date.now(),
+        url: 'https://example.com/panel',
+        tagName: 'button',
+        selector: {
+          css: 'button.swal2-confirm',
+          priority: ['css'],
+        },
+        coordinates: { x: 5, y: 5 },
+        coordinatesRelativeTo: 'element',
+        button: 'left',
+        clickCount: 1,
+        modifiers: [],
+        text: 'Yes, logout!',
+        context: {
+          isInsideModal: true,
+          modalId: 'modal-swal2-popup-swal2-modal',
+          requiresModalState: true,
+        },
+        modalContext: {
+          withinModal: true,
+          modalDetected: true,
+          modalId: 'modal-swal2-popup-swal2-modal',
+          requiresModalState: true,
+          modalSelector: 'div.swal2-popup.swal2-modal',
+        },
+      } as ClickAction & {
+        modalContext: ClickAction['modalContext'] & {
+          modalSelector: string;
+        };
+      };
+
+      const isVisible = vi.fn().mockResolvedValue(true);
+      const mockPage: Page = {
+        url: vi.fn().mockReturnValue('https://example.com/panel'),
+        locator: vi.fn().mockReturnValue({
+          first: vi.fn().mockReturnValue({
+            isVisible,
+          }),
+        }),
+      } as unknown as Page;
+
+      await expect((runner as any).shouldSkipAction(action, mockPage)).resolves.toBe(false);
+      expect(mockPage.locator).toHaveBeenCalledWith('div.swal2-popup.swal2-modal');
+      expect((runner as any).modalState.get('modal-swal2-popup-swal2-modal')).toBe(true);
     });
   });
 
