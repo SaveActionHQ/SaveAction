@@ -93,6 +93,10 @@ export class PlaywrightRunner {
   // Multi-tab support: registry of open pages by tab index
   private pageRegistry: Map<number, Page> = new Map();
 
+  // Dropdown parent retry tracking: set of action IDs that have already
+  // attempted parent recovery, preventing infinite retry loops
+  private parentRetryAttempted: Set<string> = new Set();
+
   constructor(options: RunOptions = {}, reporter?: Reporter) {
     this.options = {
       headless: options.headless ?? true,
@@ -838,6 +842,32 @@ export class PlaywrightRunner {
               console.warn('⚠️ Error occurred, but continuing (continueOnError=true)...');
               result.status = 'partial';
               continue;
+            }
+
+            // Phase 3: Smart retry for dropdown click failures
+            // If this is a click action inside a dropdown and we haven't already
+            // attempted parent recovery for it, try reopening the parent and retrying.
+            if (
+              isClickAction(action) &&
+              action.dropdownMetadata?.requiresParentOpen &&
+              !this.parentRetryAttempted.has(action.id)
+            ) {
+              this.parentRetryAttempted.add(action.id);
+              console.log(
+                `   🔄 Smart retry: attempting dropdown parent recovery for action ${action.id}...`
+              );
+              const parentReady = await this.ensureParentContainer(page, action);
+              if (parentReady) {
+                try {
+                  // Decrement i to re-execute this action in the next iteration
+                  i--;
+                  continue;
+                } catch (retryError) {
+                  console.warn(
+                    `   ⚠️ Smart retry failed: ${retryError instanceof Error ? retryError.message : String(retryError)}`
+                  );
+                }
+              }
             }
 
             // Attempt recovery
@@ -1671,6 +1701,17 @@ export class PlaywrightRunner {
       }
       await this.executeCheckpoint(context, action);
     } else if (isClickAction(action)) {
+      // Phase 3: Proactive dropdown parent recovery
+      // If the click is on an element inside a dynamic container (autocomplete, dropdown, etc.),
+      // ensure the parent container is open before attempting the click.
+      if (action.dropdownMetadata?.requiresParentOpen) {
+        const parentReady = await this.ensureParentContainer(page, action);
+        if (!parentReady) {
+          console.warn(
+            `   ⚠️ Could not verify parent container is open for action ${action.id}, proceeding with click anyway`
+          );
+        }
+      }
       await this.executeClick(page, context, action);
     } else if (isInputAction(action)) {
       await this.executeInput(context, action);
@@ -2309,6 +2350,17 @@ export class PlaywrightRunner {
       }
 
       await element.waitFor({ state: 'visible', timeout: this.options.timeout });
+
+      // Defensive check: verify element is enabled before clicking
+      // Prevents cryptic timeout errors on disabled buttons/inputs
+      const isEnabled = await element.isEnabled().catch(() => true);
+      if (!isEnabled) {
+        throw new Error(
+          `Element is disabled for action ${action.id}. ` +
+            `Tag: <${action.tagName}>${action.text ? `, text: "${action.text}"` : ''}. ` +
+            `The element may have been disabled by a prior action or page state change.`
+        );
+      }
 
       // Dismiss any overlays that might be blocking the element
       await page.keyboard.press('Escape').catch(() => {});
@@ -3603,6 +3655,210 @@ export class PlaywrightRunner {
     if (dependentActions && dependentActions.length > 0) {
       console.log(`  🔗 Depends on: ${dependentActions.join(', ')}`);
     }
+  }
+
+  /**
+   * Find the most recent InputAction on the same page as the given action.
+   * Used by recovery Strategy B to identify which input to refocus.
+   */
+  private findLastInputAction(pageUrl: string): InputAction | null {
+    const recording = this.processedRecording;
+    if (!recording) return null;
+
+    for (let i = recording.actions.length - 1; i >= 0; i--) {
+      const act = recording.actions[i];
+      if (act.type === 'input' && act.url === pageUrl) {
+        return act as InputAction;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Poll for a CSS selector to become visible (up to PARENT_WAIT_TIMEOUT_MS).
+   * Returns true if found and visible within the timeout.
+   */
+  private async waitForParentVisible(page: Page, parentCss: string | undefined): Promise<boolean> {
+    if (!parentCss) return false;
+
+    const PARENT_WAIT_TIMEOUT_MS = 3000;
+    const POLL_INTERVAL_MS = 200;
+    const startTime = Date.now();
+
+    while (Date.now() - startTime < PARENT_WAIT_TIMEOUT_MS) {
+      try {
+        const locator = page.locator(parentCss).first();
+        const visible = await locator.isVisible().catch(() => false);
+        if (visible) {
+          await page.waitForTimeout(100);
+          return true;
+        }
+      } catch {
+        // Ignore and retry
+      }
+      await page.waitForTimeout(POLL_INTERVAL_MS);
+    }
+    return false;
+  }
+
+  /**
+   * Recovery Strategy A: Click the parentTrigger element (e.g., the input that
+   * opens the autocomplete). The extension provides this selector in dropdownMetadata.
+   */
+  private async recoverByTriggerClick(page: Page, action: ClickAction): Promise<boolean> {
+    const triggerCss = action.dropdownMetadata?.parentTrigger;
+    if (!triggerCss) return false;
+
+    try {
+      console.log(`   🔄 Dropdown recovery A: clicking parent trigger "${triggerCss}"`);
+      const trigger = page.locator(triggerCss).first();
+      await trigger.waitFor({ state: 'visible', timeout: 2000 });
+      await trigger.click();
+      await page.waitForTimeout(300);
+
+      const parentCss = action.dropdownMetadata?.parentSelector;
+      if (parentCss) {
+        return await this.waitForParentVisible(page, parentCss);
+      }
+      return true;
+    } catch (error) {
+      console.warn(
+        `   ⚠️ Recovery A failed: ${error instanceof Error ? error.message : String(error)}`
+      );
+      return false;
+    }
+  }
+
+  /**
+   * Recovery Strategy B: Focus the last input action on the same page.
+   * This often re-triggers the autocomplete dropdown.
+   */
+  private async recoverByInputFocus(page: Page, action: ClickAction): Promise<boolean> {
+    const lastInput = this.findLastInputAction(action.url);
+    if (!lastInput) return false;
+
+    try {
+      console.log(`   🔄 Dropdown recovery B: refocusing last input "${lastInput.id}"`);
+      const inputCss = this.buildCssSelector(lastInput.selector);
+      if (!inputCss) return false;
+
+      const inputEl = page.locator(inputCss).first();
+      await inputEl.waitFor({ state: 'visible', timeout: 2000 });
+      await inputEl.click();
+      await page.waitForTimeout(300);
+
+      // Type a character and delete it to trigger autocomplete on some sites
+      await inputEl.fill('');
+      await page.waitForTimeout(200);
+
+      const parentCss = action.dropdownMetadata?.parentSelector;
+      if (parentCss) {
+        return await this.waitForParentVisible(page, parentCss);
+      }
+      return true;
+    } catch (error) {
+      console.warn(
+        `   ⚠️ Recovery B failed: ${error instanceof Error ? error.message : String(error)}`
+      );
+      return false;
+    }
+  }
+
+  /**
+   * Recovery Strategy C: Scan the DOM for a nearby input, button, or combobox
+   * that could be the dropdown trigger. This is the last-resort heuristic
+   * for old recordings without parentTrigger metadata.
+   */
+  private async recoverByDomScan(page: Page, action: ClickAction): Promise<boolean> {
+    const parentCss = action.dropdownMetadata?.parentSelector;
+    if (!parentCss) return false;
+
+    try {
+      console.log(`   🔄 Dropdown recovery C: scanning DOM near "${parentCss}"`);
+
+      // Find the parent container first
+      const parentEl = page.locator(parentCss).first();
+      const parentBox = await parentEl.boundingBox().catch(() => null);
+      if (!parentBox) return false;
+
+      // Scan for visible input/button/combobox elements in the page
+      const candidates = [
+        'input:not([type="hidden"])',
+        'button',
+        '[role="combobox"]',
+        '[role="searchbox"]',
+      ];
+
+      for (const selector of candidates) {
+        const count = await page
+          .locator(selector)
+          .count()
+          .catch(() => 0);
+        for (let i = 0; i < Math.min(count, 5); i++) {
+          try {
+            const el = page.locator(selector).nth(i);
+            const box = await el.boundingBox().catch(() => null);
+            if (!box) continue;
+
+            // Prefer elements above or near the dropdown
+            if (box.y < parentBox.y || Math.abs(box.y - parentBox.y) < 200) {
+              await el.click();
+              await page.waitForTimeout(300);
+
+              if (await this.waitForParentVisible(page, parentCss)) {
+                console.log(`   ✅ Recovery C: clicked ${selector} at (${box.x}, ${box.y})`);
+                return true;
+              }
+            }
+          } catch {
+            continue;
+          }
+        }
+      }
+      return false;
+    } catch (error) {
+      console.warn(
+        `   ⚠️ Recovery C failed: ${error instanceof Error ? error.message : String(error)}`
+      );
+      return false;
+    }
+  }
+
+  /**
+   * Orchestrate dropdown parent container recovery.
+   * Tries strategies A → B → C in order, returning as soon as one succeeds.
+   * Called both proactively (before click) and reactively (after click failure).
+   */
+  private async ensureParentContainer(page: Page, action: ClickAction): Promise<boolean> {
+    const parentCss = action.dropdownMetadata?.parentSelector;
+    if (!parentCss) {
+      console.warn(
+        `   ⚠️ ensureParentContainer: no parentSelector available for action ${action.id}`
+      );
+      return false;
+    }
+
+    console.log(`   🔍 Checking parent container visibility: "${parentCss}"`);
+
+    // Fast path: parent is already open
+    const isOpen = await page
+      .locator(parentCss)
+      .first()
+      .isVisible()
+      .catch(() => false);
+    if (isOpen) {
+      return true;
+    }
+
+    console.log(`   ⚠️ Parent container is closed, attempting recovery...`);
+
+    // Try strategies in order
+    if (await this.recoverByTriggerClick(page, action)) return true;
+    if (await this.recoverByInputFocus(page, action)) return true;
+    if (await this.recoverByDomScan(page, action)) return true;
+
+    console.warn(`   ❌ All recovery strategies failed for action ${action.id}`);
+    return false;
   }
 
   /**

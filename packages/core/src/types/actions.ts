@@ -121,6 +121,28 @@ export interface ClickAction extends BaseAction {
   expectsNavigation?: boolean; // False for AJAX forms that don't cause page navigation
   isAjaxForm?: boolean; // True for forms that submit via AJAX without redirecting
   clickType?: 'standard' | 'submit' | 'toggle-input' | 'dropdown-trigger'; // Type classification
+
+  // Phase 3: Dropdown autocomplete parent recovery support
+  // Set by the recorder when the clicked element is inside a dynamic container
+  // (autocomplete suggestion list, dropdown menu, combobox, etc.)
+  dropdownMetadata?: DropdownClickMetadata;
+}
+
+/**
+ * Metadata for click actions targeting elements inside dynamic containers
+ * (autocomplete suggestions, dropdown menus, combobox option lists).
+ * Enables the runner to detect and recover when the parent container is closed
+ * during replay (e.g., the autocomplete dropdown was dismissed by a prior action).
+ */
+export interface DropdownClickMetadata {
+  /** True if this element is inside a dynamically opened container */
+  isInDropdown: boolean;
+  /** True if the parent container must be reopened before clicking this element */
+  requiresParentOpen: boolean;
+  /** CSS selector for the dynamic container (autocomplete list, dropdown, etc.) */
+  parentSelector?: string;
+  /** CSS selector for the trigger element (input/button that opens the container) */
+  parentTrigger?: string;
 }
 
 /**

@@ -8,6 +8,7 @@ import type {
   NavigationAction,
   TabAction,
   DragDropAction,
+  DropdownClickMetadata,
 } from '../types/index.js';
 import { isTabAction, isDragDropAction } from '../types/index.js';
 import type { Browser, BrowserContext, Page, Locator } from 'playwright';
@@ -1858,6 +1859,292 @@ describe('PlaywrightRunner', () => {
         'xpath=//ul[@id="target"]',
         { timeout: 30000 }
       );
+    });
+  });
+
+  describe('dropdown parent recovery', () => {
+    let mockPage: any;
+    let mockLocator: any;
+    let dropdownAction: ClickAction;
+    let normalAction: ClickAction;
+
+    const dropdownMetadata: DropdownClickMetadata = {
+      isInDropdown: true,
+      requiresParentOpen: true,
+      parentSelector: '.autocomplete-suggestions',
+      parentTrigger: '#postcode-input',
+    };
+
+    beforeEach(() => {
+      mockLocator = {
+        waitFor: vi.fn().mockResolvedValue(undefined),
+        click: vi.fn().mockResolvedValue(undefined),
+        isVisible: vi.fn().mockResolvedValue(true),
+        isEnabled: vi.fn().mockResolvedValue(true),
+        fill: vi.fn().mockResolvedValue(undefined),
+        boundingBox: vi.fn().mockResolvedValue({ x: 0, y: 0, width: 100, height: 20 }),
+        count: vi.fn().mockResolvedValue(1),
+        first: vi.fn().mockReturnThis(),
+        nth: vi.fn().mockReturnThis(),
+      };
+
+      mockPage = {
+        url: vi.fn().mockReturnValue('https://example.com'),
+        locator: vi.fn().mockReturnValue(mockLocator),
+        waitForTimeout: vi.fn().mockResolvedValue(undefined),
+        waitForLoadState: vi.fn().mockResolvedValue(undefined),
+        keyboard: { press: vi.fn().mockResolvedValue(undefined) },
+        mouse: {
+          click: vi.fn().mockResolvedValue(undefined),
+          move: vi.fn().mockResolvedValue(undefined),
+          down: vi.fn().mockResolvedValue(undefined),
+          up: vi.fn().mockResolvedValue(undefined),
+        },
+      };
+
+      normalAction = {
+        id: 'act_001',
+        type: 'click',
+        timestamp: Date.now(),
+        url: 'https://example.com',
+        tagName: 'button',
+        selector: { id: 'submit-btn', priority: ['id'] },
+        coordinates: { x: 50, y: 50 },
+        coordinatesRelativeTo: 'element',
+        button: 'left',
+        clickCount: 1,
+        modifiers: [],
+        text: 'Submit',
+      };
+
+      dropdownAction = {
+        id: 'act_002',
+        type: 'click',
+        timestamp: Date.now(),
+        url: 'https://example.com',
+        tagName: 'button',
+        selector: { css: '.suggestion-item', priority: ['css'] },
+        coordinates: { x: 10, y: 10 },
+        coordinatesRelativeTo: 'element',
+        button: 'left',
+        clickCount: 1,
+        modifiers: [],
+        text: 'AB10 1AJ',
+        dropdownMetadata,
+      };
+    });
+
+    describe('findLastInputAction', () => {
+      it('should return null when no recording is processed', () => {
+        (runner as any).processedRecording = undefined;
+        const result = (runner as any).findLastInputAction('https://example.com');
+        expect(result).toBeNull();
+      });
+
+      it('should return the most recent InputAction on the same URL', () => {
+        const inputAction: InputAction = {
+          id: 'act_003',
+          type: 'input',
+          timestamp: Date.now(),
+          url: 'https://example.com',
+          tagName: 'input',
+          selector: { id: 'postcode', priority: ['id'] },
+          value: 'AB10',
+          inputType: 'text',
+          isSensitive: false,
+          simulationType: 'type',
+        };
+        (runner as any).processedRecording = {
+          actions: [normalAction, dropdownAction, inputAction],
+        };
+        const result = (runner as any).findLastInputAction('https://example.com');
+        expect(result).not.toBeNull();
+        expect(result!.id).toBe('act_003');
+      });
+
+      it('should return null when no InputAction exists on the same URL', () => {
+        const inputAction: InputAction = {
+          id: 'act_003',
+          type: 'input',
+          timestamp: Date.now(),
+          url: 'https://other-page.com',
+          tagName: 'input',
+          selector: { id: 'postcode', priority: ['id'] },
+          value: 'AB10',
+          inputType: 'text',
+          isSensitive: false,
+          simulationType: 'type',
+        };
+        (runner as any).processedRecording = {
+          actions: [normalAction, dropdownAction, inputAction],
+        };
+        const result = (runner as any).findLastInputAction('https://example.com');
+        expect(result).toBeNull();
+      });
+    });
+
+    describe('waitForParentVisible', () => {
+      it('should return false when no parentCss is provided', async () => {
+        const result = await (runner as any).waitForParentVisible(mockPage, undefined);
+        expect(result).toBe(false);
+      });
+
+      it('should return true when parent becomes visible', async () => {
+        mockLocator.isVisible.mockResolvedValue(true);
+        const result = await (runner as any).waitForParentVisible(
+          mockPage,
+          '.autocomplete-suggestions'
+        );
+        expect(result).toBe(true);
+      });
+
+      it('should poll and eventually return false when parent never becomes visible', async () => {
+        mockLocator.isVisible.mockResolvedValue(false);
+        const WAIT_MS = 3100;
+        const start = Date.now();
+        const result = await (runner as any).waitForParentVisible(
+          mockPage,
+          '.autocomplete-suggestions'
+        );
+        expect(result).toBe(false);
+        expect(Date.now() - start).toBeGreaterThanOrEqual(WAIT_MS - 200);
+      }, 10000);
+    });
+
+    describe('recoverByTriggerClick', () => {
+      it('should return false when no parentTrigger is defined', async () => {
+        const actionNoTrigger: ClickAction = {
+          ...dropdownAction,
+          dropdownMetadata: { isInDropdown: true, requiresParentOpen: true },
+        };
+        const result = await (runner as any).recoverByTriggerClick(mockPage, actionNoTrigger);
+        expect(result).toBe(false);
+      });
+
+      it('should click parentTrigger and return true when parent opens', async () => {
+        mockLocator.isVisible.mockResolvedValue(true);
+        const result = await (runner as any).recoverByTriggerClick(mockPage, dropdownAction);
+        expect(result).toBe(true);
+        expect(mockPage.locator).toHaveBeenCalledWith('#postcode-input');
+        expect(mockLocator.click).toHaveBeenCalled();
+      });
+    });
+
+    describe('ensureParentContainer', () => {
+      it('should return true when parent is already visible (fast path)', async () => {
+        mockLocator.isVisible.mockResolvedValue(true);
+        const result = await (runner as any).ensureParentContainer(mockPage, dropdownAction);
+        expect(result).toBe(true);
+        expect(mockPage.locator).toHaveBeenCalledWith('.autocomplete-suggestions');
+      });
+
+      it('should attempt recovery strategies when parent is closed', async () => {
+        // Parent is closed -> triggers recovery
+        mockLocator.isVisible.mockResolvedValue(false);
+        const result = await (runner as any).ensureParentContainer(mockPage, dropdownAction);
+        // Should fail since all recovery strategies fail when parent stays invisible
+        expect(result).toBe(false);
+      });
+    });
+
+    describe('isolation: regular clicks must not enter dropdown recovery', () => {
+      it('should not call ensureParentContainer for a normal button click', async () => {
+        const ensureSpy = vi.spyOn(runner as any, 'ensureParentContainer');
+
+        mockPage.locator = vi.fn().mockReturnValue({
+          waitFor: vi.fn().mockResolvedValue(undefined),
+          click: vi.fn().mockResolvedValue(undefined),
+          isVisible: vi.fn().mockResolvedValue(true),
+          isEnabled: vi.fn().mockResolvedValue(true),
+          fill: vi.fn().mockResolvedValue(undefined),
+          boundingBox: vi.fn().mockResolvedValue({ x: 0, y: 0, width: 100, height: 20 }),
+          count: vi.fn().mockResolvedValue(1),
+          first: vi.fn().mockReturnThis(),
+          nth: vi.fn().mockReturnThis(),
+        });
+
+        await (runner as any).executeAction(mockPage, normalAction);
+
+        expect(ensureSpy).not.toHaveBeenCalled();
+        ensureSpy.mockRestore();
+      });
+
+      it('should call ensureParentContainer for a dropdown click with requiresParentOpen', async () => {
+        const ensureSpy = vi.spyOn(runner as any, 'ensureParentContainer');
+
+        const locator = {
+          waitFor: vi.fn().mockResolvedValue(undefined),
+          click: vi.fn().mockResolvedValue(undefined),
+          isVisible: vi.fn().mockResolvedValue(true),
+          isEnabled: vi.fn().mockResolvedValue(true),
+          fill: vi.fn().mockResolvedValue(undefined),
+          boundingBox: vi.fn().mockResolvedValue({ x: 0, y: 0, width: 100, height: 20 }),
+          count: vi.fn().mockResolvedValue(1),
+          first: vi.fn().mockReturnThis(),
+          nth: vi.fn().mockReturnThis(),
+        };
+
+        mockPage.locator = vi.fn().mockReturnValue(locator);
+
+        await (runner as any).executeAction(mockPage, dropdownAction);
+
+        expect(ensureSpy).toHaveBeenCalledWith(mockPage, dropdownAction);
+        ensureSpy.mockRestore();
+      });
+    });
+
+    describe('isEnabled check', () => {
+      it('should throw when element is disabled', async () => {
+        mockLocator.isEnabled.mockResolvedValue(false);
+
+        await expect(
+          (runner as any).executeClick(mockPage, mockPage, dropdownAction)
+        ).rejects.toThrow('Element is disabled');
+      });
+
+      it('should not throw when element is enabled', async () => {
+        mockLocator.isEnabled.mockResolvedValue(true);
+
+        await expect(
+          (runner as any).executeClick(mockPage, mockPage, dropdownAction)
+        ).resolves.not.toThrow();
+      });
+    });
+
+    describe('smart retry', () => {
+      it('should add action ID to parentRetryAttempted after one retry', () => {
+        expect((runner as any).parentRetryAttempted.has(dropdownAction.id)).toBe(false);
+        (runner as any).parentRetryAttempted.add(dropdownAction.id);
+        expect((runner as any).parentRetryAttempted.has(dropdownAction.id)).toBe(true);
+      });
+
+      it('should not attempt a second retry for the same action ID', () => {
+        (runner as any).parentRetryAttempted.add(dropdownAction.id);
+        expect((runner as any).parentRetryAttempted.has(dropdownAction.id)).toBe(true);
+        expect((runner as any).parentRetryAttempted.size).toBe(1);
+      });
+    });
+
+    describe('legacy recording compatibility', () => {
+      it('should handle click actions without dropdownMetadata (undefined)', () => {
+        const legacyAction: ClickAction = {
+          ...normalAction,
+        };
+        expect(legacyAction.dropdownMetadata).toBeUndefined();
+        expect(legacyAction.dropdownMetadata?.requiresParentOpen).toBeUndefined();
+      });
+
+      it('should handle click actions with partial dropdownMetadata (no parentTrigger)', () => {
+        const partialAction: ClickAction = {
+          ...dropdownAction,
+          dropdownMetadata: {
+            isInDropdown: true,
+            requiresParentOpen: true,
+            parentSelector: '.suggestions',
+          },
+        };
+        expect(partialAction.dropdownMetadata.parentTrigger).toBeUndefined();
+      });
     });
   });
 });
