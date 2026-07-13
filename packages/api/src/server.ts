@@ -12,7 +12,14 @@ async function start(): Promise<void> {
   validateProductionEnv(env);
 
   // Run database migrations before starting
-  await runMigrations();
+  try {
+    await runMigrations();
+  } catch (error: unknown) {
+    console.warn(
+      '[DB] Migration warning (continuing anyway):',
+      error instanceof Error ? error.message : String(error)
+    );
+  }
 
   // Build application
   const app = await buildApp({ env });
