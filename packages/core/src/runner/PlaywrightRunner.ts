@@ -112,6 +112,12 @@ export class PlaywrightRunner {
   // Multi-tab support: registry of open pages by tab index
   private pageRegistry: Map<number, Page> = new Map();
 
+  // Active Playwright resources for abort-triggered cleanup
+  private activeBrowser: Browser | null = null;
+  private activeContext: BrowserContext | null = null;
+  private resourceCleanupPromise: Promise<void> | null = null;
+  private abortHandler?: () => void;
+
   // Dropdown parent retry tracking: set of action IDs that have already
   // attempted parent recovery, preventing infinite retry loops
   private parentRetryAttempted: Set<string> = new Set();
@@ -1136,7 +1142,7 @@ export class PlaywrightRunner {
             // attempted parent recovery for it, try reopening the parent and retrying.
             if (
               isClickAction(action) &&
-              action.dropdownMetadata?.requiresParentOpen &&
+              action.requiresParentOpen &&
               !this.parentRetryAttempted.has(action.id)
             ) {
               this.parentRetryAttempted.add(action.id);
@@ -1993,7 +1999,7 @@ export class PlaywrightRunner {
       // Phase 3: Proactive dropdown parent recovery
       // If the click is on an element inside a dynamic container (autocomplete, dropdown, etc.),
       // ensure the parent container is open before attempting the click.
-      if (action.dropdownMetadata?.requiresParentOpen) {
+      if (action.requiresParentOpen) {
         const parentReady = await this.ensureParentContainer(page, action);
         if (!parentReady) {
           console.warn(
@@ -4364,7 +4370,7 @@ export class PlaywrightRunner {
    * opens the autocomplete). The extension provides this selector in dropdownMetadata.
    */
   private async recoverByTriggerClick(page: Page, action: ClickAction): Promise<boolean> {
-    const triggerCss = action.dropdownMetadata?.parentTrigger;
+    const triggerCss = action.parentTrigger ? this.buildCssSelector(action.parentTrigger) : null;
     if (!triggerCss) return false;
 
     try {
@@ -4374,7 +4380,7 @@ export class PlaywrightRunner {
       await trigger.click();
       await page.waitForTimeout(300);
 
-      const parentCss = action.dropdownMetadata?.parentSelector;
+      const parentCss = action.parentSelector ? this.buildCssSelector(action.parentSelector) : null;
       if (parentCss) {
         return await this.waitForParentVisible(page, parentCss);
       }
@@ -4409,7 +4415,7 @@ export class PlaywrightRunner {
       await inputEl.fill('');
       await page.waitForTimeout(200);
 
-      const parentCss = action.dropdownMetadata?.parentSelector;
+      const parentCss = action.parentSelector ? this.buildCssSelector(action.parentSelector) : null;
       if (parentCss) {
         return await this.waitForParentVisible(page, parentCss);
       }
@@ -4428,7 +4434,7 @@ export class PlaywrightRunner {
    * for old recordings without parentTrigger metadata.
    */
   private async recoverByDomScan(page: Page, action: ClickAction): Promise<boolean> {
-    const parentCss = action.dropdownMetadata?.parentSelector;
+    const parentCss = action.parentSelector ? this.buildCssSelector(action.parentSelector) : null;
     if (!parentCss) return false;
 
     try {
@@ -4488,7 +4494,7 @@ export class PlaywrightRunner {
    * Called both proactively (before click) and reactively (after click failure).
    */
   private async ensureParentContainer(page: Page, action: ClickAction): Promise<boolean> {
-    const parentCss = action.dropdownMetadata?.parentSelector;
+    const parentCss = action.parentSelector ? this.buildCssSelector(action.parentSelector) : null;
     if (!parentCss) {
       console.warn(
         `   ⚠️ ensureParentContainer: no parentSelector available for action ${action.id}`

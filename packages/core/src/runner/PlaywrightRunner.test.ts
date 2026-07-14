@@ -8,7 +8,6 @@ import type {
   NavigationAction,
   TabAction,
   DragDropAction,
-  DropdownClickMetadata,
 } from '../types/index.js';
 import { isTabAction, isDragDropAction } from '../types/index.js';
 import type { Browser, BrowserContext, Page, Locator } from 'playwright';
@@ -270,6 +269,7 @@ describe('PlaywrightRunner', () => {
         waitFor: vi.fn().mockResolvedValue(undefined),
         click: vi.fn().mockResolvedValue(undefined),
         boundingBox: vi.fn(),
+        isEnabled: vi.fn().mockResolvedValue(true),
       } as unknown as Locator;
 
       runnerAny.elementLocator = {
@@ -1878,6 +1878,7 @@ describe('PlaywrightRunner', () => {
         waitFor: vi.fn().mockResolvedValue(undefined),
         click: vi.fn().mockResolvedValue(undefined),
         boundingBox: vi.fn().mockResolvedValue(null),
+        isEnabled: vi.fn().mockResolvedValue(true),
       };
 
       const mockPage: Page = {
@@ -2292,13 +2293,6 @@ describe('PlaywrightRunner', () => {
     let dropdownAction: ClickAction;
     let normalAction: ClickAction;
 
-    const dropdownMetadata: DropdownClickMetadata = {
-      isInDropdown: true,
-      requiresParentOpen: true,
-      parentSelector: '.autocomplete-suggestions',
-      parentTrigger: '#postcode-input',
-    };
-
     beforeEach(() => {
       mockLocator = {
         waitFor: vi.fn().mockResolvedValue(undefined),
@@ -2354,7 +2348,10 @@ describe('PlaywrightRunner', () => {
         clickCount: 1,
         modifiers: [],
         text: 'AB10 1AJ',
-        dropdownMetadata,
+        isInDropdown: true,
+        requiresParentOpen: true,
+        parentSelector: { css: '.autocomplete-suggestions', priority: ['css'] },
+        parentTrigger: { css: '#postcode-input', priority: ['css'] },
       };
     });
 
@@ -2439,7 +2436,7 @@ describe('PlaywrightRunner', () => {
       it('should return false when no parentTrigger is defined', async () => {
         const actionNoTrigger: ClickAction = {
           ...dropdownAction,
-          dropdownMetadata: { isInDropdown: true, requiresParentOpen: true },
+          parentTrigger: undefined,
         };
         const result = await (runner as any).recoverByTriggerClick(mockPage, actionNoTrigger);
         expect(result).toBe(false);
@@ -2550,24 +2547,20 @@ describe('PlaywrightRunner', () => {
     });
 
     describe('legacy recording compatibility', () => {
-      it('should handle click actions without dropdownMetadata (undefined)', () => {
+      it('should handle click actions without dropdown fields (undefined)', () => {
         const legacyAction: ClickAction = {
           ...normalAction,
         };
-        expect(legacyAction.dropdownMetadata).toBeUndefined();
-        expect(legacyAction.dropdownMetadata?.requiresParentOpen).toBeUndefined();
+        expect(legacyAction.requiresParentOpen).toBeUndefined();
       });
 
-      it('should handle click actions with partial dropdownMetadata (no parentTrigger)', () => {
+      it('should handle click actions with requiresParentOpen but no parentTrigger', () => {
         const partialAction: ClickAction = {
           ...dropdownAction,
-          dropdownMetadata: {
-            isInDropdown: true,
-            requiresParentOpen: true,
-            parentSelector: '.suggestions',
-          },
+          parentTrigger: undefined,
         };
-        expect(partialAction.dropdownMetadata.parentTrigger).toBeUndefined();
+        expect(partialAction.parentTrigger).toBeUndefined();
+        expect(partialAction.requiresParentOpen).toBe(true);
       });
     });
   });
