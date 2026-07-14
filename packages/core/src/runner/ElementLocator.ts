@@ -357,7 +357,7 @@ export class ElementLocator {
 
         // No selector worked - apply recovery strategies based on attempt
         if (attempt < maxRetries - 1) {
-          await this.applyRecoveryStrategy(page, attempt);
+          await this.applyRecoveryStrategy(page, attempt, selector);
           const delay = baseDelay * Math.pow(2, attempt);
           await page.waitForTimeout(delay);
         }
@@ -556,7 +556,11 @@ export class ElementLocator {
   /**
    * Apply recovery strategies between retry attempts
    */
-  private async applyRecoveryStrategy(page: Page | Frame, attempt: number): Promise<void> {
+  private async applyRecoveryStrategy(
+    page: Page | Frame,
+    attempt: number,
+    selector?: SelectorStrategy
+  ): Promise<void> {
     try {
       switch (attempt) {
         case 0:
@@ -566,6 +570,11 @@ export class ElementLocator {
 
         case 1:
           // Second retry: Dismiss any overlays (ESC key)
+          // Transient dropdowns/autocomplete menus often close on ESC, so preserve them.
+          if (this.isTransientDropdownSelector(selector)) {
+            break;
+          }
+
           // Frame doesn't have keyboard - access via parent page
           {
             const keyboard = 'keyboard' in page ? page.keyboard : page.page().keyboard;
@@ -583,6 +592,32 @@ export class ElementLocator {
     } catch {
       // Recovery strategy failed, continue anyway
     }
+  }
+
+  /**
+   * Detect selectors targeting transient autocomplete/dropdown content.
+   */
+  private isTransientDropdownSelector(selector?: SelectorStrategy): boolean {
+    if (!selector) {
+      return false;
+    }
+
+    const selectorText = [
+      selector.id,
+      selector.css,
+      selector.xpath,
+      selector.xpathAbsolute,
+      selector.text,
+      selector.textContains,
+      selector.position?.parent,
+    ]
+      .filter((value): value is string => typeof value === 'string' && value.length > 0)
+      .join(' ')
+      .toLowerCase();
+
+    return /(autocomplete|suggestion|suggestions|listbox|dropdown|menu-item|typeahead|combobox)/.test(
+      selectorText
+    );
   }
 
   /**

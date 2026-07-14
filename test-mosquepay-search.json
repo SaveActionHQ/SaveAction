@@ -1,0 +1,1005 @@
+{
+  "id": "rec_1776608833196",
+  "url": "https://www.mosquepay.co.uk/",
+  "actions": [
+    {
+      "id": "act_001",
+      "url": "https://www.mosquepay.co.uk/",
+      "type": "checkpoint",
+      "passed": true,
+      "selector": {
+        "css": "header.hero-section > div.container > h1.hero-title",
+        "xpath": "//h1[contains(@class, \"hero-title\")]",
+        "fallback": {
+          "textContent": "Choose from\n          2,500+\n          mosques to donate and stay connected",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 356,
+            "y": 189,
+            "viewportX": 356,
+            "viewportY": 189
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.container"
+        },
+        "priority": [
+          "css",
+          "textContains",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "cssMatches": 1,
+          "verifiedAt": 1776608739762,
+          "xpathMatches": 1
+        },
+        "textContains": "Choose from\n          2,500+\n ",
+        "xpathAbsolute": "/html/body[1]/header[1]/div[1]/h1[1]"
+      },
+      "tabIndex": 0,
+      "checkType": "elementVisible",
+      "timestamp": 13945,
+      "actualValue": "true",
+      "completedAt": 13945,
+      "expectedValue": "true"
+    },
+    {
+      "id": "act_002",
+      "url": "https://www.mosquepay.co.uk/",
+      "type": "input",
+      "value": "bar",
+      "context": {
+        "isLazyLoaded": false
+      },
+      "tagName": "input",
+      "selector": {
+        "id": "hero-search-input",
+        "css": "header.hero-section > div.container > form.hero-search > div.form-autocomplete > input.hero-search-input[type=\"text\"]",
+        "name": "q",
+        "xpath": "//input[@id=\"hero-search-input\"]",
+        "fallback": {
+          "textContent": "",
+          "siblingIndex": 0,
+          "uniqueParent": ".form-autocomplete",
+          "visualPosition": {
+            "x": 627,
+            "y": 373,
+            "viewportX": 627,
+            "viewportY": 373
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.form-autocomplete"
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "cssMatches": 1,
+          "verifiedAt": 1776608745331,
+          "xpathMatches": 1
+        },
+        "xpathAbsolute": "/html/body[1]/header[1]/div[1]/form[1]/div[1]/input[1]"
+      },
+      "tabIndex": 0,
+      "inputType": "text",
+      "timestamp": 17302,
+      "completedAt": 17470,
+      "isSensitive": false,
+      "typingDelay": 56,
+      "elementState": {
+        "zIndex": "auto",
+        "display": "inline-block",
+        "enabled": true,
+        "opacity": "1",
+        "visible": true,
+        "inViewport": true
+      },
+      "simulationType": "type",
+      "waitConditions": {
+        "networkIdle": true,
+        "elementStable": true,
+        "parentVisible": true,
+        "elementVisible": true
+      },
+      "alternativeSelectors": []
+    },
+    {
+      "id": "act_003",
+      "url": "https://www.mosquepay.co.uk/",
+      "text": "",
+      "type": "click",
+      "button": "left",
+      "context": {
+        "isLazyLoaded": false
+      },
+      "tagName": "input",
+      "selector": {
+        "id": "hero-search-input",
+        "css": "header.hero-section > div.container > form.hero-search > div.form-autocomplete > input.hero-search-input[type=\"text\"]",
+        "name": "q",
+        "xpath": "//input[@id=\"hero-search-input\"]",
+        "fallback": {
+          "textContent": "",
+          "siblingIndex": 0,
+          "uniqueParent": ".form-autocomplete",
+          "visualPosition": {
+            "x": 627,
+            "y": 373,
+            "viewportX": 627,
+            "viewportY": 373
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.form-autocomplete"
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "cssMatches": 1,
+          "verifiedAt": 1776608743232,
+          "xpathMatches": 1
+        },
+        "xpathAbsolute": "/html/body[1]/header[1]/div[1]/form[1]/div[1]/input[1]"
+      },
+      "tabIndex": 0,
+      "clickType": "standard",
+      "modifiers": [],
+      "timestamp": 17418,
+      "clickCount": 1,
+      "validation": {
+        "flags": [
+          "moving-target"
+        ],
+        "isOsEvent": false,
+        "confidence": 80,
+        "duplicateOf": null,
+        "isDuplicate": false
+      },
+      "clickIntent": {
+        "type": "generic-click",
+        "confidence": 70,
+        "allowMultiple": false,
+        "requiresDelay": false
+      },
+      "completedAt": 17468,
+      "coordinates": {
+        "x": 326,
+        "y": 22
+      },
+      "elementState": {
+        "zIndex": "auto",
+        "display": "inline-block",
+        "enabled": true,
+        "opacity": "1",
+        "visible": true,
+        "inViewport": true
+      },
+      "isInDropdown": true,
+      "parentSelector": {
+        "id": "hero-search-input",
+        "css": "header.hero-section > div.container > form.hero-search > div.form-autocomplete > input.hero-search-input[type=\"text\"]",
+        "name": "q",
+        "xpath": "//input[@id=\"hero-search-input\"]",
+        "fallback": {
+          "textContent": "",
+          "siblingIndex": 0,
+          "uniqueParent": ".form-autocomplete",
+          "visualPosition": {
+            "x": 627,
+            "y": 373,
+            "viewportX": 627,
+            "viewportY": 373
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.form-autocomplete"
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "cssMatches": 1,
+          "verifiedAt": 1776608743233,
+          "xpathMatches": 1
+        },
+        "xpathAbsolute": "/html/body[1]/header[1]/div[1]/form[1]/div[1]/input[1]"
+      },
+      "waitConditions": {
+        "networkIdle": true,
+        "elementStable": true,
+        "parentVisible": true,
+        "elementVisible": true
+      },
+      "requiresParentOpen": true,
+      "alternativeSelectors": [],
+      "coordinatesRelativeTo": "element"
+    },
+    {
+      "id": "act_004",
+      "url": "https://www.mosquepay.co.uk/",
+      "text": "Barking, Essex",
+      "type": "click",
+      "button": "left",
+      "context": {
+        "isLazyLoaded": false
+      },
+      "tagName": "li",
+      "selector": {
+        "css": "#hero-suggestions > li.suggestion-item:nth-child(3)",
+        "text": "Barking, Essex",
+        "xpath": "//ul[contains(@class, \"suggestions-list\")]/li[text()='Barking, Essex']",
+        "fallback": {
+          "parentId": "hero-suggestions",
+          "textContent": "Barking, Essex",
+          "siblingIndex": 2,
+          "uniqueParent": "#hero-suggestions",
+          "visualPosition": {
+            "x": 644.284912109375,
+            "y": 558.0429077148438,
+            "viewportX": 644.284912109375,
+            "viewportY": 558.0429077148438
+          }
+        },
+        "position": {
+          "index": 2,
+          "parent": "ul#hero-suggestions"
+        },
+        "priority": [
+          "text",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "nth-child-with-parent",
+          "warnings": [
+            "XPath matches 0 elements (CSS will be used as primary)"
+          ],
+          "cssMatches": 1,
+          "verifiedAt": 1776608750590,
+          "xpathMatches": 0
+        },
+        "xpathAbsolute": "/html/body[1]/header[1]/div[1]/form[1]/div[1]/ul[1]/li[3]"
+      },
+      "tabIndex": 0,
+      "clickType": "submit",
+      "modifiers": [],
+      "timestamp": 24775,
+      "clickCount": 1,
+      "validation": {
+        "flags": [
+          "moving-target"
+        ],
+        "isOsEvent": false,
+        "confidence": 80,
+        "duplicateOf": null,
+        "isDuplicate": false
+      },
+      "clickIntent": {
+        "type": "form-submit",
+        "confidence": 100,
+        "allowMultiple": false,
+        "requiresDelay": true
+      },
+      "completedAt": 24825,
+      "coordinates": {
+        "x": 249.715087890625,
+        "y": 13.95709228515625
+      },
+      "elementState": {
+        "zIndex": "auto",
+        "display": "flex",
+        "enabled": true,
+        "opacity": "1",
+        "visible": true,
+        "inViewport": true
+      },
+      "isInDropdown": true,
+      "parentTrigger": {
+        "id": "hero-search-input",
+        "css": "header.hero-section > div.container > form.hero-search > div.form-autocomplete > input.hero-search-input[type=\"text\"]",
+        "name": "q",
+        "xpath": "//input[@id=\"hero-search-input\"]",
+        "fallback": {
+          "textContent": "",
+          "siblingIndex": 0,
+          "uniqueParent": ".form-autocomplete",
+          "visualPosition": {
+            "x": 627,
+            "y": 373,
+            "viewportX": 627,
+            "viewportY": 373
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.form-autocomplete"
+        },
+        "priority": [
+          "id",
+          "name",
+          "css",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "cssMatches": 1,
+          "verifiedAt": 1776608750591,
+          "xpathMatches": 1
+        },
+        "xpathAbsolute": "/html/body[1]/header[1]/div[1]/form[1]/div[1]/input[1]"
+      },
+      "parentSelector": {
+        "id": "hero-suggestions",
+        "css": "header.hero-section > div.container > form.hero-search > div.form-autocomplete > ul.suggestions-list",
+        "xpath": "//ul[@id=\"hero-suggestions\"]",
+        "fallback": {
+          "textContent": "Please select mosque or location below\n  \n  \nSearch nearby\n  \n  \nBarking, Essex\n  \n  \n  \n  \nAl Madin",
+          "siblingIndex": 1,
+          "uniqueParent": ".form-autocomplete",
+          "visualPosition": {
+            "x": 627,
+            "y": 438,
+            "viewportX": 627,
+            "viewportY": 438
+          }
+        },
+        "position": {
+          "index": 1,
+          "parent": "div.form-autocomplete"
+        },
+        "priority": [
+          "id",
+          "css",
+          "textContains",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "cssMatches": 1,
+          "verifiedAt": 1776608750590,
+          "xpathMatches": 1
+        },
+        "textContains": "Please select mosque or locati",
+        "xpathAbsolute": "/html/body[1]/header[1]/div[1]/form[1]/div[1]/ul[1]"
+      },
+      "waitConditions": {
+        "networkIdle": true,
+        "elementStable": true,
+        "parentVisible": true,
+        "elementVisible": true
+      },
+      "requiresParentOpen": true,
+      "alternativeSelectors": [
+        {
+          "text": "Barking, Essex",
+          "xpath": "//li[text()=\"Barking, Essex\"]",
+          "priority": 1
+        }
+      ],
+      "coordinatesRelativeTo": "element"
+    },
+    {
+      "id": "act_005",
+      "to": "https://www.mosquepay.co.uk/search/essex/barking",
+      "url": "https://www.mosquepay.co.uk/search/essex/barking",
+      "from": "https://www.mosquepay.co.uk/",
+      "type": "navigation",
+      "duration": 0,
+      "tabIndex": 0,
+      "timestamp": 25797,
+      "waitUntil": "load",
+      "completedAt": 25797,
+      "navigationTrigger": "redirect"
+    },
+    {
+      "id": "act_006",
+      "url": "https://www.mosquepay.co.uk/search/essex/barking",
+      "type": "checkpoint",
+      "passed": true,
+      "selector": {
+        "css": "header.search-bar.text-center > div.container-xl > div.hero-heading-block > h1.hero-main-title",
+        "text": "Mosques & Prayer Places in Barking",
+        "xpath": "//h1[contains(@class, \"hero-main-title\")]",
+        "fallback": {
+          "textContent": "Mosques & Prayer Places in Barking",
+          "siblingIndex": 1,
+          "uniqueParent": ".hero-heading-block",
+          "visualPosition": {
+            "x": 452,
+            "y": 237,
+            "viewportX": 452,
+            "viewportY": 237
+          }
+        },
+        "position": {
+          "index": 1,
+          "parent": "div.hero-heading-block"
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "cssMatches": 1,
+          "verifiedAt": 1776608757705,
+          "xpathMatches": 1
+        },
+        "xpathAbsolute": "/html/body[1]/header[1]/div[1]/div[1]/h1[1]"
+      },
+      "tabIndex": 0,
+      "checkType": "elementText",
+      "timestamp": 31888,
+      "actualValue": "Mosques & Prayer Places in Barking",
+      "completedAt": 31888,
+      "expectedValue": "Mosques & Prayer Places in Barking"
+    },
+    {
+      "id": "act_007",
+      "url": "https://www.mosquepay.co.uk/search/essex/barking",
+      "type": "scroll",
+      "element": "window",
+      "scrollX": 0,
+      "scrollY": 100,
+      "tabIndex": 0,
+      "timestamp": 34546,
+      "completedAt": 34746
+    },
+    {
+      "id": "act_008",
+      "url": "https://www.mosquepay.co.uk/search/essex/barking",
+      "type": "scroll",
+      "element": "window",
+      "scrollX": 0,
+      "scrollY": 300,
+      "tabIndex": 0,
+      "timestamp": 35162,
+      "completedAt": 35362
+    },
+    {
+      "id": "act_009",
+      "url": "https://www.mosquepay.co.uk/search/essex/barking",
+      "type": "checkpoint",
+      "passed": true,
+      "selector": {
+        "css": "#result-wrapper > div.col-lg-12:nth-child(1) > div.card.mb-3:nth-child(1) > div.row.g-0:nth-child(1) > div.col-md-8:nth-child(2) > div.card-body.unclaimed-mosque-body-card:nth-child(1) > div.header-wrapper:nth-child(1) > a.result-item-link.card-title:nth-child(1)",
+        "text": "Darul Ihsaan",
+        "xpath": "//div[contains(@class, \"header-wrapper\")]/a[text()='Darul Ihsaan']",
+        "fallback": {
+          "textContent": "Darul Ihsaan",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 807,
+            "y": 523.171875,
+            "viewportX": 807,
+            "viewportY": 223.171875
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.header-wrapper"
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "position-path",
+          "cssMatches": 1,
+          "verifiedAt": 1776608776514,
+          "xpathMatches": 1
+        },
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[1]/div[2]/div[1]/div[1]/div[1]/div[2]/div[1]/div[1]/a[1]"
+      },
+      "tabIndex": 0,
+      "checkType": "elementVisible",
+      "timestamp": 50698,
+      "actualValue": "true",
+      "completedAt": 50698,
+      "expectedValue": "true"
+    },
+    {
+      "id": "act_010",
+      "url": "https://www.mosquepay.co.uk/search/essex/barking",
+      "text": "Darul Ihsaan",
+      "type": "click",
+      "button": "left",
+      "context": {
+        "isLazyLoaded": false,
+        "navigationIntent": "navigate-to-page",
+        "expectedUrlChange": {
+          "type": "redirect",
+          "patterns": [],
+          "beforeUrl": "https://www.mosquepay.co.uk/search/essex/barking",
+          "isSuccessFlow": false
+        }
+      },
+      "tagName": "a",
+      "selector": {
+        "css": "#result-wrapper > div.col-lg-12:nth-child(1) > div.card.mb-3:nth-child(1) > div.row.g-0:nth-child(1) > div.col-md-8:nth-child(2) > div.card-body.unclaimed-mosque-body-card:nth-child(1) > div.header-wrapper:nth-child(1) > a.result-item-link.card-title:nth-child(1)",
+        "text": "Darul Ihsaan",
+        "xpath": "//div[contains(@class, \"header-wrapper\")]/a[text()='Darul Ihsaan']",
+        "fallback": {
+          "textContent": "Darul Ihsaan",
+          "siblingIndex": 0,
+          "visualPosition": {
+            "x": 807,
+            "y": 523.171875,
+            "viewportX": 807,
+            "viewportY": 223.171875
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.header-wrapper"
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "position-path",
+          "cssMatches": 1,
+          "verifiedAt": 1776608778328,
+          "xpathMatches": 1
+        },
+        "xpathAbsolute": "/html/body[1]/section[1]/div[1]/div[1]/div[1]/div[2]/div[1]/div[1]/div[1]/div[2]/div[1]/div[1]/a[1]"
+      },
+      "tabIndex": 0,
+      "clickType": "standard",
+      "modifiers": [],
+      "timestamp": 52515,
+      "clickCount": 1,
+      "validation": {
+        "flags": [
+          "moving-target"
+        ],
+        "isOsEvent": false,
+        "confidence": 80,
+        "duplicateOf": null,
+        "isDuplicate": false
+      },
+      "clickIntent": {
+        "type": "navigation",
+        "confidence": 80,
+        "allowMultiple": false,
+        "requiresDelay": true
+      },
+      "completedAt": 52565,
+      "coordinates": {
+        "x": 59,
+        "y": 7.828125
+      },
+      "elementState": {
+        "zIndex": "auto",
+        "display": "block",
+        "enabled": true,
+        "opacity": "1",
+        "visible": true,
+        "inViewport": true
+      },
+      "isInDropdown": false,
+      "waitConditions": {
+        "networkIdle": true,
+        "elementStable": true,
+        "parentVisible": true,
+        "elementVisible": true
+      },
+      "alternativeSelectors": [
+        {
+          "text": "Darul Ihsaan",
+          "xpath": "//a[text()=\"Darul Ihsaan\"]",
+          "priority": 1
+        }
+      ],
+      "coordinatesRelativeTo": "element"
+    },
+    {
+      "id": "act_011",
+      "to": "https://www.mosquepay.co.uk/6128/darul-ihsaan",
+      "url": "https://www.mosquepay.co.uk/6128/darul-ihsaan",
+      "from": "https://www.mosquepay.co.uk/search/essex/barking",
+      "type": "navigation",
+      "duration": 0,
+      "tabIndex": 0,
+      "timestamp": 54333,
+      "waitUntil": "load",
+      "completedAt": 54333,
+      "relatedAction": "act_010",
+      "navigationTrigger": "click"
+    },
+    {
+      "id": "act_012",
+      "url": "https://www.mosquepay.co.uk/6128/darul-ihsaan",
+      "type": "checkpoint",
+      "passed": true,
+      "selector": {
+        "css": "main > section.hero-section > div.container > div.hero-wrapper > div.hero-left > h1.mosque-name-title",
+        "text": "Darul Ihsaan",
+        "xpath": "//h1[contains(@class, \"mosque-name-title\")]",
+        "fallback": {
+          "textContent": "Darul Ihsaan",
+          "siblingIndex": 0,
+          "uniqueParent": ".hero-left",
+          "visualPosition": {
+            "x": 356,
+            "y": 122,
+            "viewportX": 356,
+            "viewportY": 122
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "div.hero-left"
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "cssMatches": 1,
+          "verifiedAt": 1776608790552,
+          "xpathMatches": 1
+        },
+        "xpathAbsolute": "/html/body[1]/main[1]/section[1]/div[1]/div[1]/div[1]/h1[1]"
+      },
+      "tabIndex": 0,
+      "checkType": "elementText",
+      "timestamp": 64737,
+      "actualValue": "Darul Ihsaan",
+      "completedAt": 64737,
+      "expectedValue": "Darul Ihsaan"
+    },
+    {
+      "id": "act_013",
+      "url": "https://www.mosquepay.co.uk/6128/darul-ihsaan",
+      "text": "£5",
+      "type": "click",
+      "button": "left",
+      "context": {
+        "isLazyLoaded": false
+      },
+      "tagName": "label",
+      "selector": {
+        "css": ".hero-donate-amount > label.hero-donate-amount-item:nth-child(2)",
+        "text": "£5",
+        "xpath": "//label[contains(@class, \"hero-donate-amount-item\")]",
+        "fallback": {
+          "textContent": "£5",
+          "siblingIndex": 1,
+          "uniqueParent": ".hero-donate-amount",
+          "visualPosition": {
+            "x": 1194,
+            "y": 201.375,
+            "viewportX": 1194,
+            "viewportY": 201.375
+          }
+        },
+        "position": {
+          "index": 1,
+          "parent": "div.hero-donate-amount"
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "nth-child-with-parent",
+          "warnings": [
+            "XPath matches 3 elements (not unique)"
+          ],
+          "cssMatches": 1,
+          "verifiedAt": 1776608795794,
+          "xpathMatches": 3
+        },
+        "xpathAbsolute": "/html/body[1]/main[1]/section[1]/div[1]/div[1]/div[2]/form[1]/div[1]/label[1]"
+      },
+      "tabIndex": 0,
+      "clickType": "submit",
+      "modifiers": [],
+      "timestamp": 69979,
+      "clickCount": 1,
+      "validation": {
+        "flags": [
+          "moving-target"
+        ],
+        "isOsEvent": false,
+        "confidence": 80,
+        "duplicateOf": null,
+        "isDuplicate": false
+      },
+      "clickIntent": {
+        "type": "form-submit",
+        "confidence": 100,
+        "allowMultiple": false,
+        "requiresDelay": true
+      },
+      "completedAt": 70029,
+      "coordinates": {
+        "x": 84,
+        "y": 20.625
+      },
+      "elementState": {
+        "zIndex": "auto",
+        "display": "flex",
+        "enabled": true,
+        "opacity": "1",
+        "visible": true,
+        "inViewport": true
+      },
+      "isInDropdown": false,
+      "waitConditions": {
+        "networkIdle": true,
+        "elementStable": true,
+        "parentVisible": true,
+        "elementVisible": true
+      },
+      "alternativeSelectors": [],
+      "coordinatesRelativeTo": "element"
+    },
+    {
+      "id": "act_014",
+      "url": "https://www.mosquepay.co.uk/6128/darul-ihsaan",
+      "text": "Donate Now",
+      "type": "click",
+      "button": "left",
+      "context": {
+        "isLazyLoaded": false
+      },
+      "tagName": "span",
+      "selector": {
+        "css": "div.container > div.hero-wrapper > div.hero-right > form#donate-form > button.btn.btn-primary > span",
+        "text": "Donate Now",
+        "xpath": "//button[contains(@class, \"btn\")]/span[text()='Donate Now']",
+        "fallback": {
+          "textContent": "Donate Now",
+          "siblingIndex": 0,
+          "uniqueParent": ".hero-donate-button",
+          "visualPosition": {
+            "x": 1317.796875,
+            "y": 390.375,
+            "viewportX": 1317.796875,
+            "viewportY": 390.375
+          }
+        },
+        "position": {
+          "index": 0,
+          "parent": "button.btn.btn-primary"
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "cssMatches": 1,
+          "verifiedAt": 1776608799673,
+          "xpathMatches": 1
+        },
+        "xpathAbsolute": "/html/body[1]/main[1]/section[1]/div[1]/div[1]/div[2]/form[1]/button[1]/span[1]"
+      },
+      "tabIndex": 0,
+      "clickType": "standard",
+      "modifiers": [],
+      "timestamp": 73858,
+      "clickCount": 1,
+      "validation": {
+        "flags": [
+          "moving-target"
+        ],
+        "isOsEvent": false,
+        "confidence": 80,
+        "duplicateOf": null,
+        "isDuplicate": false
+      },
+      "clickIntent": {
+        "type": "generic-click",
+        "confidence": 70,
+        "allowMultiple": false,
+        "requiresDelay": false
+      },
+      "completedAt": 73908,
+      "coordinates": {
+        "x": 81.203125,
+        "y": 6.625
+      },
+      "elementState": {
+        "zIndex": "auto",
+        "display": "block",
+        "enabled": true,
+        "opacity": "1",
+        "visible": true,
+        "inViewport": true
+      },
+      "isInDropdown": false,
+      "waitConditions": {
+        "networkIdle": true,
+        "elementStable": true,
+        "parentVisible": true,
+        "elementVisible": true
+      },
+      "alternativeSelectors": [],
+      "coordinatesRelativeTo": "element"
+    },
+    {
+      "id": "act_015",
+      "url": "https://www.mosquepay.co.uk/6128/darul-ihsaan",
+      "type": "submit",
+      "tagName": "form",
+      "selector": {
+        "id": "donate-form",
+        "css": "main > section.hero-section > div.container > div.hero-wrapper > div.hero-right > form.hero-donate",
+        "xpath": "//form[@id=\"donate-form\"]",
+        "fallback": {
+          "textContent": "£5\n                  \n                  £10\n                  \n                  £15\n               ",
+          "siblingIndex": 1,
+          "uniqueParent": ".hero-right",
+          "visualPosition": {
+            "x": 1194,
+            "y": 201.375,
+            "viewportX": 1194,
+            "viewportY": 201.375
+          }
+        },
+        "position": {
+          "index": 1,
+          "parent": "div.hero-right"
+        },
+        "priority": [
+          "id",
+          "css",
+          "textContains",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "cssMatches": 1,
+          "verifiedAt": 1776608799675,
+          "xpathMatches": 1
+        },
+        "textContains": "£5\n                  \n        ",
+        "xpathAbsolute": "/html/body[1]/main[1]/section[1]/div[1]/div[1]/div[2]/form[1]"
+      },
+      "tabIndex": 0,
+      "timestamp": 73860,
+      "completedAt": 73910
+    },
+    {
+      "id": "act_016",
+      "url": "https://www.mosquepay.co.uk/6128/darul-ihsaan",
+      "type": "checkpoint",
+      "passed": true,
+      "selector": {
+        "css": "div#dld_modal_bg > div.container > div.dld_modal > div.dld_modal_content > div.dld_modal_left > a.dld_modal_claim_button",
+        "text": "Claim this mosque to start receiving donations",
+        "xpath": "//div[contains(@class, \"dld_modal_left\")]/a[text()='Claim this mosque to start receiving donations']",
+        "fallback": {
+          "textContent": "Claim this mosque to start receiving donations",
+          "siblingIndex": 6,
+          "uniqueParent": ".dld_modal_left",
+          "visualPosition": {
+            "x": 537.5,
+            "y": 652.890625,
+            "viewportX": 537.5,
+            "viewportY": 652.890625
+          }
+        },
+        "position": {
+          "index": 6,
+          "parent": "div.dld_modal_left"
+        },
+        "priority": [
+          "css",
+          "text",
+          "xpath",
+          "xpathAbsolute",
+          "position"
+        ],
+        "validation": {
+          "isUnique": true,
+          "strategy": "existing",
+          "warnings": [
+            "XPath matches 0 elements (CSS will be used as primary)"
+          ],
+          "cssMatches": 1,
+          "verifiedAt": 1776608831661,
+          "xpathMatches": 0
+        },
+        "xpathAbsolute": "/html/body[1]/main[1]/div[3]/div[1]/div[1]/div[1]/div[1]/div[1]/a[1]"
+      },
+      "tabIndex": 0,
+      "checkType": "elementText",
+      "timestamp": 105846,
+      "actualValue": "Claim this mosque to start receiving donations",
+      "completedAt": 105846,
+      "expectedValue": "Claim this mosque to start receiving donations"
+    }
+  ],
+  "endTime": "2026-04-19T14:27:13.196Z",
+  "version": "1.0.0",
+  "testName": "Search and donate test mosquepay",
+  "viewport": {
+    "width": 1935,
+    "height": 1270
+  },
+  "startTime": "2026-04-19T14:25:25.815Z",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+  "variables": [],
+  "screenSize": {
+    "width": 3440,
+    "height": 1440
+  },
+  "windowSize": {
+    "width": 1951,
+    "height": 1399
+  },
+  "devicePixelRatio": 1
+}

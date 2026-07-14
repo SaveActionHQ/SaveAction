@@ -6,6 +6,7 @@ import {
   type BrowserContext,
   type Page,
   type Frame,
+  type Locator,
 } from 'playwright';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -53,6 +54,21 @@ enum ErrorSeverity {
   EXPECTED, // Not really an error (navigation after submit)
 }
 
+interface AuthFlowState {
+  status: 'authenticated' | 'failed';
+  sourceActionId: string;
+  sourceUrl: string;
+  finalUrl: string;
+  reason: string;
+  recordedAt: number;
+}
+
+interface AuthSubmissionOutcome {
+  status: AuthFlowState['status'];
+  finalUrl: string;
+  reason: string;
+}
+
 /**
  * Main Playwright test runner with enhanced error recovery and intelligent navigation
  */
@@ -76,6 +92,9 @@ export class PlaywrightRunner {
   // Navigation stabilization tracking
   private lastNavigationTimestamp: number = 0;
   private skipNextPageValidation: boolean = false;
+
+  // Auth-flow tracking to prevent forced navigation into protected routes after failed login
+  private authFlowState?: AuthFlowState;
 
   // Cancellation support
   private abortSignal?: AbortSignal;
@@ -146,6 +165,125 @@ export class PlaywrightRunner {
   }
 
   /**
+   * Treat submit actions and submit-tagged clicks as equivalent form-submit intents.
+   */
+  private isSubmitLikeAction(action: Action | undefined): boolean {
+    if (!action) {
+      return false;
+    }
+
+    if (action.type === 'submit') {
+      return true;
+    }
+
+    if (!isClickAction(action)) {
+      return false;
+    }
+
+    const clickAction = action as ClickAction & {
+      clickIntent?: { type?: string };
+    };
+
+    return (
+      clickAction.clickType === 'submit' ||
+      clickAction.clickIntent?.type === 'form-submit' ||
+      clickAction.context?.navigationIntent === 'submit-form'
+    );
+  }
+
+  private isAuthSubmissionAction(action: Action): boolean {
+    return this.isAuthPage(action.url) && this.isSubmitLikeAction(action);
+  }
+
+  private isAuthTransitionToProtectedRoute(
+    sourceUrl: string | undefined,
+    currentUrl: string,
+    targetUrl: string
+  ): boolean {
+    const authOrigin =
+      (sourceUrl ? this.isAuthPage(sourceUrl) : false) || this.isAuthPage(currentUrl);
+    return authOrigin && !this.isAuthPage(targetUrl);
+  }
+
+  private async findAuthFailureMessage(page: Page): Promise<string | undefined> {
+    const failurePatterns = [
+      /incorrect/i,
+      /invalid/i,
+      /try again/i,
+      /wrong (?:email|password|credentials)/i,
+      /not authorized/i,
+      /unauthorized/i,
+      /access denied/i,
+      /account locked/i,
+      /does not match/i,
+    ];
+
+    try {
+      const bodyText = (await page.locator('body').innerText()).trim();
+      if (!bodyText) {
+        return undefined;
+      }
+
+      const lines = bodyText
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+
+      for (const pattern of failurePatterns) {
+        const matchingLine = lines.find((line) => pattern.test(line));
+        if (matchingLine) {
+          return matchingLine;
+        }
+      }
+
+      return undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private async evaluateAuthSubmissionOutcome(
+    page: Page,
+    urlBeforeSubmit: string
+  ): Promise<AuthSubmissionOutcome> {
+    await page.waitForTimeout(250);
+    await page.waitForLoadState('networkidle', { timeout: 1500 }).catch(() => {});
+
+    const finalUrl = page.url();
+    const failureMessage = await this.findAuthFailureMessage(page);
+
+    if (failureMessage) {
+      return {
+        status: 'failed',
+        finalUrl,
+        reason: `Inline authentication error detected: ${failureMessage}`,
+      };
+    }
+
+    if (!this.isAuthPage(finalUrl)) {
+      return {
+        status: 'authenticated',
+        finalUrl,
+        reason: `Authenticated destination reached: ${finalUrl}`,
+      };
+    }
+
+    if (this.urlsMatch(finalUrl, urlBeforeSubmit)) {
+      return {
+        status: 'failed',
+        finalUrl,
+        reason: `Authentication did not succeed; remained on auth page ${finalUrl}`,
+      };
+    }
+
+    return {
+      status: 'failed',
+      finalUrl,
+      reason: `Authentication redirected back to an auth page ${finalUrl}`,
+    };
+  }
+
+  /**
    * Set up dialog handler on the page.
    * Pre-scans recording for DialogAction entries and builds a queue of expected responses.
    * Registers page.on('dialog') to match and respond to dialogs during replay.
@@ -154,6 +292,7 @@ export class PlaywrightRunner {
     // Reset dialog handler state for this run
     this.dialogQueue = [];
     this.dialogHandlerRegistered = false;
+    this.authFlowState = undefined;
 
     // Pre-scan recording for dialog actions and build the queue
     this.dialogQueue = actions.filter(isDialogAction);
@@ -205,10 +344,109 @@ export class PlaywrightRunner {
   }
 
   /**
+   * Register an abort listener once resources begin to exist.
+   * This lets cancellation tear down Playwright immediately instead of
+   * waiting until the next action boundary.
+   */
+  private registerAbortHandler(): void {
+    if (!this.abortSignal || this.abortHandler) {
+      return;
+    }
+
+    this.abortHandler = () => {
+      void this.closeActiveResources();
+    };
+
+    this.abortSignal.addEventListener('abort', this.abortHandler, { once: true });
+
+    if (this.abortSignal.aborted) {
+      this.abortHandler();
+    }
+  }
+
+  /**
+   * Remove the abort listener after execution completes.
+   */
+  private unregisterAbortHandler(): void {
+    if (!this.abortSignal || !this.abortHandler) {
+      return;
+    }
+
+    this.abortSignal.removeEventListener('abort', this.abortHandler);
+    this.abortHandler = undefined;
+  }
+
+  /**
+   * Close any active Playwright resources.
+   * Safe to call multiple times from abort handling and normal cleanup.
+   */
+  private async closeActiveResources(): Promise<void> {
+    if (this.resourceCleanupPromise) {
+      return this.resourceCleanupPromise;
+    }
+
+    this.resourceCleanupPromise = (async () => {
+      const registeredPages = Array.from(this.pageRegistry.values());
+      this.pageRegistry.clear();
+
+      for (const registeredPage of registeredPages) {
+        try {
+          if (!registeredPage.isClosed()) {
+            await registeredPage.close();
+          }
+        } catch {
+          // Page may already be closed or in the middle of teardown.
+        }
+      }
+
+      const context = this.activeContext;
+      this.activeContext = null;
+      if (context) {
+        try {
+          await context.close();
+        } catch {
+          // Context teardown is best effort during cancellation.
+        }
+      }
+
+      const browser = this.activeBrowser;
+      this.activeBrowser = null;
+      if (browser) {
+        try {
+          await browser.close();
+        } catch {
+          // Browser teardown is best effort during cancellation.
+        }
+      }
+    })();
+
+    return this.resourceCleanupPromise;
+  }
+
+  /**
    * Check if the run has been cancelled
    */
   private checkCancellation(): void {
     if (this.abortSignal?.aborted) {
+      const abortReason = this.abortSignal.reason;
+
+      if (abortReason instanceof Error) {
+        const isDefaultAbortError =
+          abortReason.name === 'AbortError' || abortReason.message === 'This operation was aborted';
+
+        if (!isDefaultAbortError) {
+          throw abortReason;
+        }
+      }
+
+      if (
+        typeof abortReason === 'string' &&
+        abortReason.length > 0 &&
+        abortReason !== 'This operation was aborted'
+      ) {
+        throw new Error(abortReason);
+      }
+
       throw new Error('CANCELLED: Run was cancelled by user');
     }
   }
@@ -332,6 +570,12 @@ export class PlaywrightRunner {
     let context: BrowserContext | null = null;
     let page: Page | null = null;
 
+    this.activeBrowser = null;
+    this.activeContext = null;
+    this.resourceCleanupPromise = null;
+    this.unregisterAbortHandler();
+    this.checkCancellation();
+
     // Reset dialog handler state for this run
     this.dialogQueue = [];
     this.dialogHandlerRegistered = false;
@@ -394,6 +638,9 @@ export class PlaywrightRunner {
       // Launch browser
       console.log('\n🚀 Phase 2: Launching browser...');
       browser = await this.launchBrowser();
+      this.activeBrowser = browser;
+      this.registerAbortHandler();
+      this.checkCancellation();
 
       // Determine viewport size based on mode and available data
       // In non-headless mode with windowSize, use windowSize for visual accuracy
@@ -416,6 +663,8 @@ export class PlaywrightRunner {
       }
 
       context = await browser.newContext(contextOptions);
+      this.activeContext = context;
+      this.checkCancellation();
 
       // Stealth mode: Hide automation indicators
       // This script runs in browser context, so we use string to avoid TypeScript errors
@@ -465,6 +714,7 @@ export class PlaywrightRunner {
 
       // Create page
       page = await context.newPage();
+      this.checkCancellation();
 
       // Initialize multi-tab page registry
       this.pageRegistry.clear();
@@ -484,12 +734,14 @@ export class PlaywrightRunner {
 
       // Set default timeout
       page.setDefaultTimeout(this.options.timeout);
+      page.setDefaultNavigationTimeout(this.options.timeout);
 
       // Set up dialog handler before any navigation or actions
       this.setupDialogHandler(page, recording.actions);
 
       // Navigate to start URL and record in history
       console.log(`\n🌐 Navigating to ${recording.url}...`);
+      this.checkCancellation();
       await page.goto(recording.url, { waitUntil: 'domcontentloaded' });
       this.navigationHistory.recordNavigation(recording.url);
 
@@ -589,7 +841,7 @@ export class PlaywrightRunner {
           }
 
           // Check if action should be skipped based on dependencies or completed groups
-          if (this.shouldSkipAction(action, page)) {
+          if (await this.shouldSkipAction(action, page)) {
             continue;
           }
 
@@ -676,9 +928,17 @@ export class PlaywrightRunner {
           if (i > 0) {
             const prevAction = this.processedRecording!.actions[i - 1];
             const timeDelta = action.timestamp - prevAction.timestamp;
+            const preserveTransientDropdown = this.shouldPreserveTransientDropdown(
+              prevAction,
+              action
+            );
+
+            if (preserveTransientDropdown) {
+              console.log(`   ⚡ Preserving transient dropdown state for replay`);
+            }
 
             // If there's a gap > 2 seconds after an input action, wait for dynamic content
-            if (timeDelta > 2000 && prevAction.type === 'input') {
+            if (!preserveTransientDropdown && timeDelta > 2000 && prevAction.type === 'input') {
               const waitMs = Math.min(timeDelta * 0.5, 3000); // Wait up to half the gap, max 3s
               console.log(
                 `   ⏳ Waiting ${waitMs}ms for dynamic content after input (gap: ${timeDelta}ms)...`
@@ -697,7 +957,7 @@ export class PlaywrightRunner {
 
             // If there's a gap > 1 second after ANY action, respect part of that timing
             // This preserves natural user pauses (reading, thinking, waiting for animations)
-            else if (timeDelta > 1000) {
+            else if (!preserveTransientDropdown && timeDelta > 1000) {
               const naturalPause = Math.min(timeDelta * 0.3, 2000); // Wait 30% of gap, max 2s
               console.log(`   ⏸️  Natural pause: ${naturalPause}ms (user was reading/waiting)`);
               await page.waitForTimeout(naturalPause);
@@ -712,6 +972,33 @@ export class PlaywrightRunner {
           const urlBeforeAction = activePage.url();
           const actionStartTime = Date.now();
           await this.executeAction(activePage, action);
+
+          if (this.isAuthSubmissionAction(action)) {
+            const authOutcome = await this.evaluateAuthSubmissionOutcome(
+              activePage,
+              urlBeforeAction
+            );
+
+            this.authFlowState = {
+              status: authOutcome.status,
+              sourceActionId: action.id,
+              sourceUrl: urlBeforeAction,
+              finalUrl: authOutcome.finalUrl,
+              reason: authOutcome.reason,
+              recordedAt: Date.now(),
+            };
+
+            if (authOutcome.status === 'failed') {
+              throw new Error(`AUTH_FAILED: ${authOutcome.reason}`);
+            }
+          } else if (
+            !this.isAuthPage(activePage.url()) &&
+            this.authFlowState?.status === 'failed'
+          ) {
+            // If the user manually recovered to a non-auth page, allow normal replay to continue.
+            this.authFlowState = undefined;
+          }
+
           const actionDuration = Date.now() - actionStartTime;
 
           // After tab:switch, update the main page reference to the new active tab
@@ -892,20 +1179,8 @@ export class PlaywrightRunner {
       // Add timing info to result
       result.timingEnabled = this.options.enableTiming;
     } finally {
-      // Cleanup: close all registered pages, then context and browser
-      for (const [, registeredPage] of this.pageRegistry.entries()) {
-        if (!registeredPage.isClosed()) {
-          try {
-            await registeredPage.close();
-          } catch {
-            // Page may already be closed
-          }
-        }
-      }
-      this.pageRegistry.clear();
-
-      if (context) await context.close();
-      if (browser) await browser.close();
+      this.unregisterAbortHandler();
+      await this.closeActiveResources();
 
       result.duration = Date.now() - startTime;
       result.screenshots = this.capturedScreenshots;
@@ -1064,6 +1339,16 @@ export class PlaywrightRunner {
 
       const currentUrl = page.url();
       const expectedUrl = action.url;
+
+      if (
+        this.authFlowState?.status === 'failed' &&
+        this.isAuthPage(currentUrl) &&
+        !this.isAuthPage(expectedUrl)
+      ) {
+        console.warn(`⚠️ Blocking page auto-correction after failed auth replay`);
+        console.warn(`   Failure: ${this.authFlowState.reason}`);
+        return false;
+      }
 
       // Compare URLs
       if (this.urlsMatch(currentUrl, expectedUrl)) {
@@ -1259,6 +1544,10 @@ export class PlaywrightRunner {
    */
   private classifyError(error: Error): ErrorSeverity {
     const message = error.message.toLowerCase();
+
+    if (message.includes('auth_failed:')) {
+      return ErrorSeverity.FATAL;
+    }
 
     // Fatal errors - cannot continue
     if (
@@ -1837,6 +2126,57 @@ export class PlaywrightRunner {
     return null;
   }
 
+  private getModalReplayContext(action: ClickAction): {
+    requiresModalState: boolean;
+    modalId?: string;
+    modalSelector?: string;
+    isInsideModal: boolean;
+  } {
+    const recorderContext = action.context as
+      | {
+          isInsideModal?: boolean;
+          modalId?: string;
+          requiresModalState?: boolean;
+          modalSelector?: string;
+        }
+      | undefined;
+    const actionModalContext = action.modalContext as
+      | (typeof action.modalContext & {
+          modalSelector?: string;
+        })
+      | undefined;
+
+    return {
+      requiresModalState:
+        actionModalContext?.requiresModalState === true ||
+        recorderContext?.requiresModalState === true,
+      modalId: actionModalContext?.modalId || recorderContext?.modalId,
+      modalSelector: actionModalContext?.modalSelector || recorderContext?.modalSelector,
+      isInsideModal:
+        actionModalContext?.withinModal === true || recorderContext?.isInsideModal === true,
+    };
+  }
+
+  private getModalPresenceSelector(modalReplayContext: {
+    modalId?: string;
+    modalSelector?: string;
+  }): string {
+    return (
+      modalReplayContext.modalSelector ||
+      (modalReplayContext.modalId ? `#${modalReplayContext.modalId}` : '') ||
+      '[role="dialog"], [role="alertdialog"], .swal2-popup'
+    );
+  }
+
+  private shouldDismissOverlaysBeforeClick(action: ClickAction): boolean {
+    if (this.isTransientDropdownAction(action)) {
+      return false;
+    }
+
+    const modalContext = this.getModalReplayContext(action);
+    return !modalContext.isInsideModal && !modalContext.requiresModalState;
+  }
+
   /**
    * Phase 2: Handle modal lifecycle events with graceful error handling
    */
@@ -1847,23 +2187,30 @@ export class PlaywrightRunner {
       return;
     }
 
-    const { event, modalElement } = action;
-
-    // Check if modalElement exists
-    if (!modalElement) {
-      console.warn(`⚠️ Modal lifecycle event "${event}" missing modalElement, skipping`);
-      return;
-    }
-
-    const modalId = modalElement.id || 'anonymous';
-    const modalDesc = modalElement.id || modalElement.classes || 'unknown modal';
+    const { event } = action;
+    const modalAction = action as ModalLifecycleAction & {
+      modalId?: string;
+      modalSelector?: string;
+      initialState?: string;
+    };
+    const modalElement = action.modalElement;
+    const modalId = modalElement?.id || modalAction.modalId || 'anonymous';
+    const modalDesc =
+      modalElement?.id ||
+      modalElement?.classes ||
+      modalAction.initialState ||
+      modalAction.modalSelector ||
+      'unknown modal';
+    const fallbackSelector = modalElement?.id
+      ? `#${modalElement.id}`
+      : modalAction.modalSelector || '[role="dialog"], [role="alertdialog"], .swal2-popup';
 
     switch (event) {
       case 'modal-opened':
         console.log(`🔓 Modal opened: ${modalDesc}`);
 
         // Wait for modal to be visible
-        if (modalElement.id) {
+        if (modalElement?.id) {
           await page
             .waitForSelector(`#${modalElement.id}`, {
               state: 'visible',
@@ -1872,7 +2219,7 @@ export class PlaywrightRunner {
             .catch(() => {
               console.warn(`⚠️ Modal #${modalElement.id} not found, continuing...`);
             });
-        } else if (modalElement.role) {
+        } else if (modalElement?.role) {
           await page
             .waitForSelector(`[role="${modalElement.role}"]`, {
               state: 'visible',
@@ -1880,6 +2227,17 @@ export class PlaywrightRunner {
             })
             .catch(() => {
               console.warn(`⚠️ Modal with role="${modalElement.role}" not found, continuing...`);
+            });
+        } else {
+          await page
+            .waitForSelector(fallbackSelector, {
+              state: 'visible',
+              timeout: 5000,
+            })
+            .catch(() => {
+              console.warn(
+                `⚠️ Modal lifecycle event "${event}" missing modalElement, using fallback selector ${fallbackSelector}`
+              );
             });
         }
 
@@ -1894,7 +2252,7 @@ export class PlaywrightRunner {
         console.log(`🔒 Modal closed: ${modalDesc}`);
 
         // Wait for modal to be hidden
-        if (modalElement.id) {
+        if (modalElement?.id) {
           await page
             .waitForSelector(`#${modalElement.id}`, {
               state: 'hidden',
@@ -1902,6 +2260,15 @@ export class PlaywrightRunner {
             })
             .catch(() => {
               // Modal might be removed from DOM instead of hidden
+              console.log('   Modal removed from DOM');
+            });
+        } else {
+          await page
+            .waitForSelector(fallbackSelector, {
+              state: 'hidden',
+              timeout: 5000,
+            })
+            .catch(() => {
               console.log('   Modal removed from DOM');
             });
         }
@@ -1980,6 +2347,12 @@ export class PlaywrightRunner {
     const currentUrl = page.url();
     const targetUrl = action.to || action.url;
     const navigationTrigger = action.navigationTrigger;
+    const sourceUrl = action.from || this.authFlowState?.sourceUrl;
+    const authTransitionToProtectedRoute = this.isAuthTransitionToProtectedRoute(
+      sourceUrl,
+      currentUrl,
+      targetUrl
+    );
 
     // CRITICAL: If navigation was triggered by form-submit, it already happened naturally
     // The previous click/submit action waited for the navigation and preserved cookies
@@ -1993,12 +2366,26 @@ export class PlaywrightRunner {
         this.lastNavigationTimestamp = Date.now();
         this.skipNextPageValidation = true;
         return;
-      } else {
-        // Unexpected: we're not where we should be
-        console.warn(`⚠️ Expected to be at ${targetUrl}, but at ${currentUrl}`);
-        console.log('  � Using fallback navigation...');
-        // Fall through to normal navigation logic
       }
+
+      if (authTransitionToProtectedRoute) {
+        if (!this.isAuthPage(currentUrl)) {
+          console.log(`✓ Auth flow already reached authenticated page: ${currentUrl}`);
+          await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
+          this.lastNavigationTimestamp = Date.now();
+          this.skipNextPageValidation = true;
+          return;
+        }
+
+        const reason =
+          this.authFlowState?.reason ||
+          `Authentication did not complete; refusing to force navigation to protected page ${targetUrl} while still on ${currentUrl}`;
+        throw new Error(`AUTH_FAILED: ${reason}`);
+      }
+
+      // Unexpected non-auth form submit mismatch - fall back to generic navigation recovery.
+      console.warn(`⚠️ Expected to be at ${targetUrl}, but at ${currentUrl}`);
+      console.log('  � Using fallback navigation...');
     }
 
     // Check if navigation already happened by recent action (within last 2 seconds)
@@ -2295,6 +2682,8 @@ export class PlaywrightRunner {
     action: ClickAction
   ): Promise<void> {
     const urlBeforeClick = page.url();
+    const preserveTransientDropdown = this.isTransientDropdownAction(action);
+    const modalReplayContext = this.getModalReplayContext(action);
 
     // DEFENSIVE FIX: Convert right-clicks on <select> elements to left-clicks
     // Browser generates synthetic right-click events when opening native dropdowns
@@ -2307,15 +2696,20 @@ export class PlaywrightRunner {
     }
 
     try {
+      if (preserveTransientDropdown) {
+        await this.ensureDropdownContext(context, action);
+      }
+
       // Phase 2: Check if action requires modal to be open
-      if (action.modalContext?.requiresModalState) {
-        const modalId = action.modalContext.modalId;
+      if (modalReplayContext.requiresModalState) {
+        const modalId = modalReplayContext.modalId;
+        const modalPresenceSelector = this.getModalPresenceSelector(modalReplayContext);
 
         if (modalId && !this.modalState.get(modalId)) {
           console.warn(`⚠️ Action requires modal "${modalId}" but it's not open, waiting...`);
 
           await page
-            .waitForSelector(`#${modalId}, [role="dialog"], [role="alertdialog"]`, {
+            .waitForSelector(modalPresenceSelector, {
               state: 'visible',
               timeout: 5000,
             })
@@ -2363,8 +2757,10 @@ export class PlaywrightRunner {
       }
 
       // Dismiss any overlays that might be blocking the element
-      await page.keyboard.press('Escape').catch(() => {});
-      await page.waitForTimeout(100);
+      if (this.shouldDismissOverlaysBeforeClick(action)) {
+        await page.keyboard.press('Escape').catch(() => {});
+        await page.waitForTimeout(100);
+      }
 
       // ============================================================
       // HUMAN-LIKE CLICK: Click first, then observe and react
@@ -2416,6 +2812,27 @@ export class PlaywrightRunner {
     const buttonOption =
       effectiveButton === 'left' ? 'left' : effectiveButton === 'right' ? 'right' : 'middle';
 
+    if (this.isTransientDropdownAction(action)) {
+      await element.click({
+        button: buttonOption,
+        clickCount: action.clickCount,
+        timeout: this.options.timeout,
+        force: false,
+      });
+      return;
+    }
+
+    const modalReplayContext = this.getModalReplayContext(action);
+    if (modalReplayContext.isInsideModal || modalReplayContext.requiresModalState) {
+      await element.click({
+        button: buttonOption,
+        clickCount: action.clickCount,
+        timeout: this.options.timeout,
+        force: false,
+      });
+      return;
+    }
+
     if (action.coordinates && action.coordinatesRelativeTo === 'element') {
       const box = await element.boundingBox();
       if (box) {
@@ -2439,6 +2856,153 @@ export class PlaywrightRunner {
   }
 
   /**
+   * Detect clicks targeting transient autocomplete/dropdown content.
+   */
+  private isTransientDropdownAction(action: ClickAction): boolean {
+    return (
+      action.isInDropdown === true ||
+      action.requiresParentOpen === true ||
+      !!action.parentTrigger ||
+      !!action.parentSelector ||
+      this.isTransientDropdownSelector(action.selector)
+    );
+  }
+
+  /**
+   * Detect selectors targeting transient autocomplete/dropdown content.
+   */
+  private isTransientDropdownSelector(selector?: SelectorStrategy): boolean {
+    if (!selector) {
+      return false;
+    }
+
+    const selectorText = [
+      selector.id,
+      selector.css,
+      selector.xpath,
+      selector.xpathAbsolute,
+      selector.text,
+      selector.textContains,
+      selector.position?.parent,
+    ]
+      .filter((value): value is string => typeof value === 'string' && value.length > 0)
+      .join(' ')
+      .toLowerCase();
+
+    return /(autocomplete|suggestion|suggestions|listbox|dropdown|menu-item|typeahead|combobox)/.test(
+      selectorText
+    );
+  }
+
+  /**
+   * Skip artificial replay waits when the next click depends on transient UI staying open.
+   */
+  private shouldPreserveTransientDropdown(
+    previousAction: Action | null,
+    currentAction: Action
+  ): boolean {
+    if (
+      !previousAction ||
+      !isClickAction(currentAction) ||
+      !this.isTransientDropdownAction(currentAction)
+    ) {
+      return false;
+    }
+
+    if (previousAction.type === 'input' || previousAction.type === 'hover') {
+      return true;
+    }
+
+    if (!isClickAction(previousAction)) {
+      return false;
+    }
+
+    if (this.selectorsMatch(previousAction.selector, currentAction.selector)) {
+      return true;
+    }
+
+    return (
+      (!!currentAction.parentTrigger &&
+        this.selectorsMatch(previousAction.selector, currentAction.parentTrigger)) ||
+      (!!currentAction.parentSelector &&
+        this.selectorsMatch(previousAction.selector, currentAction.parentSelector))
+    );
+  }
+
+  /**
+   * Re-open transient dropdown parents when the recorded click depends on them staying open.
+   */
+  private async ensureDropdownContext(context: Page | Frame, action: ClickAction): Promise<void> {
+    if (!this.isTransientDropdownAction(action) || !action.requiresParentOpen) {
+      return;
+    }
+
+    const parentVisible = await this.isSelectorVisible(context, action.parentSelector);
+    if (parentVisible) {
+      return;
+    }
+
+    const triggerSelector = action.parentTrigger ?? action.parentSelector;
+    if (!triggerSelector) {
+      return;
+    }
+
+    const trigger = await this.tryFindElement(context, triggerSelector);
+    if (!trigger) {
+      return;
+    }
+
+    await trigger.waitFor({ state: 'visible', timeout: Math.min(this.options.timeout, 3000) });
+
+    const tagName = await trigger
+      .evaluate((element) => element.tagName.toLowerCase())
+      .catch(() => '');
+    if (tagName === 'input' || tagName === 'textarea') {
+      await trigger.focus().catch(() => {});
+    }
+
+    await trigger.click({ timeout: Math.min(this.options.timeout, 2000) }).catch(() => {});
+    await context.waitForTimeout(150);
+  }
+
+  /**
+   * Check if a selector currently resolves to a visible element.
+   */
+  private async isSelectorVisible(
+    context: Page | Frame,
+    selector?: SelectorStrategy
+  ): Promise<boolean> {
+    if (!selector) {
+      return false;
+    }
+
+    const element = await this.tryFindElement(context, selector);
+    if (!element) {
+      return false;
+    }
+
+    return element.isVisible().catch(() => false);
+  }
+
+  /**
+   * Best-effort selector lookup for dropdown recovery without aborting the main click flow.
+   */
+  private async tryFindElement(
+    context: Page | Frame,
+    selector?: SelectorStrategy
+  ): Promise<Locator | null> {
+    if (!selector) {
+      return null;
+    }
+
+    try {
+      return await this.elementLocator.findElement(context, selector);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
    * Observe what happened after a click and react appropriately
    *
    * This is the core of the "human-like" approach:
@@ -2449,8 +3013,10 @@ export class PlaywrightRunner {
   private async observeAndReactAfterClick(
     page: Page,
     urlBeforeClick: string,
-    _action: ClickAction
+    action: ClickAction
   ): Promise<void> {
+    const maxWaitTime = this.getClickObservationTimeout(action);
+
     // Give JavaScript a moment to start any navigation or AJAX
     // This is crucial - some sites have slight delays before navigation starts
     await page.waitForTimeout(50);
@@ -2472,12 +3038,7 @@ export class PlaywrightRunner {
         console.log(`  ✅ Navigation complete: ${finalUrl}`);
       }
 
-      // Extra wait for auth pages to establish session
-      if (this.isAuthPage(urlBeforeClick)) {
-        console.log('  🔐 Auth page detected, waiting for session...');
-        await page.waitForTimeout(1500);
-        await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
-      }
+      await this.waitForSessionStateToSettleAfterClick(page, action, urlBeforeClick, finalUrl);
 
       return;
     }
@@ -2488,7 +3049,6 @@ export class PlaywrightRunner {
     // - DOM updates finishing
 
     // Use a smart polling approach: check for URL changes multiple times
-    const maxWaitTime = 3000; // Maximum 3 seconds to wait
     const checkInterval = 100; // Check every 100ms
     const startTime = Date.now();
 
@@ -2509,7 +3069,7 @@ export class PlaywrightRunner {
       await page.waitForTimeout(checkInterval);
 
       urlAfterClick = page.url();
-      if (urlAfterClick !== urlBeforeClick) {
+      if (this.didClickReachExpectedDestination(action, urlBeforeClick, urlAfterClick)) {
         console.log(`  🔄 Delayed navigation detected: ${urlBeforeClick} → ${urlAfterClick}`);
 
         // Wait for the navigation to complete
@@ -2521,12 +3081,7 @@ export class PlaywrightRunner {
           console.log(`  ✅ Navigation complete: ${finalUrl}`);
         }
 
-        // Extra wait for auth pages
-        if (this.isAuthPage(urlBeforeClick)) {
-          console.log('  🔐 Auth page detected, waiting for session...');
-          await page.waitForTimeout(1500);
-          await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
-        }
+        await this.waitForSessionStateToSettleAfterClick(page, action, urlBeforeClick, finalUrl);
 
         return;
       }
@@ -2545,14 +3100,100 @@ export class PlaywrightRunner {
 
     // Final URL check
     urlAfterClick = page.url();
-    if (urlAfterClick !== urlBeforeClick) {
+    if (this.didClickReachExpectedDestination(action, urlBeforeClick, urlAfterClick)) {
       console.log(`  ✅ Click triggered navigation: ${urlBeforeClick} → ${urlAfterClick}`);
       this.navigationHistory.recordNavigation(urlAfterClick);
+      await this.waitForSessionStateToSettleAfterClick(page, action, urlBeforeClick, urlAfterClick);
     } else {
+      if (this.requiresExpectedClickDestination(action) && urlAfterClick !== urlBeforeClick) {
+        console.warn(
+          `  ⚠️ Click changed URL to ${urlAfterClick}, but it did not match the expected destination yet`
+        );
+      }
+
       // No navigation - this was likely an AJAX action or UI update
       // Add a small delay for any remaining DOM updates
       await page.waitForTimeout(150);
     }
+  }
+
+  private getClickObservationTimeout(action: ClickAction): number {
+    const navigationIntent = action.context?.navigationIntent;
+
+    if (navigationIntent === 'logout' || navigationIntent === 'close-modal-and-redirect') {
+      return 8000;
+    }
+
+    if ((action.context?.expectedUrlChange?.patterns.length ?? 0) > 0) {
+      return 5000;
+    }
+
+    return 3000;
+  }
+
+  private requiresExpectedClickDestination(action: ClickAction): boolean {
+    const navigationIntent = action.context?.navigationIntent;
+    return navigationIntent === 'logout' || navigationIntent === 'close-modal-and-redirect';
+  }
+
+  private didClickReachExpectedDestination(
+    action: ClickAction,
+    urlBeforeClick: string,
+    currentUrl: string
+  ): boolean {
+    if (currentUrl === urlBeforeClick) {
+      return false;
+    }
+
+    const patterns = action.context?.expectedUrlChange?.patterns ?? [];
+    if (!this.requiresExpectedClickDestination(action) || patterns.length === 0) {
+      return true;
+    }
+
+    return patterns.some((pattern) => this.urlMatchesExpectedPattern(currentUrl, pattern));
+  }
+
+  private urlMatchesExpectedPattern(url: string, pattern: string): boolean {
+    const normalizedPattern = pattern.trim().toLowerCase();
+    if (!normalizedPattern) {
+      return false;
+    }
+
+    try {
+      const parsedUrl = new URL(url);
+      const pathname = parsedUrl.pathname.toLowerCase();
+
+      if (normalizedPattern === '/') {
+        return pathname === '/';
+      }
+
+      return (
+        pathname === normalizedPattern ||
+        pathname.startsWith(`${normalizedPattern}/`) ||
+        pathname.includes(normalizedPattern)
+      );
+    } catch {
+      return url.toLowerCase().includes(normalizedPattern);
+    }
+  }
+
+  private async waitForSessionStateToSettleAfterClick(
+    page: Page,
+    action: ClickAction,
+    urlBeforeClick: string,
+    finalUrl: string
+  ): Promise<void> {
+    const navigationIntent = action.context?.navigationIntent;
+    const shouldWaitForAuthState =
+      navigationIntent === 'logout' || this.isAuthPage(urlBeforeClick) || this.isAuthPage(finalUrl);
+
+    if (!shouldWaitForAuthState) {
+      return;
+    }
+
+    console.log('  🔐 Auth state transition detected, waiting for session to settle...');
+    await page.waitForTimeout(navigationIntent === 'logout' ? 2000 : 1500);
+    await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
   }
 
   /**
@@ -3499,7 +4140,7 @@ export class PlaywrightRunner {
   /**
    * Check if action should be skipped based on dependencies
    */
-  private shouldSkipAction(action: Action, page: Page): boolean {
+  private async shouldSkipAction(action: Action, page: Page): Promise<boolean> {
     const context = action.context;
 
     // Check 0: Is this a duplicate click (same element clicked recently)?
@@ -3522,12 +4163,44 @@ export class PlaywrightRunner {
       return true;
     }
 
-    // Check 2: Does this action have dependencies?
+    // Check 2: If action is inside modal, does modal still exist?
+    if (context.isInsideModal && context.modalId) {
+      const modalReplayContext =
+        action.type === 'click'
+          ? this.getModalReplayContext(action)
+          : {
+              modalId: context.modalId,
+              modalSelector: undefined,
+            };
+      const modalPresenceSelector = this.getModalPresenceSelector(modalReplayContext);
+
+      try {
+        const modalVisible = await page.locator(modalPresenceSelector).first().isVisible();
+        if (!modalVisible) {
+          if (this.modalState.get(context.modalId)) {
+            return false;
+          }
+
+          console.log(`⏭️  SKIPPING action ${action.id}: Modal closed`);
+          console.log(`   Modal ID: ${context.modalId}`);
+          return true;
+        }
+
+        this.modalState.set(context.modalId, true);
+      } catch {
+        if (!this.modalState.get(context.modalId)) {
+          // Modal check failed and we do not have tracked open state.
+          return true;
+        }
+      }
+    }
+
+    // Check 3: Does this action have dependencies?
     if (!context.dependentActions || context.dependentActions.length === 0) {
       return false;
     }
 
-    // Check 3: Find the terminal action it depends on
+    // Check 4: Find the terminal action it depends on
     let terminalAction: Action | null = null;
     for (const depId of context.dependentActions) {
       const depAction = this.processedRecording?.actions.find((a) => a.id === depId);
@@ -3539,7 +4212,7 @@ export class PlaywrightRunner {
 
     if (!terminalAction) return false;
 
-    // Check 4: Did the terminal action cause navigation?
+    // Check 5: Did the terminal action cause navigation?
     const currentUrl = page.url();
     const terminalUrl = terminalAction.url;
 
@@ -3550,21 +4223,6 @@ export class PlaywrightRunner {
       console.log(`   From: ${terminalUrl}`);
       console.log(`   To: ${currentUrl}`);
       return true;
-    }
-
-    // Check 5: If action is inside modal, does modal still exist?
-    if (context.isInsideModal && context.modalId) {
-      try {
-        const modalVisible = page.locator(`#${context.modalId}`).isVisible();
-        if (!modalVisible) {
-          console.log(`⏭️  SKIPPING action ${action.id}: Modal closed`);
-          console.log(`   Modal ID: ${context.modalId}`);
-          return true;
-        }
-      } catch {
-        // Modal check failed, assume it doesn't exist
-        return true;
-      }
     }
 
     return false;

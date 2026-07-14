@@ -275,6 +275,122 @@ describe('testRunProcessor', () => {
       expect(result.errorMessage).toContain('cancelled');
     });
 
+    it('should abort when run status changes to failed', async () => {
+      const processor = createTestRunProcessor({ db: mockDb });
+
+      let capturedAbortSignal: AbortSignal | undefined;
+
+      (PlaywrightRunner as any).mockImplementation((options: any) => {
+        capturedAbortSignal = options.abortSignal;
+        return {
+          execute: vi.fn().mockImplementation(async () => {
+            for (let i = 0; i < 50; i++) {
+              await new Promise((resolve) => setTimeout(resolve, 100));
+
+              if (capturedAbortSignal?.aborted) {
+                const abortReason = capturedAbortSignal.reason;
+                throw new Error(
+                  typeof abortReason === 'string'
+                    ? abortReason
+                    : 'ABORTED: Run status changed to failed'
+                );
+              }
+            }
+
+            return {
+              status: 'success',
+              duration: 5000,
+              actionsTotal: 5,
+              actionsExecuted: 5,
+              errors: [],
+            };
+          }),
+        };
+      });
+
+      mockRunRepository.findById
+        .mockResolvedValueOnce({ id: 'run-123', status: 'running' })
+        .mockResolvedValue({ id: 'run-123', status: 'failed' });
+
+      const result = await processor(mockJob);
+
+      expect(result.status).toBe('error');
+      expect(result.errorMessage).toContain('status changed to failed');
+      expect(mockRunRepository.update).toHaveBeenCalledWith(
+        'run-123',
+        expect.objectContaining({ status: 'failed' })
+      );
+    });
+
+    it('should fail a wedged run when the overall timeout is exceeded', async () => {
+      vi.useFakeTimers();
+
+      const timeoutJob = {
+        ...mockJob,
+        data: {
+          ...mockJob.data,
+          timeout: 1000,
+        },
+      } as Job<TestRunJobData>;
+
+      const processor = createTestRunProcessor({ db: mockDb });
+
+      let capturedAbortSignal: AbortSignal | undefined;
+
+      (PlaywrightRunner as any).mockImplementation((options: any) => {
+        capturedAbortSignal = options.abortSignal;
+        return {
+          execute: vi.fn().mockImplementation(
+            () =>
+              new Promise((_resolve, reject) => {
+                if (capturedAbortSignal?.aborted) {
+                  reject(
+                    new Error(
+                      typeof capturedAbortSignal.reason === 'string'
+                        ? capturedAbortSignal.reason
+                        : 'TIMEOUT: Overall run timeout exceeded'
+                    )
+                  );
+                  return;
+                }
+
+                capturedAbortSignal?.addEventListener(
+                  'abort',
+                  () => {
+                    reject(
+                      new Error(
+                        typeof capturedAbortSignal?.reason === 'string'
+                          ? capturedAbortSignal.reason
+                          : 'TIMEOUT: Overall run timeout exceeded'
+                      )
+                    );
+                  },
+                  { once: true }
+                );
+              })
+          ),
+        };
+      });
+
+      const processorPromise = processor(timeoutJob);
+
+      await vi.advanceTimersByTimeAsync(80_000);
+
+      const result = await processorPromise;
+
+      expect(result.status).toBe('error');
+      expect(result.errorMessage).toContain('Overall run timeout exceeded');
+      expect(mockRunRepository.update).toHaveBeenCalledWith(
+        'run-123',
+        expect.objectContaining({
+          status: 'failed',
+          errorMessage: expect.stringContaining('Overall run timeout exceeded'),
+        })
+      );
+
+      vi.useRealTimers();
+    });
+
     it('should handle CANCELLED error from runner gracefully', async () => {
       const processor = createTestRunProcessor({ db: mockDb });
 

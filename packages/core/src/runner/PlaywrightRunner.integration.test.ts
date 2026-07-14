@@ -18,6 +18,7 @@ import type {
   InputAction,
   ScrollAction,
   SelectAction,
+  CheckpointAction,
 } from '../types/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -177,6 +178,100 @@ describe('PlaywrightRunner Integration Tests', () => {
 
       expect(result.status).toBe('success');
       expect(result.actionsExecuted).toBe(1);
+    });
+
+    it('should preserve autocomplete suggestions between input and dropdown click', async () => {
+      const searchSelector = {
+        id: 'autocomplete-search',
+        css: '#autocomplete-search',
+        priority: ['id', 'css'] as const,
+      };
+      const suggestionsSelector = {
+        id: 'autocomplete-suggestions',
+        css: '#autocomplete-suggestions',
+        priority: ['id', 'css'] as const,
+      };
+
+      const recording = createRecording([
+        {
+          id: 'act_001',
+          type: 'input',
+          timestamp: 100,
+          completedAt: 200,
+          url: TEST_PAGE_URL,
+          selector: searchSelector,
+          tagName: 'input',
+          value: 'bar',
+          inputType: 'text',
+          isSensitive: false,
+          simulationType: 'type',
+          typingDelay: 10,
+        } satisfies InputAction,
+        {
+          id: 'act_002',
+          type: 'click',
+          timestamp: 300,
+          completedAt: 350,
+          url: TEST_PAGE_URL,
+          selector: searchSelector,
+          tagName: 'input',
+          coordinates: { x: 10, y: 10 },
+          coordinatesRelativeTo: 'element',
+          button: 'left',
+          clickCount: 1,
+          modifiers: [],
+          isInDropdown: true,
+        } satisfies ClickAction,
+        {
+          id: 'act_003',
+          type: 'click',
+          timestamp: 8000,
+          completedAt: 8100,
+          url: TEST_PAGE_URL,
+          selector: {
+            text: 'Barking, Essex',
+            css: '#autocomplete-suggestions > li.suggestion-item:nth-child(1)',
+            priority: ['text', 'css'],
+          },
+          tagName: 'li',
+          text: 'Barking, Essex',
+          coordinates: { x: 20, y: 12 },
+          coordinatesRelativeTo: 'element',
+          button: 'left',
+          clickCount: 1,
+          modifiers: [],
+          isInDropdown: true,
+          requiresParentOpen: true,
+          parentTrigger: searchSelector,
+          parentSelector: suggestionsSelector,
+        } satisfies ClickAction,
+        {
+          id: 'act_004',
+          type: 'checkpoint',
+          timestamp: 8200,
+          completedAt: 8200,
+          url: TEST_PAGE_URL,
+          checkType: 'containsText',
+          selector: {
+            id: 'autocomplete-result',
+            css: '#autocomplete-result',
+            priority: ['id', 'css'],
+          },
+          expectedValue: 'Selected: Barking, Essex',
+          passed: true,
+        } satisfies CheckpointAction,
+      ]);
+
+      const runner = new PlaywrightRunner({
+        headless: true,
+        enableTiming: false,
+        timeout: 5000,
+      });
+      const result = await runner.execute(recording);
+
+      expect(result.status).toBe('success');
+      expect(result.actionsExecuted).toBe(4);
+      expect(result.actionsFailed).toBe(0);
     });
   });
 
